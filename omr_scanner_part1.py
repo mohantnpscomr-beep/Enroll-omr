@@ -920,26 +920,60 @@ def _call_gemini_generate(api_key, model_name, payload, timeout=18, use_header=T
     except Exception as e:
         return False, f"{type(e).__name__}: {e}", 0
 
+def _list_available_gemini_flash_models(api_key, timeout=12):
+    models = []
+    for use_header in (True, False):
+        url = "https://generativelanguage.googleapis.com/v1beta/models"
+        headers = {}
+        if use_header:
+            headers["x-goog-api-key"] = api_key
+        else:
+            url = f"{url}?key={quote(api_key)}"
+        try:
+            req = urllib.request.Request(url, headers=headers, method="GET")
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                data = json.loads(resp.read().decode("utf-8", errors="replace"))
+            for m in data.get("models") or []:
+                methods = m.get("supportedGenerationMethods") or []
+                name = str(m.get("name") or "").replace("models/", "").strip()
+                if "generateContent" in methods and "flash" in name.lower():
+                    models.append(name)
+            if models:
+                break
+        except Exception:
+            continue
+    return models
+
+def _get_candidate_gemini_models():
+    return ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-2.5-flash"]
+
 def test_gemini_api_key(api_key=None):
     key = (api_key if api_key is not None else get_gemini_api_key()).strip()
     if not key:
         return False, "Secrets-ல் GEMINI_API_KEY காலியாக உள்ளது."
+    models_to_try = list(_get_candidate_gemini_models())
+    payload = {
+        "contents": [{"parts": [{"text": "Reply with OK"}]}],
+        "generationConfig": {"temperature": 0, "maxOutputTokens": 64},
+    }
     last_err = ""
-    for model_name in ["gemini-2.5-flash", "gemini-2.5-flash-lite"]:
-        gen_cfg = {"temperature": 0, "maxOutputTokens": 100}
-        if model_name == "gemini-2.5-flash":
-            gen_cfg["thinkingConfig"] = {"thinkingBudget": 0}
-        payload = {
-            "contents": [{"parts": [{"text": "Reply with OK"}]}],
-            "generationConfig": gen_cfg,
-        }
-        ok, body, code = _call_gemini_generate(key, model_name, payload, timeout=15, use_header=True)
-        if ok:
-            return True, f"Gemini API Key சரியாக வேலை செய்கிறது! ({model_name}, header)"
-        ok2, body2, code2 = _call_gemini_generate(key, model_name, payload, timeout=15, use_header=False)
-        if ok2:
-            return True, f"Gemini API Key சரியாக வேலை செய்கிறது! ({model_name}, query param)"
-        last_err = f"{model_name} → HTTP {code}/{code2}: {body2 or body}"
+    tried = set()
+    for phase in range(2):
+        for model_name in list(models_to_try):
+            if model_name in tried:
+                continue
+            tried.add(model_name)
+            ok, body, code = _call_gemini_generate(key, model_name, payload, timeout=15, use_header=True)
+            if ok:
+                return True, f"Gemini API Key சரியாக வேலை செய்கிறது! ({model_name}, header)"
+            ok2, body2, code2 = _call_gemini_generate(key, model_name, payload, timeout=15, use_header=False)
+            if ok2:
+                return True, f"Gemini API Key சரியாக வேலை செய்கிறது! ({model_name}, query param)"
+            last_err = f"{model_name} → HTTP {code}/{code2}: {body2 or body}"
+        if phase == 0:
+            for m in _list_available_gemini_flash_models(key):
+                if m not in tried:
+                    models_to_try.append(m)
     return False, last_err
 
 def recognize_handwritten_name_with_gemini(name_strip_img, timeout=18, api_key=None):
@@ -958,32 +992,39 @@ def recognize_handwritten_name_with_gemini(name_strip_img, timeout=18, api_key=N
         "Return ONLY the handwritten name in UPPERCASE (or exact Tamil script), with no extra words. "
         "If no handwritten name is present, return an empty string."
     )
-    for model_name in ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"]:
-        gen_cfg = {"temperature": 0.1, "maxOutputTokens": 100}
-        if model_name == "gemini-2.5-flash":
-            gen_cfg["thinkingConfig"] = {"thinkingBudget": 0}
-        payload = {
-            "contents": [{"parts": [
-                {"text": prompt_txt},
-                {"inline_data": {"mime_type": "image/jpeg", "data": b64_img}},
-            ]}],
-            "generationConfig": gen_cfg,
-        }
-        ok, raw_text, code = _call_gemini_generate(api_key, model_name, payload, timeout=timeout, use_header=True)
-        if not ok and code in (400, 401, 403):
-            ok, raw_text, code = _call_gemini_generate(api_key, model_name, payload, timeout=timeout, use_header=False)
-        if not ok:
-            continue
-        try:
-            data = json.loads(raw_text)
-            cands = data.get("candidates") or []
-            if cands:
-                txt = "".join(str(p.get("text", "")) for p in ((cands[0].get("content") or {}).get("parts") or [])).strip().strip('"').strip("'").strip()
-                txt = re.sub(r"\s+", " ", txt)
-                if txt and txt.upper() not in ("NONE", "N/A", "BLANK", "EMPTY", "NULL", "CANDIDATE NAME"):
-                    return (txt.upper() if txt.isascii() else txt)[:60]
-        except Exception:
-            continue
+    payload = {
+        "contents": [{"parts": [
+            {"text": prompt_txt},
+            {"inline_data": {"mime_type": "image/jpeg", "data": b64_img}},
+        ]}],
+        "generationConfig": {"temperature": 0.1, "maxOutputTokens": 256},
+    }
+    models_to_try = list(_get_candidate_gemini_models())
+    tried = set()
+    for phase in range(2):
+        for model_name in list(models_to_try):
+            if model_name in tried:
+                continue
+            tried.add(model_name)
+            ok, raw_text, code = _call_gemini_generate(api_key, model_name, payload, timeout=timeout, use_header=True)
+            if not ok and code in (400, 401, 403):
+                ok, raw_text, code = _call_gemini_generate(api_key, model_name, payload, timeout=timeout, use_header=False)
+            if not ok:
+                continue
+            try:
+                data = json.loads(raw_text)
+                cands = data.get("candidates") or []
+                if cands:
+                    txt = "".join(str(p.get("text", "")) for p in ((cands[0].get("content") or {}).get("parts") or [])).strip().strip('"').strip("'").strip()
+                    txt = re.sub(r"\s+", " ", txt)
+                    if txt and txt.upper() not in ("NONE", "N/A", "BLANK", "EMPTY", "NULL", "CANDIDATE NAME"):
+                        return (txt.upper() if txt.isascii() else txt)[:60]
+            except Exception:
+                continue
+        if phase == 0:
+            for m in _list_available_gemini_flash_models(api_key):
+                if m not in tried:
+                    models_to_try.append(m)
     return ""
 
 # ==========================================================
