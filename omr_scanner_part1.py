@@ -1,9 +1,9 @@
-﻿import streamlit as st
+import streamlit as st
 import streamlit.components.v1 as components
 import cv2
 import numpy as np
 import pandas as pd
-import json, os, re, math, base64, shutil, hashlib, urllib.request
+import json, os, re, math, base64, shutil, hashlib, urllib.request, threading
 from datetime import datetime
 from itertools import combinations
 from urllib.parse import quote, urlencode
@@ -172,9 +172,72 @@ div[role="radiogroup"] label:has(input:checked) p {
 """, unsafe_allow_html=True)
 
 # ==========================================================
-# Navigation History Helpers (Back + Home)
+# Background Scan Shared Store + URL Refresh Persistence
 # ==========================================================
-st.session_state.setdefault("app_page", "home")
+@st.cache_resource
+def get_bg_scan_store():
+    return {
+        "file_lock": threading.RLock(),
+        "jobs_lock": threading.Lock(),
+        "jobs": {},
+    }
+
+VALID_APP_PAGES = ("home", "enrollment", "test")
+VALID_TEST_TABS = ("hd_cam", "gallery", "saved", "gen")
+VALID_ENR_TABS = ("list", "id", "a4")
+
+def _qp_get(key, default=""):
+    try:
+        val = st.query_params.get(key, default)
+        if isinstance(val, list):
+            val = val[0] if val else default
+        return str(val).strip() if val is not None else default
+    except Exception:
+        return default
+
+def sync_url_params(page=None, test_id=None, tab=None, enr_tab=None):
+    try:
+        cur_page = page if page is not None else st.session_state.get("app_page", "home")
+        if cur_page == "home":
+            st.query_params.clear()
+            return
+        st.query_params["page"] = cur_page
+        if cur_page == "test":
+            st.query_params.pop("enr_tab", None)
+            tid = test_id if test_id is not None else st.session_state.get("test_selector", "__none__")
+            if tid and tid != "__none__":
+                st.query_params["test"] = tid
+            else:
+                st.query_params.pop("test", None)
+            t_tab = tab if tab is not None else st.session_state.get("current_tab", "hd_cam")
+            if t_tab in VALID_TEST_TABS:
+                st.query_params["tab"] = t_tab
+        elif cur_page == "enrollment":
+            st.query_params.pop("test", None)
+            st.query_params.pop("tab", None)
+            e_tab = enr_tab if enr_tab is not None else st.session_state.get("enr_tab", "list")
+            if e_tab in VALID_ENR_TABS:
+                st.query_params["enr_tab"] = e_tab
+    except Exception:
+        pass
+
+if "app_page" not in st.session_state:
+    qp_page = _qp_get("page", "home")
+    st.session_state.app_page = qp_page if qp_page in VALID_APP_PAGES else "home"
+
+if "enr_tab" not in st.session_state:
+    qp_etab = _qp_get("enr_tab", "list")
+    st.session_state.enr_tab = qp_etab if qp_etab in VALID_ENR_TABS else "list"
+
+if "current_tab" not in st.session_state:
+    qp_tab = _qp_get("tab", "hd_cam")
+    st.session_state.current_tab = qp_tab if qp_tab in VALID_TEST_TABS else "hd_cam"
+
+if "test_selector" not in st.session_state and "pending_test_id" not in st.session_state:
+    qp_test = _qp_get("test", "")
+    if qp_test:
+        st.session_state.pending_test_id = qp_test
+
 st.session_state.setdefault("nav_history", [])
 
 def _current_nav_snapshot():
@@ -182,6 +245,7 @@ def _current_nav_snapshot():
         "app_page": st.session_state.get("app_page", "home"),
         "test_selector": st.session_state.get("test_selector", "__none__"),
         "current_tab": st.session_state.get("current_tab", "hd_cam"),
+        "enr_tab": st.session_state.get("enr_tab", "list"),
     }
 
 def push_nav_snapshot():
@@ -195,6 +259,7 @@ def push_nav_snapshot():
 def navigate_to_page(target_page):
     push_nav_snapshot()
     st.session_state.app_page = target_page
+    sync_url_params(page=target_page)
     st.rerun()
 
 def go_back_step():
@@ -205,13 +270,23 @@ def go_back_step():
         if prev.get("app_page") == "test":
             st.session_state.pending_test_id = prev.get("test_selector", "__none__")
             st.session_state.current_tab = prev.get("current_tab", "hd_cam")
+            st.session_state.pop("nav_radio_widget", None)
+            sync_url_params(page="test", test_id=prev.get("test_selector", "__none__"), tab=st.session_state.current_tab)
+        elif prev.get("app_page") == "enrollment":
+            st.session_state.enr_tab = prev.get("enr_tab", "list")
+            st.session_state.pop("enr_tab_radio", None)
+            sync_url_params(page="enrollment", enr_tab=st.session_state.enr_tab)
+        else:
+            sync_url_params(page="home")
     else:
         st.session_state.app_page = "home"
+        sync_url_params(page="home")
     st.rerun()
 
 def go_home_permanent():
     st.session_state.nav_history = []
     st.session_state.app_page = "home"
+    sync_url_params(page="home")
     st.rerun()
 
 def render_top_nav_bar(title_text, key_prefix):
@@ -640,8 +715,11 @@ def get_gdrive_webhook_config():
     except Exception as e:
         return "", "", f"{type(e).__name__}: {e}"
 
-def post_payload_to_gdrive_webhook(payload_dict, timeout=20):
-    webhook_url, folder_id, cfg_err = get_gdrive_webhook_config()
+def post_payload_to_gdrive_webhook(payload_dict, timeout=20, webhook_url=None, folder_id=None):
+    if webhook_url is None or folder_id is None:
+        webhook_url, folder_id, cfg_err = get_gdrive_webhook_config()
+    else:
+        cfg_err = ""
     if not webhook_url or not folder_id:
         return False, cfg_err or "Webhook not configured"
     body = dict(payload_dict); body["folder_id"] = folder_id
@@ -660,8 +738,11 @@ def post_payload_to_gdrive_webhook(payload_dict, timeout=20):
     except Exception as e:
         return False, f"{type(e).__name__}: {e}"
 
-def sync_test_to_gdrive(test_id, test_name, exam_date, records):
-    webhook_url, folder_id, cfg_err = get_gdrive_webhook_config()
+def sync_test_to_gdrive(test_id, test_name, exam_date, records, webhook_url=None, folder_id=None):
+    if webhook_url is None or folder_id is None:
+        webhook_url, folder_id, cfg_err = get_gdrive_webhook_config()
+    else:
+        cfg_err = ""
     if not webhook_url or not folder_id: return False, cfg_err or "Webhook not configured"
     index_str = open(TESTS_INDEX_FILE, "r", encoding="utf-8").read() if os.path.exists(TESTS_INDEX_FILE) else ""
     hist_str = json.dumps(records, indent=2, ensure_ascii=False)
@@ -674,7 +755,11 @@ def sync_test_to_gdrive(test_id, test_name, exam_date, records):
         df_exp.insert(0, "Rank", df_exp.index + 1)
         cols = ["Rank", "Reg No", "Candidate Name", *(["Exam Date"] if exam_date else []), "Mobile No", "Date of Birth", "Gender", "Community", "PSTM", "Total Questions", "Correct", "Invalid / Grace", "Wrong", "Double Shaded", "Total Incorrect", "Option E", "Unanswered", "Total Marks", "Scanned Time"]
         csv_str = df_exp[[c for c in cols if c in df_exp.columns]].to_csv(index=False)
-    return post_payload_to_gdrive_webhook({"index_json": index_str, "history_filename": f"backup_{test_id}_history.json", "history_json": hist_str, "csv_filename": f"{safe_name}_Results.csv", "csv_text": csv_str})
+    return post_payload_to_gdrive_webhook(
+        {"index_json": index_str, "history_filename": f"backup_{test_id}_history.json", "history_json": hist_str, "csv_filename": f"{safe_name}_Results.csv", "csv_text": csv_str},
+        webhook_url=webhook_url,
+        folder_id=folder_id
+    )
 
 def restore_test_from_gdrive(test_id, history_file, timeout=20):
     webhook_url, folder_id, cfg_err = get_gdrive_webhook_config()
@@ -684,8 +769,9 @@ def restore_test_from_gdrive(test_id, history_file, timeout=20):
         with urllib.request.urlopen(urllib.request.Request(restore_url, method="GET"), timeout=timeout) as resp:
             parsed = json.loads(resp.read().decode("utf-8", errors="replace").strip())
         if isinstance(parsed, dict) and parsed.get("ok") and isinstance(parsed.get("records"), list):
-            with open(history_file, "w", encoding="utf-8") as f:
-                json.dump(parsed["records"], f, indent=2, ensure_ascii=False)
+            with get_bg_scan_store()["file_lock"]:
+                with open(history_file, "w", encoding="utf-8") as f:
+                    json.dump(parsed["records"], f, indent=2, ensure_ascii=False)
             return True, f"Google Drive-லிருந்து {len(parsed['records'])} பதிவுகள் Restore செய்யப்பட்டன."
         return False, str(parsed.get("error") if isinstance(parsed, dict) else "Backup கோப்பு காணப்படவில்லை.")
     except Exception as e:
@@ -695,8 +781,8 @@ def get_gemini_api_key():
     try: return str(st.secrets.get("GEMINI_API_KEY", "")).strip()
     except Exception: return ""
 
-def recognize_handwritten_name_with_gemini(name_strip_img, timeout=18):
-    api_key = get_gemini_api_key()
+def recognize_handwritten_name_with_gemini(name_strip_img, timeout=18, api_key=None):
+    api_key = (api_key if api_key is not None else get_gemini_api_key()).strip()
     if not api_key or name_strip_img is None or name_strip_img.size == 0: return ""
     h, w = name_strip_img.shape[:2]
     crop = name_strip_img[int(h * 0.30):h, 0:w]
@@ -971,21 +1057,26 @@ def get_active_layout(test_dir):
     return default_layout
 
 # ==========================================================
-# Multi-Test, Candidates & History Storage (No Auto Mock Test 1)
+# Multi-Test, Candidates & History Storage (Thread-Safe)
 # ==========================================================
 def load_tests_index():
-    if os.path.exists(TESTS_INDEX_FILE):
-        try:
-            with open(TESTS_INDEX_FILE, "r", encoding="utf-8") as f:
-                tests = json.load(f)
-            if isinstance(tests, list):
-                return tests
-        except Exception:
-            pass
-    return []
+    lock = get_bg_scan_store()["file_lock"]
+    with lock:
+        if os.path.exists(TESTS_INDEX_FILE):
+            try:
+                with open(TESTS_INDEX_FILE, "r", encoding="utf-8") as f:
+                    tests = json.load(f)
+                if isinstance(tests, list):
+                    return tests
+            except Exception:
+                pass
+        return []
 
 def save_tests_index(tests, sync_cloud=True):
-    with open(TESTS_INDEX_FILE, "w", encoding="utf-8") as f: json.dump(tests, f, indent=2, ensure_ascii=False)
+    lock = get_bg_scan_store()["file_lock"]
+    with lock:
+        with open(TESTS_INDEX_FILE, "w", encoding="utf-8") as f:
+            json.dump(tests, f, indent=2, ensure_ascii=False)
     if sync_cloud:
         try: post_payload_to_gdrive_webhook({"index_json": json.dumps(tests, indent=2, ensure_ascii=False)}, timeout=10)
         except Exception: pass
@@ -1068,37 +1159,35 @@ def lookup_name_by_mobile(mobile_str, candidates_lookup):
     return ""
 
 def load_history(history_file):
-    if os.path.exists(history_file):
-        try:
-            with open(history_file, "r", encoding="utf-8") as f: return json.load(f)
-        except Exception: return []
-    return []
+    lock = get_bg_scan_store()["file_lock"]
+    with lock:
+        if os.path.exists(history_file):
+            try:
+                with open(history_file, "r", encoding="utf-8") as f: return json.load(f)
+            except Exception: return []
+        return []
 
-def save_history(history_file, records, test_id="", test_name="", exam_date=""):
-    with open(history_file, "w", encoding="utf-8") as f: json.dump(records, f, indent=2, ensure_ascii=False)
-    if test_id:
-        try: sync_test_to_gdrive(test_id, test_name or test_id, exam_date, records)
+def save_history(history_file, records, test_id="", test_name="", exam_date="", sync_cloud=True, webhook_url=None, folder_id=None):
+    lock = get_bg_scan_store()["file_lock"]
+    with lock:
+        with open(history_file, "w", encoding="utf-8") as f:
+            json.dump(records, f, indent=2, ensure_ascii=False)
+    if test_id and sync_cloud:
+        try: sync_test_to_gdrive(test_id, test_name or test_id, exam_date, records, webhook_url=webhook_url, folder_id=folder_id)
         except Exception: pass
 
-def upsert_scan_record(test_dir, history_file, scan_id, reg_no, cand_name, summary, annotated_img, name_strip_img, settings_sig, test_id="", test_name="", exam_date=""):
-    records = load_history(history_file)
-    matched_idx, prev_rec_snapshot, same_mobile_existing = None, None, None
-    new_mob_10 = clean_10_digit_mobile(summary.get("Mobile_No", ""))
-    for idx, rec in enumerate(records):
-        if rec["id"] == scan_id: matched_idx, prev_rec_snapshot = idx, dict(rec); break
-    if matched_idx is None and new_mob_10:
-        for rec in records:
-            if clean_10_digit_mobile(rec.get("Mobile No", "")) == new_mob_10: same_mobile_existing = dict(rec); break
-
+def upsert_scan_record(test_dir, history_file, scan_id, reg_no, cand_name, summary, annotated_img, name_strip_img, settings_sig, test_id="", test_name="", exam_date="", sync_cloud=True, webhook_url=None, folder_id=None):
     img_filename, strip_filename, audit_filename = f"scan_{scan_id}.jpg", f"name_{scan_id}.jpg", f"audit_{scan_id}.csv"
     h, w = annotated_img.shape[:2]
     save_img = cv2.resize(annotated_img, (1000, int(h * 1000.0 / w))) if w > 1000 else annotated_img
     cv2.imwrite(os.path.join(test_dir, img_filename), save_img, [int(cv2.IMWRITE_JPEG_QUALITY), 82])
     if name_strip_img is not None and name_strip_img.size > 0:
         cv2.imwrite(os.path.join(test_dir, strip_filename), name_strip_img, [int(cv2.IMWRITE_JPEG_QUALITY), 90])
-    else: strip_filename = ""
+    else:
+        strip_filename = ""
     pd.DataFrame(summary["Details"]).to_csv(os.path.join(test_dir, audit_filename), index=False)
 
+    new_mob_10 = clean_10_digit_mobile(summary.get("Mobile_No", ""))
     new_record = {
         "id": scan_id, "Reg No": reg_no, "Candidate Name": cand_name, "Mobile No": summary["Mobile_No"], "Date of Birth": summary["DOB"],
         "Gender": summary.get("Gender", ""), "Community": summary["Community"], "PSTM": summary["PSTM"],
@@ -1107,44 +1196,86 @@ def upsert_scan_record(test_dir, history_file, scan_id, reg_no, cand_name, summa
         "Total Incorrect": summary["Total_Incorrect"], "Option E": summary["Option_E"], "Unanswered": summary["Unanswered"],
         "Total Marks": summary["Marks"], "img_file": img_filename, "strip_file": strip_filename, "audit_file": audit_filename, "settings_sig": settings_sig
     }
-    dup_info = None
-    if matched_idx is not None and prev_rec_snapshot is not None:
-        for fk in ("Reg No", "Candidate Name", "Mobile No", "Date of Birth", "Gender", "Community", "PSTM"):
-            if not new_record[fk] and prev_rec_snapshot.get(fk): new_record[fk] = prev_rec_snapshot[fk]
-        records[matched_idx] = new_record
-        dup_info = {"type": "same_image", "mobile": new_mob_10 or new_record["Mobile No"] or "-", "reg_no": new_record["Reg No"] or "-", "name": new_record["Candidate Name"] or "பெயர் உள்ளிடவில்லை", "prev_time": prev_rec_snapshot.get("Scanned Time", "-"), "prev_marks": prev_rec_snapshot.get("Total Marks", 0)}
-    else:
-        records.insert(0, new_record)
-        if same_mobile_existing is not None:
-            dup_info = {"type": "same_mobile", "mobile": new_mob_10, "reg_no": same_mobile_existing.get("Reg No") or "-", "name": same_mobile_existing.get("Candidate Name") or "பெயர் உள்ளிடவில்லை", "prev_time": same_mobile_existing.get("Scanned Time", "-"), "prev_marks": same_mobile_existing.get("Total Marks", 0)}
-    save_history(history_file, records, test_id=test_id, test_name=test_name, exam_date=exam_date)
+
+    lock = get_bg_scan_store()["file_lock"]
+    with lock:
+        records = load_history(history_file)
+        matched_idx, prev_rec_snapshot, same_mobile_existing = None, None, None
+        for idx, rec in enumerate(records):
+            if rec["id"] == scan_id:
+                matched_idx, prev_rec_snapshot = idx, dict(rec)
+                break
+        if matched_idx is None and new_mob_10:
+            for rec in records:
+                if clean_10_digit_mobile(rec.get("Mobile No", "")) == new_mob_10:
+                    same_mobile_existing = dict(rec)
+                    break
+
+        dup_info = None
+        if matched_idx is not None and prev_rec_snapshot is not None:
+            for fk in ("Reg No", "Candidate Name", "Mobile No", "Date of Birth", "Gender", "Community", "PSTM"):
+                if not new_record[fk] and prev_rec_snapshot.get(fk):
+                    new_record[fk] = prev_rec_snapshot[fk]
+            records[matched_idx] = new_record
+            dup_info = {"type": "same_image", "mobile": new_mob_10 or new_record["Mobile No"] or "-", "reg_no": new_record["Reg No"] or "-", "name": new_record["Candidate Name"] or "பெயர் உள்ளிடவில்லை", "prev_time": prev_rec_snapshot.get("Scanned Time", "-"), "prev_marks": prev_rec_snapshot.get("Total Marks", 0)}
+        else:
+            records.insert(0, new_record)
+            if same_mobile_existing is not None:
+                dup_info = {"type": "same_mobile", "mobile": new_mob_10, "reg_no": same_mobile_existing.get("Reg No") or "-", "name": same_mobile_existing.get("Candidate Name") or "பெயர் உள்ளிடவில்லை", "prev_time": same_mobile_existing.get("Scanned Time", "-"), "prev_marks": same_mobile_existing.get("Total Marks", 0)}
+        save_history(history_file, records, sync_cloud=False)
+        records_snapshot = list(records)
+
+    if test_id and sync_cloud:
+        try: sync_test_to_gdrive(test_id, test_name or test_id, exam_date, records_snapshot, webhook_url=webhook_url, folder_id=folder_id)
+        except Exception: pass
     return new_record, dup_info
 
 def update_candidate_info(history_file, scan_id, new_reg, new_name, new_mobile, new_dob, new_gender, new_comm, new_pstm, test_id="", test_name="", exam_date=""):
-    records = load_history(history_file)
-    for rec in records:
-        if str(rec.get("id")) == str(scan_id):
-            rec.update({"Reg No": str(new_reg or "").strip(), "Candidate Name": str(new_name or "").strip(), "Mobile No": str(new_mobile or "").strip(), "Date of Birth": str(new_dob or "").strip(), "Gender": str(new_gender or "").strip(), "Community": str(new_comm or "").strip(), "PSTM": str(new_pstm or "").strip()})
-            save_history(history_file, records, test_id=test_id, test_name=test_name, exam_date=exam_date)
-            return True
+    lock = get_bg_scan_store()["file_lock"]
+    updated_snapshot = None
+    with lock:
+        records = load_history(history_file)
+        for rec in records:
+            if str(rec.get("id")) == str(scan_id):
+                rec.update({"Reg No": str(new_reg or "").strip(), "Candidate Name": str(new_name or "").strip(), "Mobile No": str(new_mobile or "").strip(), "Date of Birth": str(new_dob or "").strip(), "Gender": str(new_gender or "").strip(), "Community": str(new_comm or "").strip(), "PSTM": str(new_pstm or "").strip()})
+                save_history(history_file, records, sync_cloud=False)
+                updated_snapshot = list(records)
+                break
+    if updated_snapshot is not None:
+        if test_id:
+            try: sync_test_to_gdrive(test_id, test_name or test_id, exam_date, updated_snapshot)
+            except Exception: pass
+        return True
     return False
 
 def delete_scan_record(test_dir, history_file, scan_id, test_id="", test_name="", exam_date=""):
-    remaining = []
-    for rec in load_history(history_file):
-        if rec["id"] == scan_id:
+    lock = get_bg_scan_store()["file_lock"]
+    with lock:
+        remaining = []
+        for rec in load_history(history_file):
+            if rec["id"] == scan_id:
+                for k in ("img_file", "strip_file", "audit_file"):
+                    fp = os.path.join(test_dir, rec.get(k, ""))
+                    if os.path.exists(fp): os.remove(fp)
+            else:
+                remaining.append(rec)
+        save_history(history_file, remaining, sync_cloud=False)
+        rem_snapshot = list(remaining)
+    if test_id:
+        try: sync_test_to_gdrive(test_id, test_name or test_id, exam_date, rem_snapshot)
+        except Exception: pass
+
+def clear_test_history(test_dir, history_file, test_id="", test_name="", exam_date=""):
+    lock = get_bg_scan_store()["file_lock"]
+    with lock:
+        for rec in load_history(history_file):
             for k in ("img_file", "strip_file", "audit_file"):
                 fp = os.path.join(test_dir, rec.get(k, ""))
                 if os.path.exists(fp): os.remove(fp)
-        else: remaining.append(rec)
-    save_history(history_file, remaining, test_id=test_id, test_name=test_name, exam_date=exam_date)
-
-def clear_test_history(test_dir, history_file, test_id="", test_name="", exam_date=""):
-    for rec in load_history(history_file):
-        for k in ("img_file", "strip_file", "audit_file"):
-            fp = os.path.join(test_dir, rec.get(k, ""))
-            if os.path.exists(fp): os.remove(fp)
-    save_history(history_file, [], test_id=test_id, test_name=test_name, exam_date=exam_date)
+        save_history(history_file, [], sync_cloud=False)
+    if test_id:
+        try: sync_test_to_gdrive(test_id, test_name or test_id, exam_date, [])
+        except Exception: pass
 
 # ==========================================================
 # Camera Capture, WhatsApp Desk & Swipe Pad
@@ -1381,7 +1512,7 @@ def _read_single_group(thresh, annotated, group_dict, w_mm, h_mm, inner_factor, 
         return ",".join(m[0] for m in marks)
     return ""
 
-def evaluate_omr(image, answer_key, active_layout, candidates_lookup, eval_q, print_mode="color", fill_threshold=0.45, marks_per_q=1.5, invalid_questions=None):
+def evaluate_omr(image, answer_key, active_layout, candidates_lookup, eval_q, print_mode="color", fill_threshold=0.45, marks_per_q=1.5, invalid_questions=None, gemini_api_key=None):
     pts_src = find_corner_markers(image)
     if pts_src is None: return None, None, None, None
     warped = cv2.warpPerspective(image, cv2.getPerspectiveTransform(pts_src, np.array([[0,0],[WARP_W,0],[0,WARP_H],[WARP_W,WARP_H]], dtype=np.float32)), (WARP_W, WARP_H))
@@ -1416,7 +1547,7 @@ def evaluate_omr(image, answer_key, active_layout, candidates_lookup, eval_q, pr
 
     resolved_name = bc_data.get("name", "").strip()
     if not resolved_name and final_mobile: resolved_name = lookup_name_by_mobile(final_mobile, candidates_lookup)
-    if not resolved_name and name_strip_img is not None and name_strip_img.size > 0: resolved_name = recognize_handwritten_name_with_gemini(name_strip_img)
+    if not resolved_name and name_strip_img is not None and name_strip_img.size > 0: resolved_name = recognize_handwritten_name_with_gemini(name_strip_img, api_key=gemini_api_key)
     bc_data = dict(bc_data); bc_data["name"] = resolved_name
 
     q_hw, q_hh = (active_layout.get("bubble_w_mm", 3.60) / 2.0) * PX_PER_MM, (active_layout.get("bubble_h_mm", 2.15) / 2.0) * PX_PER_MM
@@ -1477,6 +1608,265 @@ def format_duplicate_alert_text(dup_info, new_marks):
     return f"⚠️ **Duplicate Photo எச்சரிக்கை!** இதே OMR படம் (**Mobile:** {dup_info.get('mobile','-')} | **பெயர்:** {dup_info['name']}) ஏற்கனவே **{dup_info['prev_time']}** அன்று ஸ்கேன் செய்யப்பட்டுள்ளது ({dup_info['prev_marks']} → **{new_marks}**)."
 
 # ==========================================================
+# Background OMR Scanning Worker & Live Progress Panel
+# ==========================================================
+def _bg_scan_worker(store, job_key):
+    while True:
+        with store["jobs_lock"]:
+            job = store["jobs"].get(job_key)
+            if not job:
+                return
+            cfg = job["cfg"]
+            if job.get("cancel_requested"):
+                job["pending_uploads"].clear()
+                job["pending_images"].clear()
+                job["is_running"] = False
+                job["status"] = "cancelled"
+                job["current_file"] = ""
+                job["ui_refreshed_after_done"] = False
+                return
+            upload_item = job["pending_uploads"].pop(0) if job["pending_uploads"] else None
+
+        if upload_item is not None:
+            fname, raw_b = upload_item
+            new_imgs = []
+            if fname.lower().endswith(".pdf"):
+                if fitz is None:
+                    with store["jobs_lock"]:
+                        if job_key in store["jobs"]:
+                            store["jobs"][job_key]["pdf_errors"].append(f"**{fname}**: `pymupdf` தேவை.")
+                else:
+                    try:
+                        with store["jobs_lock"]:
+                            if job_key in store["jobs"]:
+                                store["jobs"][job_key]["current_file"] = f"PDF பக்கங்கள் திறக்கப்படுகின்றன: {fname}"
+                        doc = fitz.open(stream=raw_b, filetype="pdf")
+                        mat = fitz.Matrix(200.0 / 72.0, 200.0 / 72.0)
+                        total_p = len(doc)
+                        for p_idx in range(total_p):
+                            with store["jobs_lock"]:
+                                cancelled = bool(store["jobs"].get(job_key, {}).get("cancel_requested"))
+                            if cancelled:
+                                break
+                            png_b = doc.load_page(p_idx).get_pixmap(matrix=mat, alpha=False).tobytes("png")
+                            new_imgs.append((f"{fname} (Page {p_idx + 1}/{total_p})", png_b))
+                        doc.close()
+                    except Exception as err:
+                        with store["jobs_lock"]:
+                            if job_key in store["jobs"]:
+                                store["jobs"][job_key]["pdf_errors"].append(f"**{fname}**: PDF பிழை ({err}).")
+            else:
+                new_imgs.append((fname, raw_b))
+
+            if new_imgs:
+                with store["jobs_lock"]:
+                    j = store["jobs"].get(job_key)
+                    if j:
+                        j["pending_images"].extend(new_imgs)
+                        j["total"] += len(new_imgs)
+            continue
+
+        with store["jobs_lock"]:
+            job = store["jobs"].get(job_key)
+            if not job:
+                return
+            cfg = job["cfg"]
+            img_item = job["pending_images"].pop(0) if job["pending_images"] else None
+            if img_item is not None:
+                job["current_file"] = img_item[0]
+
+        if img_item is None:
+            if cfg["wh_url"] and cfg["wh_fid"]:
+                try:
+                    latest_recs = load_history(cfg["history_file"])
+                    if latest_recs:
+                        sync_test_to_gdrive(
+                            cfg["test_id"], cfg["test_name"], cfg["exam_date"], latest_recs,
+                            webhook_url=cfg["wh_url"], folder_id=cfg["wh_fid"]
+                        )
+                except Exception:
+                    pass
+            with store["jobs_lock"]:
+                job = store["jobs"].get(job_key)
+                if not job:
+                    return
+                if job["pending_uploads"] or job["pending_images"]:
+                    continue
+                job["is_running"] = False
+                job["status"] = "cancelled" if job.get("cancel_requested") else "completed"
+                job["current_file"] = ""
+                job["ui_refreshed_after_done"] = False
+                return
+
+        label_name, raw_b = img_item
+        try:
+            img = cv2.imdecode(np.frombuffer(raw_b, dtype=np.uint8), cv2.IMREAD_COLOR)
+            rec_new, dup_info = None, None
+            if img is not None:
+                summary, annotated_img, name_strip_img, bc_data = evaluate_omr(
+                    img, cfg["answer_key"], cfg["active_layout"], cfg["candidates_lookup"],
+                    cfg["eval_q_count"], cfg["print_mode"], cfg["sensitivity"], cfg["marks_per_q"],
+                    invalid_questions=cfg["invalid_q_set"], gemini_api_key=cfg["gemini_api_key"]
+                )
+                if summary is not None:
+                    reg_no, cand_name = bc_data.get("reg_no", "").strip(), bc_data.get("name", "").strip()
+                    img_hash = hashlib.md5(raw_b).hexdigest()[:12]
+                    scan_id = f"{reg_no}_{img_hash}" if reg_no else img_hash
+                    rec_new, dup_info = upsert_scan_record(
+                        cfg["test_dir"], cfg["history_file"], scan_id, reg_no, cand_name,
+                        summary, annotated_img, name_strip_img, cfg["settings_sig"],
+                        test_id=cfg["test_id"], test_name=cfg["test_name"], exam_date=cfg["exam_date"],
+                        sync_cloud=False
+                    )
+
+            should_mid_sync = False
+            with store["jobs_lock"]:
+                job = store["jobs"].get(job_key)
+                if job:
+                    job["processed"] += 1
+                    if rec_new:
+                        sid = rec_new["id"]
+                        job["done"] += 1
+                        if sid in job["ordered_ids"]:
+                            job["ordered_ids"].remove(sid)
+                        job["ordered_ids"].append(sid)
+                        if dup_info is not None:
+                            job["dup_lookup"][sid] = dup_info
+                            job["dup_summaries"].append(f"**Mobile: {dup_info['mobile']}** — {dup_info['name']} ({dup_info['prev_marks']} Marks)")
+                        if job["done"] % 5 == 0:
+                            should_mid_sync = True
+                    else:
+                        job["failed_names"].append(label_name)
+
+            if should_mid_sync and cfg["wh_url"] and cfg["wh_fid"]:
+                try:
+                    latest_recs = load_history(cfg["history_file"])
+                    sync_test_to_gdrive(
+                        cfg["test_id"], cfg["test_name"], cfg["exam_date"], latest_recs,
+                        webhook_url=cfg["wh_url"], folder_id=cfg["wh_fid"]
+                    )
+                except Exception:
+                    pass
+        except Exception as exc:
+            with store["jobs_lock"]:
+                job = store["jobs"].get(job_key)
+                if job:
+                    job["processed"] += 1
+                    job["failed_names"].append(f"{label_name} ({type(exc).__name__})")
+
+def enqueue_background_scan(test_id, mode, uploaded_files, cfg):
+    store = get_bg_scan_store()
+    job_key = (test_id, mode)
+    raw_uploads = [(f.name, f.getvalue()) for f in uploaded_files]
+    added_any = False
+    start_thread = False
+
+    with store["jobs_lock"]:
+        job = store["jobs"].get(job_key)
+        if job is None:
+            job = {
+                "is_running": False,
+                "status": "idle",
+                "cancel_requested": False,
+                "ui_refreshed_after_done": True,
+                "cfg": cfg,
+                "total": 0,
+                "processed": 0,
+                "done": 0,
+                "current_file": "",
+                "seen_uploads": set(),
+                "pending_uploads": [],
+                "pending_images": [],
+                "ordered_ids": [],
+                "failed_names": [],
+                "pdf_errors": [],
+                "dup_lookup": {},
+                "dup_summaries": [],
+            }
+            store["jobs"][job_key] = job
+        else:
+            job["cfg"] = cfg
+
+        for fname, raw_b in raw_uploads:
+            u_sig = f"{cfg['settings_sig']}_{hashlib.md5(raw_b).hexdigest()}"
+            if u_sig not in job["seen_uploads"]:
+                job["seen_uploads"].add(u_sig)
+                job["pending_uploads"].append((fname, raw_b))
+                added_any = True
+
+        if added_any:
+            job["cancel_requested"] = False
+            job["status"] = "running"
+            job["ui_refreshed_after_done"] = False
+            if not job["is_running"]:
+                job["is_running"] = True
+                job["current_file"] = "தொடங்குகிறது..."
+                start_thread = True
+
+    if start_thread:
+        t = threading.Thread(target=_bg_scan_worker, args=(store, job_key), daemon=True)
+        t.start()
+    return added_any
+
+def has_active_or_finishing_bg_job(test_id):
+    store = get_bg_scan_store()
+    with store["jobs_lock"]:
+        for (tid, _), job in store["jobs"].items():
+            if tid != test_id:
+                continue
+            if job.get("is_running") or (job.get("status") in ("completed", "cancelled") and not job.get("ui_refreshed_after_done")):
+                return True
+    return False
+
+def _draw_bg_status_panel(test_id):
+    store = get_bg_scan_store()
+    running_snaps, just_finished = [], False
+    with store["jobs_lock"]:
+        for (tid, mode), job in store["jobs"].items():
+            if tid != test_id:
+                continue
+            if job.get("is_running"):
+                running_snaps.append((mode, dict(job)))
+            elif job.get("status") in ("completed", "cancelled") and not job.get("ui_refreshed_after_done"):
+                job["ui_refreshed_after_done"] = True
+                just_finished = True
+
+    if just_finished:
+        try:
+            st.rerun(scope="app")
+        except TypeError:
+            st.rerun()
+
+    for mode, snap in running_snaps:
+        total = max(snap.get("total", 0), 1)
+        proc = snap.get("processed", 0)
+        done = snap.get("done", 0)
+        cur_f = snap.get("current_file", "தயாராகிறது...")
+        m_lbl = "📸 HD Camera" if mode == "hdcam" else "📁 Gallery / PDF"
+        st.info(f"⏳ **{m_lbl} பின்னணியில் Scan ஆகிக்கொண்டிருக்கிறது:** {proc} / {snap.get('total', 0)} (சேமிக்கப்பட்டது: {done}) — `{cur_f}` — நீங்கள் தாராளமாக **Saved Scans** அல்லது வேறு பக்கத்திற்குச் செல்லலாம்.")
+        st.progress(min(1.0, proc / float(total)))
+        c_ref, c_stop = st.columns(2)
+        if c_ref.button("🔄 Refresh Progress & Count", key=f"bg_ref_{test_id}_{mode}", use_container_width=True):
+            try:
+                st.rerun(scope="app")
+            except TypeError:
+                st.rerun()
+        if c_stop.button("⏹️ Stop Remaining Scan", key=f"bg_stop_{test_id}_{mode}", use_container_width=True):
+            with store["jobs_lock"]:
+                j_obj = store["jobs"].get((test_id, mode))
+                if j_obj:
+                    j_obj["cancel_requested"] = True
+            st.toast("பாக்கி ஸ்கேன் நிறுத்தப்படுகிறது...")
+
+if hasattr(st, "fragment"):
+    @st.fragment(run_every=2)
+    def render_bg_status_live(test_id):
+        _draw_bg_status_panel(test_id)
+else:
+    def render_bg_status_live(test_id):
+        _draw_bg_status_panel(test_id)
+
+# ==========================================================
 # Top Header (ONLY "StudyDesk") + Page Router
 # ==========================================================
 _enr_url, _ = get_enrollment_webhook_config()
@@ -1488,6 +1878,7 @@ st.markdown('<div class="sd-top-hero"><div class="sd-top-title">StudyDesk</div><
 # HOME PAGE: ONLY TWO RECTANGULAR BOXES (Enrollment & Test)
 # ==========================================================
 if st.session_state.app_page == "home":
+    sync_url_params(page="home")
     st.markdown('<div class="home-btn-wrap">', unsafe_allow_html=True)
     _, col_enr, col_test, _ = st.columns([0.6, 2.0, 2.0, 0.6], gap="large")
     with col_enr:
@@ -1503,6 +1894,7 @@ if st.session_state.app_page == "home":
 # ==========================================================
 elif st.session_state.app_page == "enrollment":
     render_top_nav_bar("📝 Enrollment", "enr")
+    sync_url_params(page="enrollment", enr_tab=st.session_state.get("enr_tab", "list"))
 
     st.session_state.setdefault("enrolled_df", pd.DataFrame())
     st.session_state.setdefault("enr_reg_prefix", "CBD2027")
@@ -1606,14 +1998,30 @@ elif st.session_state.app_page == "enrollment":
     if total_enrolled == 0:
         st.info("மேலே உள்ள **Sync Now from Google Form** பட்டனை அழுத்தவும் அல்லது CSV கோப்பை Upload செய்யவும்.")
     else:
-        tab_list, tab_id, tab_a4 = st.tabs([
-            f"📋 Total Enrolled Students ({total_enrolled})",
-            "🪪 ID Card",
-            "🖨️ A4 Form"
-        ])
+        ENR_TAB_OPTIONS = ["list", "id", "a4"]
+        if st.session_state.get("enr_tab") not in ENR_TAB_OPTIONS:
+            st.session_state.enr_tab = "list"
+        picked_enr_tab = st.radio(
+            "Enrollment Navigation",
+            options=ENR_TAB_OPTIONS,
+            index=ENR_TAB_OPTIONS.index(st.session_state.enr_tab),
+            format_func=lambda k: {
+                "list": f"📋 Total Enrolled Students ({total_enrolled})",
+                "id": "🪪 ID Card",
+                "a4": "🖨️ A4 Form"
+            }[k],
+            horizontal=True,
+            label_visibility="collapsed",
+            key="enr_tab_radio"
+        )
+        if picked_enr_tab != st.session_state.enr_tab:
+            push_nav_snapshot()
+            st.session_state.enr_tab = picked_enr_tab
+        sync_url_params(page="enrollment", enr_tab=st.session_state.enr_tab)
+        st.write("")
 
         # TAB 1: TOTAL ENROLLED STUDENTS
-        with tab_list:
+        if st.session_state.enr_tab == "list":
             view_list = _render_enr_filters(df_enr, "list", stacked=False)
             st.caption(f"Showing **{len(view_list)}** of **{total_enrolled}** enrolled students")
             st.dataframe(view_list, use_container_width=True, height=340)
@@ -1638,7 +2046,7 @@ elif st.session_state.app_page == "enrollment":
                     st.success("மாணவர் பட்டியல் Active Test-ன் OMR Candidates-ஆக இணைக்கப்பட்டது!")
 
         # TAB 2: ID CARD (Split-Screen: Controls Left | Live Preview Right)
-        with tab_id:
+        elif st.session_state.enr_tab == "id":
             id_left, id_right = st.columns([1.25, 1.75], gap="large")
             with id_left:
                 view_id = _render_enr_filters(df_enr, "id", stacked=True)
@@ -1683,7 +2091,7 @@ elif st.session_state.app_page == "enrollment":
                     components.html(id_card_html, height=370, scrolling=False)
 
         # TAB 3: A4 FORM (Split-Screen: Controls Left | Live A4 Form Preview Right)
-        with tab_a4:
+        elif st.session_state.enr_tab == "a4":
             a4_left, a4_right = st.columns([1.15, 2.05], gap="large")
             with a4_left:
                 view_a4 = _render_enr_filters(df_enr, "a4", stacked=True)
@@ -1732,17 +2140,20 @@ elif st.session_state.app_page == "test":
     if "test_selector" not in st.session_state or st.session_state.test_selector not in select_options:
         st.session_state.test_selector = "__none__"
 
-    prev_tid = st.session_state.get("_last_active_tid", "__none__")
     active_test_id = st.selectbox(
         "Active Test தேர்ந்தெடுக்கவும்",
         options=select_options,
         format_func=lambda tid: "-- Select a Test --" if tid == "__none__" else (f"{id_to_name[tid]} ({id_to_date[tid]})" if id_to_date[tid] else id_to_name[tid]),
         key="test_selector"
     )
-    if active_test_id != prev_tid:
-        if prev_tid != "__none__" or active_test_id != "__none__":
-            st.session_state.nav_history.append({"app_page": "test", "test_selector": prev_tid, "current_tab": st.session_state.get("current_tab", "hd_cam")})
+    if "_last_active_tid" not in st.session_state:
         st.session_state._last_active_tid = active_test_id
+    elif active_test_id != st.session_state._last_active_tid:
+        prev_tid = st.session_state._last_active_tid
+        st.session_state.nav_history.append({"app_page": "test", "test_selector": prev_tid, "current_tab": st.session_state.get("current_tab", "hd_cam")})
+        st.session_state._last_active_tid = active_test_id
+
+    sync_url_params(page="test", test_id=active_test_id, tab=st.session_state.get("current_tab", "hd_cam"))
 
     if active_test_id == "__none__":
         st.info("மேலே உள்ள Dropdown-ல் ஒரு Test-ஐத் தேர்ந்தெடுக்கவும் அல்லது கீழே புதிய Test-ஐ உருவாக்கவும்.")
@@ -1879,39 +2290,11 @@ elif st.session_state.app_page == "test":
             push_nav_snapshot()
             st.session_state.current_tab = picked_tab
         active_nav = st.session_state.current_tab
+        sync_url_params(page="test", test_id=active_test_id, tab=active_nav)
         st.divider()
 
-        def process_image_bytes(raw_bytes):
-            img = cv2.imdecode(np.frombuffer(raw_bytes, dtype=np.uint8), cv2.IMREAD_COLOR)
-            if img is None: return None, None
-            summary, annotated_img, name_strip_img, bc_data = evaluate_omr(img, answer_key, ACTIVE_LAYOUT, candidates_lookup, eval_q_count, print_mode, sensitivity, marks_per_q, invalid_questions=invalid_q_set)
-            if summary is None: return None, None
-            reg_no, cand_name = bc_data.get("reg_no", "").strip(), bc_data.get("name", "").strip()
-            img_hash = hashlib.md5(raw_bytes).hexdigest()[:12]
-            return upsert_scan_record(TEST_DIR, HISTORY_FILE, f"{reg_no}_{img_hash}" if reg_no else img_hash, reg_no, cand_name, summary, annotated_img, name_strip_img, settings_sig, test_id=active_test_id, test_name=active_test_name, exam_date=active_test_date)
-
-        def expand_uploaded_files_to_images(uploaded_files):
-            st.session_state.setdefault("pdf_pages_cache", {})
-            expanded_items, pdf_errors = [], []
-            for f_obj in uploaded_files:
-                fname, raw_b = f_obj.name, f_obj.getvalue()
-                if fname.lower().endswith(".pdf"):
-                    if fitz is None:
-                        pdf_errors.append(f"**{fname}**: `pymupdf` தேவை."); continue
-                    pdf_md5 = hashlib.md5(raw_b).hexdigest()
-                    if pdf_md5 not in st.session_state.pdf_pages_cache:
-                        try:
-                            doc = fitz.open(stream=raw_b, filetype="pdf"); mat = fitz.Matrix(200.0 / 72.0, 200.0 / 72.0)
-                            st.session_state.pdf_pages_cache[pdf_md5] = [doc.load_page(i).get_pixmap(matrix=mat, alpha=False).tobytes("png") for i in range(len(doc))]
-                            doc.close()
-                        except Exception as err:
-                            pdf_errors.append(f"**{fname}**: PDF பிழை ({err})."); continue
-                    pages = st.session_state.pdf_pages_cache.get(pdf_md5, [])
-                    for p_idx, page_png in enumerate(pages, 1):
-                        expanded_items.append((f"{fname} (Page {p_idx}/{len(pages)})", page_png))
-                else:
-                    expanded_items.append((fname, raw_b))
-            return expanded_items, pdf_errors
+        if has_active_or_finishing_bg_job(active_test_id):
+            render_bg_status_live(active_test_id)
 
         def render_inline_details_editor(rec, key_prefix, current_tab_lock):
             col_img, col_form = st.columns([1.2, 2.8])
@@ -1987,80 +2370,109 @@ elif st.session_state.app_page == "test":
                         st.toast("பதிவு நீக்கப்பட்டது!"); st.rerun()
 
         def run_batch_scanner_pipeline(uploaded_files, cache_key_prefix, order_state_key, carousel_prefix, current_tab_lock):
-            st.session_state.setdefault("upload_scan_cache", {})
-            st.session_state.setdefault(order_state_key, [])
-            if not uploaded_files:
-                st.session_state[order_state_key] = []; return False
-            expanded_items, pdf_errors = expand_uploaded_files_to_images(uploaded_files)
-            for err_msg in pdf_errors: st.error(err_msg)
-            if not expanded_items: return False
-            failed_names, need_scan_files, batch_dup_lookup, batch_dup_summaries, newly_evaluated_ids = [], [], {}, [], []
-            for label_name, raw_b in expanded_items:
-                c_key = f"{cache_key_prefix}_{settings_sig}_{hashlib.md5(raw_b).hexdigest()}"
-                if c_key not in st.session_state.upload_scan_cache: need_scan_files.append((label_name, raw_b, c_key))
-            if need_scan_files:
-                prog, any_dup = st.progress(0, text="OMR தாள்கள் ஸ்கேன் செய்யப்படுகின்றன..."), False
-                for i_f, (label_name, raw_b, c_key) in enumerate(need_scan_files, 1):
-                    rec_new, dup_info = process_image_bytes(raw_b)
-                    if rec_new:
-                        st.session_state.upload_scan_cache[c_key] = {"id": rec_new["id"], "dup": dup_info}
-                        newly_evaluated_ids.append(rec_new["id"])
-                        if dup_info is not None: any_dup = True
-                    else: st.session_state.upload_scan_cache[c_key] = None
-                    prog.progress(i_f / len(need_scan_files), text=f"Scanned {i_f}/{len(need_scan_files)}: {label_name}")
-                prog.empty()
-                if any_dup: st.toast("⚠️ ஒரே Mobile Number / Duplicate Scan கண்டறியப்பட்டுள்ளது.", icon="⚠️")
+            store = get_bg_scan_store()
+            job_key = (active_test_id, cache_key_prefix)
 
-            current_valid_ids = []
-            for label_name, raw_b in expanded_items:
-                ce = st.session_state.upload_scan_cache.get(f"{cache_key_prefix}_{settings_sig}_{hashlib.md5(raw_b).hexdigest()}")
-                if ce and ce.get("id"):
-                    sid = ce["id"]
-                    if sid not in current_valid_ids: current_valid_ids.append(sid)
-                    if ce.get("dup"):
-                        d_inf = ce["dup"]; batch_dup_lookup[sid] = d_inf
-                        batch_dup_summaries.append(f"**Mobile: {d_inf['mobile']}** — {d_inf['name']} ({d_inf['prev_marks']} Marks)")
-                else: failed_names.append(label_name)
+            if uploaded_files:
+                cfg = {
+                    "test_dir": TEST_DIR,
+                    "history_file": HISTORY_FILE,
+                    "test_id": active_test_id,
+                    "test_name": active_test_name,
+                    "exam_date": active_test_date,
+                    "answer_key": dict(answer_key),
+                    "active_layout": dict(ACTIVE_LAYOUT),
+                    "candidates_lookup": dict(candidates_lookup),
+                    "eval_q_count": eval_q_count,
+                    "print_mode": print_mode,
+                    "sensitivity": sensitivity,
+                    "marks_per_q": marks_per_q,
+                    "invalid_q_set": set(invalid_q_set),
+                    "settings_sig": settings_sig,
+                    "gemini_api_key": get_gemini_api_key(),
+                    "wh_url": wh_url,
+                    "wh_fid": wh_fid,
+                }
+                if enqueue_background_scan(active_test_id, cache_key_prefix, uploaded_files, cfg):
+                    st.rerun()
 
-            ordered_ids = [sid for sid in st.session_state[order_state_key] if sid in current_valid_ids]
-            for sid in newly_evaluated_ids:
-                if sid in ordered_ids: ordered_ids.remove(sid)
-                ordered_ids.append(sid)
-            for sid in current_valid_ids:
-                if sid not in ordered_ids: ordered_ids.append(sid)
+            with store["jobs_lock"]:
+                job = store["jobs"].get(job_key)
+                if not job:
+                    return False, False
+                ordered_ids = list(job["ordered_ids"])
+                failed_names = list(job["failed_names"])
+                pdf_errors = list(job["pdf_errors"])
+                batch_dup_lookup = dict(job["dup_lookup"])
+                batch_dup_summaries = list(job["dup_summaries"])
+                is_running = bool(job["is_running"])
+                job_status = job.get("status", "")
+                done_cnt = int(job.get("done", 0))
+                total_cnt = int(job.get("total", 0))
+
+            if job_status == "completed" and total_cnt > 0:
+                st.success(f"✅ Background Scan முடிந்தது: **{done_cnt} / {total_cnt}** OMR தாள்கள் சேமிக்கப்பட்டுள்ளன.")
+            elif job_status == "cancelled":
+                st.warning(f"⏹️ Scan பாதியில் நிறுத்தப்பட்டது: **{done_cnt}** OMR தாள்கள் சேமிக்கப்பட்டுள்ளன.")
+
+            for err_msg in pdf_errors:
+                st.error(err_msg)
+            if failed_names:
+                st.error(f"4 மூலை கருப்பு சதுரங்கள் தெளிவாகத் தெரியாத கோப்புகள்: {', '.join(failed_names)}")
+            if batch_dup_summaries:
+                st.warning(f"⚠️ **Mobile Number Doubling எச்சரிக்கை ({len(batch_dup_summaries)} தாள்):**\n\n" + "\n".join(f"- {l}" for l in batch_dup_summaries))
+
             st.session_state[order_state_key] = ordered_ids
-            if newly_evaluated_ids and ordered_ids:
-                st.session_state[f"{carousel_prefix}_idx_{active_test_id}"] = ordered_ids.index(newly_evaluated_ids[0]) if newly_evaluated_ids[0] in ordered_ids else len(ordered_ids) - 1
-                st.session_state[f"saved_carousel_idx_{active_test_id}"] = 0
-            if failed_names: st.error(f"4 மூலை கருப்பு சதுரங்கள் தெளிவாகத் தெரியாத கோப்புகள்: {', '.join(failed_names)}")
-            if batch_dup_summaries: st.warning(f"⚠️ **Mobile Number Doubling எச்சரிக்கை ({len(batch_dup_summaries)} தாள்):**\n\n" + "\n".join(f"- {l}" for l in batch_dup_summaries))
+            has_content = bool(ordered_ids or failed_names or pdf_errors or is_running)
             if ordered_ids:
-                latest_all = load_history(HISTORY_FILE); id_to_rec = {r["id"]: r for r in latest_all}
+                latest_all = load_history(HISTORY_FILE)
+                id_to_rec = {r["id"]: r for r in latest_all}
                 batch_records = [id_to_rec[sid] for sid in ordered_ids if sid in id_to_rec]
                 if batch_records:
-                    render_swipeable_result_carousel(batch_records, carousel_prefix, current_tab_lock, sorted(latest_all, key=lambda x: (x["Total Marks"], x["Correct"]), reverse=True), allow_delete=False, dup_lookup=batch_dup_lookup)
-                    return True
-            return False
+                    render_swipeable_result_carousel(
+                        batch_records, carousel_prefix, current_tab_lock,
+                        sorted(latest_all, key=lambda x: (x["Total Marks"], x["Correct"]), reverse=True),
+                        allow_delete=False, dup_lookup=batch_dup_lookup
+                    )
+            return has_content, is_running
 
         if active_nav == "hd_cam":
-            if not answer_key: st.warning(f"மேலே உள்ள **Answer Key & Candidates** பகுதியில் '{active_test_name}'-க்கான Answer Key CSV-ஐ Upload செய்யவும்.")
+            if not answer_key:
+                st.warning(f"மேலே உள்ள **Answer Key & Candidates** பகுதியில் '{active_test_name}'-க்கான Answer Key CSV-ஐ Upload செய்யவும்.")
             else:
                 sync_uploader_capture_attribute(True)
                 st.session_state.setdefault("hd_cam_reset_counter", 0)
                 hd_files = st.file_uploader(f"Capture OMR Sheet using HD Camera for '{active_test_name}'", type=["jpg", "jpeg", "png"], accept_multiple_files=True, key=f"hd_cam_uploader_{active_test_id}_{st.session_state.hd_cam_reset_counter}")
-                if run_batch_scanner_pipeline(hd_files, "hdcam", f"hdcam_batch_order_{active_test_id}", "hdcam_carousel", "hd_cam"):
+                has_batch, is_bg_running = run_batch_scanner_pipeline(hd_files, "hdcam", f"hdcam_batch_order_{active_test_id}", "hdcam_carousel", "hd_cam")
+                if has_batch and not is_bg_running:
                     if st.button("🧹 Clear HD Camera Session (Keep All Saved Scans)", use_container_width=True):
-                        st.session_state.current_tab = "hd_cam"; st.session_state.hd_cam_reset_counter += 1; st.session_state[f"hdcam_batch_order_{active_test_id}"] = []; st.session_state[f"hdcam_carousel_idx_{active_test_id}"] = 0; st.rerun()
+                        store = get_bg_scan_store()
+                        with store["jobs_lock"]:
+                            store["jobs"].pop((active_test_id, "hdcam"), None)
+                        st.session_state.current_tab = "hd_cam"
+                        st.session_state.hd_cam_reset_counter += 1
+                        st.session_state[f"hdcam_batch_order_{active_test_id}"] = []
+                        st.session_state[f"hdcam_carousel_idx_{active_test_id}"] = 0
+                        st.rerun()
 
         elif active_nav == "gallery":
-            if not answer_key: st.warning(f"மேலே உள்ள **Answer Key & Candidates** பகுதியில் '{active_test_name}'-க்கான Answer Key CSV-ஐ Upload செய்யவும்.")
+            if not answer_key:
+                st.warning(f"மேலே உள்ள **Answer Key & Candidates** பகுதியில் '{active_test_name}'-க்கான Answer Key CSV-ஐ Upload செய்யவும்.")
             else:
                 sync_uploader_capture_attribute(False)
                 st.session_state.setdefault("gallery_reset_counter", 0)
                 gal_files = st.file_uploader(f"Select OMR Photos or Multi-Page PDFs for '{active_test_name}' (JPG / PNG / PDF)", type=["jpg", "jpeg", "png", "pdf"], accept_multiple_files=True, key=f"gallery_uploader_{active_test_id}_{st.session_state.gallery_reset_counter}")
-                if run_batch_scanner_pipeline(gal_files, "gallery", f"gallery_batch_order_{active_test_id}", "gallery_carousel", "gallery"):
+                has_batch, is_bg_running = run_batch_scanner_pipeline(gal_files, "gallery", f"gallery_batch_order_{active_test_id}", "gallery_carousel", "gallery")
+                if has_batch and not is_bg_running:
                     if st.button("🧹 Clear Gallery / PDF Batch View (Keep All Saved Scans)", use_container_width=True):
-                        st.session_state.current_tab = "gallery"; st.session_state.gallery_reset_counter += 1; st.session_state[f"gallery_batch_order_{active_test_id}"] = []; st.session_state[f"gallery_carousel_idx_{active_test_id}"] = 0; st.rerun()
+                        store = get_bg_scan_store()
+                        with store["jobs_lock"]:
+                            store["jobs"].pop((active_test_id, "gallery"), None)
+                        st.session_state.current_tab = "gallery"
+                        st.session_state.gallery_reset_counter += 1
+                        st.session_state[f"gallery_batch_order_{active_test_id}"] = []
+                        st.session_state[f"gallery_carousel_idx_{active_test_id}"] = 0
+                        st.rerun()
 
         elif active_nav == "saved":
             records = load_history(HISTORY_FILE)
