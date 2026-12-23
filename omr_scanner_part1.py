@@ -3,7 +3,7 @@ import streamlit.components.v1 as components
 import cv2
 import numpy as np
 import pandas as pd
-import json, os, re, math, base64, shutil, hashlib, urllib.request, threading
+import json, os, re, math, base64, shutil, hashlib, urllib.request, urllib.error, threading
 from datetime import datetime
 from itertools import combinations
 from urllib.parse import quote, urlencode
@@ -703,7 +703,7 @@ def build_printable_enrollment_form_html(heading, reg_no, row_dict):
 </div></body></html>"""
 
 # ==========================================================
-# Google Drive Backup & Restore + Gemini Handwriting OCR
+# Google Drive Full Auto-Backup & Auto-Restore + Gemini OCR
 # ==========================================================
 def get_gdrive_webhook_config():
     try:
@@ -722,9 +722,15 @@ def post_payload_to_gdrive_webhook(payload_dict, timeout=20, webhook_url=None, f
         cfg_err = ""
     if not webhook_url or not folder_id:
         return False, cfg_err or "Webhook not configured"
-    body = dict(payload_dict); body["folder_id"] = folder_id
+    body = dict(payload_dict)
+    body["folder_id"] = folder_id
     try:
-        req = urllib.request.Request(webhook_url, data=json.dumps(body, ensure_ascii=False).encode("utf-8"), headers={"Content-Type": "application/json; charset=utf-8"}, method="POST")
+        req = urllib.request.Request(
+            webhook_url,
+            data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
+            headers={"Content-Type": "application/json; charset=utf-8"},
+            method="POST"
+        )
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             resp_text = resp.read().decode("utf-8", errors="replace").strip()
         if not resp_text: return True, "Synced"
@@ -738,13 +744,81 @@ def post_payload_to_gdrive_webhook(payload_dict, timeout=20, webhook_url=None, f
     except Exception as e:
         return False, f"{type(e).__name__}: {e}"
 
-def sync_test_to_gdrive(test_id, test_name, exam_date, records, webhook_url=None, folder_id=None):
+def sync_file_to_gdrive(filename, content_str, timeout=15, webhook_url=None, folder_id=None):
+    if not filename or content_str is None:
+        return False, "Empty file"
+    return post_payload_to_gdrive_webhook(
+        {"file_name": filename, "file_content": str(content_str)},
+        timeout=timeout,
+        webhook_url=webhook_url,
+        folder_id=folder_id
+    )
+
+def restore_file_from_gdrive(filename, dest_path, timeout=20):
+    webhook_url, folder_id, cfg_err = get_gdrive_webhook_config()
+    if not webhook_url or not folder_id:
+        return False, cfg_err or "Webhook not configured"
+    get_url = f"{webhook_url}{'&' if '?' in webhook_url else '?'}{urlencode({'action': 'get_file', 'folder_id': folder_id, 'filename': filename})}"
+    try:
+        with urllib.request.urlopen(urllib.request.Request(get_url, method="GET"), timeout=timeout) as resp:
+            parsed = json.loads(resp.read().decode("utf-8", errors="replace").strip())
+        if isinstance(parsed, dict) and parsed.get("ok") and isinstance(parsed.get("content"), str) and parsed["content"].strip():
+            os.makedirs(os.path.dirname(dest_path) or ".", exist_ok=True)
+            with get_bg_scan_store()["file_lock"]:
+                with open(dest_path, "w", encoding="utf-8") as f:
+                    f.write(parsed["content"])
+            return True, f"{filename} Restore செய்யப்பட்டது."
+        return False, str(parsed.get("error") if isinstance(parsed, dict) else "File not found")
+    except Exception as e:
+        return False, f"{type(e).__name__}: {e}"
+
+def restore_tests_index_from_gdrive(timeout=20):
+    webhook_url, folder_id, cfg_err = get_gdrive_webhook_config()
+    if not webhook_url or not folder_id:
+        return False, cfg_err or "Webhook not configured"
+    restore_url = f"{webhook_url}{'&' if '?' in webhook_url else '?'}{urlencode({'action': 'restore_index', 'folder_id': folder_id})}"
+    try:
+        with urllib.request.urlopen(urllib.request.Request(restore_url, method="GET"), timeout=timeout) as resp:
+            parsed = json.loads(resp.read().decode("utf-8", errors="replace").strip())
+        if isinstance(parsed, dict) and parsed.get("ok") and isinstance(parsed.get("tests"), list):
+            remote_tests = [t for t in parsed["tests"] if isinstance(t, dict) and t.get("id")]
+            if not remote_tests:
+                return False, "Google Drive-ல் சேமிக்கப்பட்ட Test பட்டியல் எதுவும் இல்லை."
+            lock = get_bg_scan_store()["file_lock"]
+            with lock:
+                local_tests = []
+                if os.path.exists(TESTS_INDEX_FILE):
+                    try:
+                        with open(TESTS_INDEX_FILE, "r", encoding="utf-8") as f:
+                            lt = json.load(f)
+                        if isinstance(lt, list):
+                            local_tests = lt
+                    except Exception:
+                        local_tests = []
+                merged = {t["id"]: t for t in remote_tests}
+                for t in local_tests:
+                    if isinstance(t, dict) and t.get("id"):
+                        merged[t["id"]] = t
+                final_list = list(merged.values())
+                for t in final_list:
+                    os.makedirs(os.path.join(TESTS_ROOT, t["id"]), exist_ok=True)
+                with open(TESTS_INDEX_FILE, "w", encoding="utf-8") as f:
+                    json.dump(final_list, f, indent=2, ensure_ascii=False)
+            return True, f"Google Drive-லிருந்து {len(final_list)} Test(s) Restore செய்யப்பட்டன."
+        return False, str(parsed.get("error") if isinstance(parsed, dict) else "Test பட்டியல் Restore ஆகவில்லை.")
+    except Exception as e:
+        return False, f"Index Restore பிழை: {type(e).__name__}: {e}"
+
+def sync_test_to_gdrive(test_id, test_name, exam_date, records, webhook_url=None, folder_id=None, allow_empty_history=False, include_extra_files=False, test_dir=""):
     if webhook_url is None or folder_id is None:
         webhook_url, folder_id, cfg_err = get_gdrive_webhook_config()
     else:
         cfg_err = ""
-    if not webhook_url or not folder_id: return False, cfg_err or "Webhook not configured"
-    index_str = open(TESTS_INDEX_FILE, "r", encoding="utf-8").read() if os.path.exists(TESTS_INDEX_FILE) else ""
+    if not webhook_url or not folder_id:
+        return False, cfg_err or "Webhook not configured"
+    lock = get_bg_scan_store()["file_lock"]
+    with lock:
+        index_str = open(TESTS_INDEX_FILE, "r", encoding="utf-8").read() if os.path.exists(TESTS_INDEX_FILE) else ""
     hist_str = json.dumps(records, indent=2, ensure_ascii=False)
     csv_str = ""
     safe_name = "".join(c if c.isalnum() or c in ("-", "_") else "_" for c in test_name)
@@ -755,11 +829,34 @@ def sync_test_to_gdrive(test_id, test_name, exam_date, records, webhook_url=None
         df_exp.insert(0, "Rank", df_exp.index + 1)
         cols = ["Rank", "Reg No", "Candidate Name", *(["Exam Date"] if exam_date else []), "Mobile No", "Date of Birth", "Gender", "Community", "PSTM", "Total Questions", "Correct", "Invalid / Grace", "Wrong", "Double Shaded", "Total Incorrect", "Option E", "Unanswered", "Total Marks", "Scanned Time"]
         csv_str = df_exp[[c for c in cols if c in df_exp.columns]].to_csv(index=False)
-    return post_payload_to_gdrive_webhook(
-        {"index_json": index_str, "history_filename": f"backup_{test_id}_history.json", "history_json": hist_str, "csv_filename": f"{safe_name}_Results.csv", "csv_text": csv_str},
-        webhook_url=webhook_url,
-        folder_id=folder_id
-    )
+
+    payload = {
+        "index_json": index_str,
+        "allow_empty_index": False,
+        "history_filename": f"backup_{test_id}_history.json",
+        "history_json": hist_str,
+        "allow_empty_history": bool(allow_empty_history),
+        "csv_filename": f"{safe_name}_Results.csv",
+        "csv_text": csv_str,
+    }
+    if include_extra_files and test_dir:
+        extra_files = []
+        for local_name, remote_name in (
+            ("answer_key.csv", f"backup_{test_id}_answer_key.csv"),
+            ("candidates.csv", f"backup_{test_id}_candidates.csv"),
+            ("layout.json", f"backup_{test_id}_layout.json"),
+        ):
+            fp = os.path.join(test_dir, local_name)
+            if os.path.exists(fp):
+                try:
+                    with open(fp, "r", encoding="utf-8", errors="replace") as ef:
+                        extra_files.append({"name": remote_name, "content": ef.read()})
+                except Exception:
+                    pass
+        if extra_files:
+            payload["files"] = extra_files
+
+    return post_payload_to_gdrive_webhook(payload, webhook_url=webhook_url, folder_id=folder_id)
 
 def restore_test_from_gdrive(test_id, history_file, timeout=20):
     webhook_url, folder_id, cfg_err = get_gdrive_webhook_config()
@@ -777,34 +874,113 @@ def restore_test_from_gdrive(test_id, history_file, timeout=20):
     except Exception as e:
         return False, f"Restore பிழை: {type(e).__name__}: {e}"
 
+def restore_full_test_from_gdrive(test_id, history_file, key_file, cand_file, layout_file, force=False):
+    restored_parts = []
+    if force or not load_history(history_file):
+        ok_h, msg_h = restore_test_from_gdrive(test_id, history_file)
+        if ok_h:
+            restored_parts.append(msg_h)
+    for remote_name, dest_path, lbl in (
+        (f"backup_{test_id}_answer_key.csv", key_file, "Answer Key"),
+        (f"backup_{test_id}_candidates.csv", cand_file, "Candidates"),
+        (f"backup_{test_id}_layout.json", layout_file, "OMR Layout"),
+    ):
+        if force or not os.path.exists(dest_path):
+            ok_f, _ = restore_file_from_gdrive(remote_name, dest_path)
+            if ok_f:
+                restored_parts.append(lbl)
+    if restored_parts:
+        return True, "Google Drive-லிருந்து Restore ஆனவை: " + ", ".join(restored_parts)
+    return False, "Google Drive-ல் Restore செய்ய புதிய Backup கோப்புகள் இல்லை."
+
 def get_gemini_api_key():
     try: return str(st.secrets.get("GEMINI_API_KEY", "")).strip()
     except Exception: return ""
 
+def _call_gemini_generate(api_key, model_name, payload, timeout=18, use_header=True):
+    base_url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
+    headers = {"Content-Type": "application/json"}
+    if use_header:
+        url = base_url
+        headers["x-goog-api-key"] = api_key
+    else:
+        url = f"{base_url}?key={quote(api_key)}"
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers=headers,
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return True, resp.read().decode("utf-8", errors="replace"), 200
+    except urllib.error.HTTPError as he:
+        err_body = he.read().decode("utf-8", errors="replace")
+        return False, err_body[:400], he.code
+    except Exception as e:
+        return False, f"{type(e).__name__}: {e}", 0
+
+def test_gemini_api_key(api_key=None):
+    key = (api_key if api_key is not None else get_gemini_api_key()).strip()
+    if not key:
+        return False, "Secrets-ல் GEMINI_API_KEY காலியாக உள்ளது."
+    last_err = ""
+    for model_name in ["gemini-2.5-flash", "gemini-2.5-flash-lite"]:
+        gen_cfg = {"temperature": 0, "maxOutputTokens": 100}
+        if model_name == "gemini-2.5-flash":
+            gen_cfg["thinkingConfig"] = {"thinkingBudget": 0}
+        payload = {
+            "contents": [{"parts": [{"text": "Reply with OK"}]}],
+            "generationConfig": gen_cfg,
+        }
+        ok, body, code = _call_gemini_generate(key, model_name, payload, timeout=15, use_header=True)
+        if ok:
+            return True, f"Gemini API Key சரியாக வேலை செய்கிறது! ({model_name}, header)"
+        ok2, body2, code2 = _call_gemini_generate(key, model_name, payload, timeout=15, use_header=False)
+        if ok2:
+            return True, f"Gemini API Key சரியாக வேலை செய்கிறது! ({model_name}, query param)"
+        last_err = f"{model_name} → HTTP {code}/{code2}: {body2 or body}"
+    return False, last_err
+
 def recognize_handwritten_name_with_gemini(name_strip_img, timeout=18, api_key=None):
     api_key = (api_key if api_key is not None else get_gemini_api_key()).strip()
-    if not api_key or name_strip_img is None or name_strip_img.size == 0: return ""
+    if not api_key or name_strip_img is None or name_strip_img.size == 0:
+        return ""
     h, w = name_strip_img.shape[:2]
-    crop = name_strip_img[int(h * 0.30):h, 0:w]
-    ok_enc, enc_buf = cv2.imencode(".jpg", crop if crop.size > 0 else name_strip_img, [int(cv2.IMWRITE_JPEG_QUALITY), 90])
-    if not ok_enc: return ""
-    payload = {
-        "contents": [{"parts": [
-            {"text": "Read the handwritten candidate name in this OMR box image. Return ONLY the name in UPPERCASE (or exact Tamil script), no extra words. If blank, return empty string."},
-            {"inline_data": {"mime_type": "image/jpeg", "data": base64.b64encode(enc_buf.tobytes()).decode("utf-8")}}
-        ]}],
-        "generationConfig": {"temperature": 0.1, "maxOutputTokens": 40}
-    }
-    raw_bytes = json.dumps(payload).encode("utf-8")
-    for model_name in ["gemini-2.5-flash", "gemini-2.0-flash"]:
+    crop = name_strip_img[int(h * 0.24):h, 0:w]
+    ok_enc, enc_buf = cv2.imencode(".jpg", crop if crop.size > 0 else name_strip_img, [int(cv2.IMWRITE_JPEG_QUALITY), 92])
+    if not ok_enc:
+        return ""
+    b64_img = base64.b64encode(enc_buf.tobytes()).decode("utf-8")
+    prompt_txt = (
+        "Read ONLY the handwritten candidate name written on the dotted lines in this OMR box image. "
+        "Ignore printed text like 'CANDIDATE NAME', 'Spot ID', 'Reg No', or 'Name (in CAPITAL letters)'. "
+        "Return ONLY the handwritten name in UPPERCASE (or exact Tamil script), with no extra words. "
+        "If no handwritten name is present, return an empty string."
+    )
+    for model_name in ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"]:
+        gen_cfg = {"temperature": 0.1, "maxOutputTokens": 100}
+        if model_name == "gemini-2.5-flash":
+            gen_cfg["thinkingConfig"] = {"thinkingBudget": 0}
+        payload = {
+            "contents": [{"parts": [
+                {"text": prompt_txt},
+                {"inline_data": {"mime_type": "image/jpeg", "data": b64_img}},
+            ]}],
+            "generationConfig": gen_cfg,
+        }
+        ok, raw_text, code = _call_gemini_generate(api_key, model_name, payload, timeout=timeout, use_header=True)
+        if not ok and code in (400, 401, 403):
+            ok, raw_text, code = _call_gemini_generate(api_key, model_name, payload, timeout=timeout, use_header=False)
+        if not ok:
+            continue
         try:
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={quote(api_key)}"
-            with urllib.request.urlopen(urllib.request.Request(url, data=raw_bytes, headers={"Content-Type": "application/json"}, method="POST"), timeout=timeout) as resp:
-                data = json.loads(resp.read().decode("utf-8", errors="replace"))
+            data = json.loads(raw_text)
             cands = data.get("candidates") or []
             if cands:
                 txt = "".join(str(p.get("text", "")) for p in ((cands[0].get("content") or {}).get("parts") or [])).strip().strip('"').strip("'").strip()
-                if txt and txt.upper() not in ("NONE", "N/A", "BLANK", "EMPTY", "NULL"):
+                txt = re.sub(r"\s+", " ", txt)
+                if txt and txt.upper() not in ("NONE", "N/A", "BLANK", "EMPTY", "NULL", "CANDIDATE NAME"):
                     return (txt.upper() if txt.isascii() else txt)[:60]
         except Exception:
             continue
@@ -1072,14 +1248,22 @@ def load_tests_index():
                 pass
         return []
 
-def save_tests_index(tests, sync_cloud=True):
+def save_tests_index(tests, sync_cloud=True, allow_empty=False):
     lock = get_bg_scan_store()["file_lock"]
     with lock:
         with open(TESTS_INDEX_FILE, "w", encoding="utf-8") as f:
             json.dump(tests, f, indent=2, ensure_ascii=False)
     if sync_cloud:
-        try: post_payload_to_gdrive_webhook({"index_json": json.dumps(tests, indent=2, ensure_ascii=False)}, timeout=10)
-        except Exception: pass
+        try:
+            post_payload_to_gdrive_webhook(
+                {
+                    "index_json": json.dumps(tests, indent=2, ensure_ascii=False),
+                    "allow_empty_index": bool(allow_empty),
+                },
+                timeout=12
+            )
+        except Exception:
+            pass
 
 def create_new_test(test_name, exam_date=""):
     tests, clean_name = load_tests_index(), test_name.strip()
@@ -1087,19 +1271,19 @@ def create_new_test(test_name, exam_date=""):
     test_id = f"test_{datetime.now().strftime('%Y%m%d_%H%M%S_%f')[:18]}"
     os.makedirs(os.path.join(TESTS_ROOT, test_id), exist_ok=True)
     tests.append({"id": test_id, "name": clean_name, "exam_date": str(exam_date or "").strip()})
-    save_tests_index(tests)
+    save_tests_index(tests, sync_cloud=True, allow_empty=False)
     return test_id
 
 def update_test_exam_date(test_id, new_exam_date):
     tests = load_tests_index()
     for t in tests:
         if t["id"] == test_id: t["exam_date"] = str(new_exam_date or "").strip(); break
-    save_tests_index(tests)
+    save_tests_index(tests, sync_cloud=True, allow_empty=False)
 
 def delete_test(test_id):
     remaining = [t for t in load_tests_index() if t["id"] != test_id]
     shutil.rmtree(os.path.join(TESTS_ROOT, test_id), ignore_errors=True)
-    save_tests_index(remaining)
+    save_tests_index(remaining, sync_cloud=True, allow_empty=True)
     return remaining[0]["id"] if remaining else "__none__"
 
 def get_test_paths(test_id):
@@ -1167,14 +1351,20 @@ def load_history(history_file):
             except Exception: return []
         return []
 
-def save_history(history_file, records, test_id="", test_name="", exam_date="", sync_cloud=True, webhook_url=None, folder_id=None):
+def save_history(history_file, records, test_id="", test_name="", exam_date="", sync_cloud=True, webhook_url=None, folder_id=None, allow_empty=False):
     lock = get_bg_scan_store()["file_lock"]
     with lock:
         with open(history_file, "w", encoding="utf-8") as f:
             json.dump(records, f, indent=2, ensure_ascii=False)
     if test_id and sync_cloud:
-        try: sync_test_to_gdrive(test_id, test_name or test_id, exam_date, records, webhook_url=webhook_url, folder_id=folder_id)
-        except Exception: pass
+        try:
+            sync_test_to_gdrive(
+                test_id, test_name or test_id, exam_date, records,
+                webhook_url=webhook_url, folder_id=folder_id,
+                allow_empty_history=allow_empty
+            )
+        except Exception:
+            pass
 
 def upsert_scan_record(test_dir, history_file, scan_id, reg_no, cand_name, summary, annotated_img, name_strip_img, settings_sig, test_id="", test_name="", exam_date="", sync_cloud=True, webhook_url=None, folder_id=None):
     img_filename, strip_filename, audit_filename = f"scan_{scan_id}.jpg", f"name_{scan_id}.jpg", f"audit_{scan_id}.csv"
@@ -1262,7 +1452,7 @@ def delete_scan_record(test_dir, history_file, scan_id, test_id="", test_name=""
         save_history(history_file, remaining, sync_cloud=False)
         rem_snapshot = list(remaining)
     if test_id:
-        try: sync_test_to_gdrive(test_id, test_name or test_id, exam_date, rem_snapshot)
+        try: sync_test_to_gdrive(test_id, test_name or test_id, exam_date, rem_snapshot, allow_empty_history=True)
         except Exception: pass
 
 def clear_test_history(test_dir, history_file, test_id="", test_name="", exam_date=""):
@@ -1274,7 +1464,7 @@ def clear_test_history(test_dir, history_file, test_id="", test_name="", exam_da
                 if os.path.exists(fp): os.remove(fp)
         save_history(history_file, [], sync_cloud=False)
     if test_id:
-        try: sync_test_to_gdrive(test_id, test_name or test_id, exam_date, [])
+        try: sync_test_to_gdrive(test_id, test_name or test_id, exam_date, [], allow_empty_history=True)
         except Exception: pass
 
 # ==========================================================
@@ -1682,7 +1872,8 @@ def _bg_scan_worker(store, job_key):
                     if latest_recs:
                         sync_test_to_gdrive(
                             cfg["test_id"], cfg["test_name"], cfg["exam_date"], latest_recs,
-                            webhook_url=cfg["wh_url"], folder_id=cfg["wh_fid"]
+                            webhook_url=cfg["wh_url"], folder_id=cfg["wh_fid"],
+                            include_extra_files=True, test_dir=cfg["test_dir"]
                         )
                 except Exception:
                     pass
@@ -1867,10 +2058,18 @@ else:
         _draw_bg_status_panel(test_id)
 
 # ==========================================================
-# Top Header (ONLY "StudyDesk") + Page Router
+# Top Header (ONLY "StudyDesk") + Auto-Restore Index on Wake-up
 # ==========================================================
 _enr_url, _ = get_enrollment_webhook_config()
 _gd_url, _gd_fid, _ = get_gdrive_webhook_config()
+
+# Auto-Restore Tests Index from Google Drive if server restarted / woke up empty
+if _gd_url and _gd_fid and not load_tests_index() and not st.session_state.get("_tests_index_auto_restored"):
+    with st.spinner("Google Drive-லிருந்து Test பட்டியல் Auto-Restore ஆகிறது..."):
+        ok_idx, msg_idx = restore_tests_index_from_gdrive()
+        if ok_idx:
+            st.toast(f"☁️ {msg_idx}")
+    st.session_state["_tests_index_auto_restored"] = True
 
 st.markdown('<div class="sd-top-hero"><div class="sd-top-title">StudyDesk</div></div>', unsafe_allow_html=True)
 
@@ -2042,8 +2241,12 @@ elif st.session_state.app_page == "enrollment":
                     st.warning("முதலில் **Test** பகுதியில் ஒரு புதிய Test-ஐ உருவாக்கவும்.")
                 else:
                     _, _, _, target_cand_csv, _ = get_test_paths(target_tid)
-                    view_list.to_csv(target_cand_csv, index=False)
-                    st.success("மாணவர் பட்டியல் Active Test-ன் OMR Candidates-ஆக இணைக்கப்பட்டது!")
+                    csv_content = view_list.to_csv(index=False)
+                    with open(target_cand_csv, "w", encoding="utf-8") as cf:
+                        cf.write(csv_content)
+                    if _gd_url and _gd_fid:
+                        sync_file_to_gdrive(f"backup_{target_tid}_candidates.csv", csv_content)
+                    st.success("மாணவர் பட்டியல் Active Test-ன் OMR Candidates-ஆக இணைக்கப்பட்டு Google Drive-லும் Backup செய்யப்பட்டது!")
 
         # TAB 2: ID CARD (Split-Screen: Controls Left | Live Preview Right)
         elif st.session_state.enr_tab == "id":
@@ -2157,6 +2360,15 @@ elif st.session_state.app_page == "test":
 
     if active_test_id == "__none__":
         st.info("மேலே உள்ள Dropdown-ல் ஒரு Test-ஐத் தேர்ந்தெடுக்கவும் அல்லது கீழே புதிய Test-ஐ உருவாக்கவும்.")
+        if wh_url and wh_fid:
+            if st.button("☁️ Restore Test List from Google Drive", use_container_width=True, key="btn_restore_index_empty"):
+                with st.spinner("Google Drive-லிருந்து Test பட்டியல் Restore ஆகிறது..."):
+                    ok_ri, msg_ri = restore_tests_index_from_gdrive()
+                if ok_ri:
+                    st.success(msg_ri)
+                    st.rerun()
+                else:
+                    st.warning(msg_ri)
         with st.container(border=True):
             st.markdown("#### ➕ புதிய Test உருவாக்க")
             nt_c1, nt_c2 = st.columns([2, 1])
@@ -2173,12 +2385,20 @@ elif st.session_state.app_page == "test":
         active_test_name, active_test_date = id_to_name[active_test_id], id_to_date[active_test_id]
         TEST_DIR, HISTORY_FILE, SAVED_KEY_FILE, SAVED_CAND_CSV, TEST_LAYOUT_FILE = get_test_paths(active_test_id)
 
-        # Auto-Restore from Google Drive on wake-up
+        # Full Auto-Restore (Scans + Answer Key + Candidates + Layout) from Google Drive on wake-up
         auto_restored_key = f"auto_restored_{active_test_id}"
         if wh_url and wh_fid and not st.session_state.get(auto_restored_key):
-            if not load_history(HISTORY_FILE):
-                with st.spinner("Google Drive-லிருந்து பழைய OMR பதிவுகள் Auto-Restore ஆகின்றன..."):
-                    ok_ar, msg_ar = restore_test_from_gdrive(active_test_id, HISTORY_FILE)
+            needs_any = (
+                not load_history(HISTORY_FILE)
+                or not os.path.exists(SAVED_KEY_FILE)
+                or not os.path.exists(SAVED_CAND_CSV)
+                or not os.path.exists(TEST_LAYOUT_FILE)
+            )
+            if needs_any:
+                with st.spinner("Google Drive-லிருந்து Test Backup கோப்புகள் Auto-Restore ஆகின்றன..."):
+                    ok_ar, msg_ar = restore_full_test_from_gdrive(
+                        active_test_id, HISTORY_FILE, SAVED_KEY_FILE, SAVED_CAND_CSV, TEST_LAYOUT_FILE, force=False
+                    )
                     if ok_ar:
                         st.toast(f"☁️ {msg_ar}")
             st.session_state[auto_restored_key] = True
@@ -2250,10 +2470,19 @@ elif st.session_state.app_page == "test":
                         if new_key_hash != key_hash:
                             with open(SAVED_KEY_FILE, "wb") as kf:
                                 kf.write(new_key_bytes)
+                            if wh_url and wh_fid:
+                                try:
+                                    sync_file_to_gdrive(
+                                        f"backup_{active_test_id}_answer_key.csv",
+                                        new_key_bytes.decode("utf-8", errors="replace"),
+                                        webhook_url=wh_url, folder_id=wh_fid
+                                    )
+                                except Exception:
+                                    pass
                             st.session_state[f"key_saved_toast_{active_test_id}"] = True
                             st.rerun()
                     if st.session_state.pop(f"key_saved_toast_{active_test_id}", False):
-                        st.success(f"'{active_test_name}' Answer Key சேமிக்கப்பட்டது!")
+                        st.success(f"'{active_test_name}' Answer Key சேமிக்கப்பட்டு Google Drive-லும் Backup செய்யப்பட்டது!")
                     if key_parse_err:
                         st.error(key_parse_err)
                     elif answer_key:
@@ -2268,8 +2497,17 @@ elif st.session_state.app_page == "test":
                         if st.session_state.get(f"cand_hash_{active_test_id}") != cand_hash:
                             with open(SAVED_CAND_CSV, "wb") as cf:
                                 cf.write(cand_bytes)
+                            if wh_url and wh_fid:
+                                try:
+                                    sync_file_to_gdrive(
+                                        f"backup_{active_test_id}_candidates.csv",
+                                        cand_bytes.decode("utf-8", errors="replace"),
+                                        webhook_url=wh_url, folder_id=wh_fid
+                                    )
+                                except Exception:
+                                    pass
                             st.session_state[f"cand_hash_{active_test_id}"] = cand_hash
-                            st.success("Candidates பட்டியல் புதுப்பிக்கப்பட்டது!")
+                            st.success("Candidates பட்டியல் புதுப்பிக்கப்பட்டு Google Drive-லும் Backup செய்யப்பட்டது!")
 
             with set_t3:
                 sc_1, sc_2, sc_3 = st.columns(3)
@@ -2287,14 +2525,26 @@ elif st.session_state.app_page == "test":
                     st.caption(f"✅ Grace Marks வழங்கப்படும் கேள்விகள் ({len(invalid_q_set)}): {', '.join(str(x) for x in sorted(invalid_q_set))}")
                 mode_choice = st.radio("OMR Print Mode", ["Color Print (Pink/Magenta OMR)", "Black & White / Photocopy"], horizontal=True, key=f"pmode_{active_test_id}")
                 print_mode = "color" if "Color" in mode_choice else "bw"
+
+                dc1, dc2 = st.columns(2)
                 if wh_url and wh_fid:
-                    if st.button("⬇️ Restore Scans from Google Drive", use_container_width=True):
-                        with st.spinner("Google Drive-லிருந்து Restore ஆகிறது..."):
-                            ok_r, msg_r = restore_test_from_gdrive(active_test_id, HISTORY_FILE)
+                    if dc1.button("⬇️ Restore Full Test Backup from Google Drive", use_container_width=True, key=f"btn_restore_full_{active_test_id}"):
+                        with st.spinner("Google Drive-லிருந்து Full Backup Restore ஆகிறது..."):
+                            restore_tests_index_from_gdrive()
+                            ok_r, msg_r = restore_full_test_from_gdrive(
+                                active_test_id, HISTORY_FILE, SAVED_KEY_FILE, SAVED_CAND_CSV, TEST_LAYOUT_FILE, force=True
+                            )
                         if ok_r:
                             st.success(msg_r); st.rerun()
                         else:
                             st.warning(msg_r)
+                if dc2.button("🔍 Test Gemini API Key (Name OCR Check)", use_container_width=True, key=f"btn_test_gemini_{active_test_id}"):
+                    with st.spinner("Gemini API Key சோதிக்கப்படுகிறது..."):
+                        ok_g, msg_g = test_gemini_api_key()
+                    if ok_g:
+                        st.success(msg_g)
+                    else:
+                        st.error(f"Gemini API பிழை: {msg_g}")
 
         candidates_lookup = build_candidates_lookup(ACTIVE_LAYOUT, SAVED_CAND_CSV)
         inv_sig = "-".join(str(x) for x in sorted(invalid_q_set)) if invalid_q_set else "none"
@@ -2510,6 +2760,33 @@ elif st.session_state.app_page == "test":
                     r.setdefault("Total Questions", eval_q_count)
                     r.setdefault("Invalid / Grace", 0)
                 safe_tf = "".join(c if c.isalnum() or c in ("-", "_") else "_" for c in active_test_name)
+
+                if pending_count > 0:
+                    if st.button(f"✨ Auto-Read Pending Names ({pending_count}) using Candidates / Gemini OCR", use_container_width=True, key=f"btn_ocr_pending_{active_test_id}"):
+                        g_key = get_gemini_api_key()
+                        pending_list = [r for r in records if not r.get("Candidate Name", "").strip()]
+                        ocr_prog = st.progress(0, text="பெயர்கள் படிக்கப்படுகின்றன...")
+                        filled_cnt = 0
+                        for idx_p, rec_p in enumerate(pending_list, 1):
+                            found_nm = lookup_name_by_mobile(rec_p.get("Mobile No", ""), candidates_lookup)
+                            if not found_nm and g_key and rec_p.get("strip_file"):
+                                sp_path = os.path.join(TEST_DIR, rec_p["strip_file"])
+                                if os.path.exists(sp_path):
+                                    s_img = cv2.imread(sp_path)
+                                    if s_img is not None:
+                                        found_nm = recognize_handwritten_name_with_gemini(s_img, api_key=g_key)
+                            if found_nm:
+                                rec_p["Candidate Name"] = found_nm
+                                filled_cnt += 1
+                            ocr_prog.progress(idx_p / max(len(pending_list), 1), text=f"Checked {idx_p}/{len(pending_list)} (Found: {filled_cnt})")
+                        ocr_prog.empty()
+                        if filled_cnt > 0:
+                            save_history(HISTORY_FILE, records, test_id=active_test_id, test_name=active_test_name, exam_date=active_test_date)
+                            st.success(f"✅ {filled_cnt} மாணவர்களின் பெயர்கள் தானாக நிரப்பப்பட்டு சேமிக்கப்பட்டன!")
+                            st.rerun()
+                        else:
+                            st.warning("புதிய பெயர்கள் எதுவும் படிக்கப்படவில்லை. Scanner & Drive பகுதியில் 'Test Gemini API Key' அழுத்திச் சரிபார்க்கவும்.")
+
                 with st.expander("📲 Send Results on WhatsApp (Same Tab in Chrome)", expanded=False):
                     wa_extra_note = st.text_input("கூடுதல் செய்தி (Optional)", placeholder="எ.கா: Next Mock Test on Sunday 10:00 AM", key=f"wa_note_{active_test_id}")
                     render_bulk_whatsapp_launcher(active_test_id, records, active_test_name, active_test_date, eval_q_count, marks_per_q, extra_note=wa_extra_note)
@@ -2532,10 +2809,13 @@ elif st.session_state.app_page == "test":
                     st.dataframe(summary_df, use_container_width=True)
                     b1, b2, b3 = st.columns(3)
                     b1.download_button(f"Download '{active_test_name}' Results (CSV)", summary_df.to_csv(index=False).encode("utf-8"), f"{safe_tf}_results_{datetime.now().strftime('%Y%m%d')}.csv", "text/csv", type="primary", use_container_width=True)
-                    if b2.button("☁️ Sync Now to Google Drive", use_container_width=True):
+                    if b2.button("☁️ Full Sync Now to Google Drive", use_container_width=True):
                         st.session_state.current_tab = "saved"
-                        ok_s, msg_s = sync_test_to_gdrive(active_test_id, active_test_name, active_test_date, records)
-                        if ok_s: st.success("Google Drive-ல் வெற்றிகரமாகச் சேமிக்கப்பட்டது!")
+                        ok_s, msg_s = sync_test_to_gdrive(
+                            active_test_id, active_test_name, active_test_date, records,
+                            include_extra_files=True, test_dir=TEST_DIR
+                        )
+                        if ok_s: st.success("Test List, Answer Key, Candidates, Layout & Results அனைத்தும் Google Drive-ல் சேமிக்கப்பட்டன!")
                         else: st.error(f"Google Drive Sync தோல்வி: {msg_s}")
                     if b3.button(f"Clear '{active_test_name}' Scans", use_container_width=True):
                         st.session_state.current_tab = "saved"
@@ -2568,8 +2848,18 @@ elif st.session_state.app_page == "test":
             if st.button(f"✨ Generate {gen_total_q}-Question Custom OMR & Sync Scanner", type="primary", use_container_width=True, key=f"btn_generate_omr_{active_test_id}"):
                 st.session_state.current_tab = "gen"
                 if gen_cand_upload is not None:
+                    gc_bytes = gen_cand_upload.getvalue()
                     with open(SAVED_CAND_CSV, "wb") as cf:
-                        cf.write(gen_cand_upload.getvalue())
+                        cf.write(gc_bytes)
+                    if wh_url and wh_fid:
+                        try:
+                            sync_file_to_gdrive(
+                                f"backup_{active_test_id}_candidates.csv",
+                                gc_bytes.decode("utf-8", errors="replace"),
+                                webhook_url=wh_url, folder_id=wh_fid
+                            )
+                        except Exception:
+                            pass
                 accent_hex, alt_hex = ("#E00070", "#FCE8F0") if "Pink" in gen_color_choice else ("#000000", "#F1F5F9")
                 new_layout, base_svg_str = build_omr_base_layout_and_svg(gen_total_q, gen_centre_title.strip() or "District Employment and Career Guidance Centre, Coimbatore - 29", gen_exam_subtitle.strip() or default_omr_subtitle, accent_hex, alt_hex)
                 all_reg_cands = parse_candidates_csv_file(SAVED_CAND_CSV, start_reg_no=gen_start_reg)
@@ -2582,13 +2872,23 @@ elif st.session_state.app_page == "test":
                     spot_id = f"{clean_prefix}{num:03d}"
                     onspot_cands.append({"reg_no": spot_id, "name": "", "mobile": "", "dob_digits": "", "gender": "", "community": "", "pstm": ""})
                     new_layout["candidates_map"].setdefault(spot_id, {"name": "", "mobile": "", "dob": "", "gender": "", "community": "", "pstm": ""})
+                layout_json_str = json.dumps(new_layout, indent=2)
                 with open(TEST_LAYOUT_FILE, "w", encoding="utf-8") as lf:
-                    json.dump(new_layout, lf, indent=2)
+                    lf.write(layout_json_str)
                 try:
                     with open(GLOBAL_LAYOUT_FILE, "w", encoding="utf-8") as gf:
-                        json.dump(new_layout, gf, indent=2)
+                        gf.write(layout_json_str)
                 except Exception:
                     pass
+                if wh_url and wh_fid:
+                    try:
+                        sync_file_to_gdrive(
+                            f"backup_{active_test_id}_layout.json",
+                            layout_json_str,
+                            webhook_url=wh_url, folder_id=wh_fid
+                        )
+                    except Exception:
+                        pass
                 reg_html_str = _render_omr_html_document(reg_to_print, base_svg_str, f"{active_test_name} ({gen_total_q}Q Registered OMR)", accent_hex, False) if reg_to_print else ""
                 onspot_html_str = _render_omr_html_document(onspot_cands, base_svg_str, f"{active_test_name} ({gen_total_q}Q On-Spot OMR)", accent_hex, True)
                 st.session_state[f"gen_bundle_{active_test_id}"] = {"total_q": gen_total_q, "reg_count": len(reg_to_print), "onspot_count": len(onspot_cands), "spot_range": f"{onspot_cands[0]['reg_no']} – {onspot_cands[-1]['reg_no']}", "reg_html": reg_html_str, "onspot_html": onspot_html_str, "preview_html": reg_html_str or onspot_html_str}
