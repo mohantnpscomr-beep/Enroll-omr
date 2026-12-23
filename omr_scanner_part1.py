@@ -2186,16 +2186,31 @@ elif st.session_state.app_page == "test":
         ACTIVE_LAYOUT = get_active_layout(TEST_DIR)
         MAX_LAYOUT_Q = int(ACTIVE_LAYOUT.get("total_questions", len(ACTIVE_LAYOUT.get("questions", {})) or 200))
 
-        answer_key, key_hash = None, "nokey"
+        answer_key, key_hash, key_parse_err = None, "nokey", ""
         if os.path.exists(SAVED_KEY_FILE):
             try:
                 with open(SAVED_KEY_FILE, "rb") as kf:
                     key_hash = hashlib.md5(kf.read()).hexdigest()[:8]
-                df_key = pd.read_csv(SAVED_KEY_FILE)
-                df_key.columns = [c.strip().lower() for c in df_key.columns]
-                answer_key = {int(row[df_key.columns[0]]): str(row[df_key.columns[1]]).strip().upper() for _, row in df_key.iterrows()}
-            except Exception:
+                try:
+                    df_key = pd.read_csv(SAVED_KEY_FILE, encoding="utf-8-sig", header=None).dropna(how="all")
+                except UnicodeDecodeError:
+                    df_key = pd.read_csv(SAVED_KEY_FILE, encoding="latin-1", header=None).dropna(how="all")
+                if df_key.shape[1] < 2:
+                    raise ValueError("CSV-ல் குறைந்தது 2 Columns (Question, Answer) இருக்க வேண்டும்.")
+                parsed_key = {}
+                for _, row in df_key.iterrows():
+                    q_raw = str(row.iloc[0]).strip()
+                    a_raw = str(row.iloc[1]).strip().upper()
+                    m_q = re.match(r"^\s*(?:q\.?\s*)?(\d+)(?:\.0+)?\s*$", q_raw, re.I)
+                    if m_q and a_raw and a_raw != "NAN":
+                        parsed_key[int(m_q.group(1))] = a_raw
+                if parsed_key:
+                    answer_key = parsed_key
+                else:
+                    key_parse_err = "CSV-ல் சரியான Question Number / Answer வரிசைகள் இல்லை."
+            except Exception as e:
                 answer_key = None
+                key_parse_err = f"Answer Key CSV படிப்பதில் பிழை: {e}"
 
         with st.expander("⚙️ Test Manager, Answer Key & Scanner Settings", expanded=(answer_key is None)):
             set_t1, set_t2, set_t3 = st.tabs(["📋 Test Manager", "🔑 Answer Key & Candidates", "🎛️ Scanner & Drive"])
@@ -2230,20 +2245,31 @@ elif st.session_state.app_page == "test":
                 with kc1:
                     uploaded_key = st.file_uploader(f"Upload CSV Key for '{active_test_name}'", type=["csv"], key=f"key_uploader_{active_test_id}")
                     if uploaded_key is not None:
-                        with open(SAVED_KEY_FILE, "wb") as kf:
-                            kf.write(uploaded_key.getvalue())
+                        new_key_bytes = uploaded_key.getvalue()
+                        new_key_hash = hashlib.md5(new_key_bytes).hexdigest()[:8]
+                        if new_key_hash != key_hash:
+                            with open(SAVED_KEY_FILE, "wb") as kf:
+                                kf.write(new_key_bytes)
+                            st.session_state[f"key_saved_toast_{active_test_id}"] = True
+                            st.rerun()
+                    if st.session_state.pop(f"key_saved_toast_{active_test_id}", False):
                         st.success(f"'{active_test_name}' Answer Key சேமிக்கப்பட்டது!")
-                        st.rerun()
-                    if answer_key:
+                    if key_parse_err:
+                        st.error(key_parse_err)
+                    elif answer_key:
                         st.info(f"Active Key: {len(answer_key)} கேள்விகள் தயார்")
                     else:
                         st.warning(f"'{active_test_name}'-க்கு Answer Key Upload செய்யவில்லை.")
                 with kc2:
                     uploaded_cands = st.file_uploader("Google Form Candidates CSV (Optional)", type=["csv"], key=f"cand_uploader_{active_test_id}")
                     if uploaded_cands is not None:
-                        with open(SAVED_CAND_CSV, "wb") as cf:
-                            cf.write(uploaded_cands.getvalue())
-                        st.success("Candidates பட்டியல் புதுப்பிக்கப்பட்டது!")
+                        cand_bytes = uploaded_cands.getvalue()
+                        cand_hash = hashlib.md5(cand_bytes).hexdigest()[:8]
+                        if st.session_state.get(f"cand_hash_{active_test_id}") != cand_hash:
+                            with open(SAVED_CAND_CSV, "wb") as cf:
+                                cf.write(cand_bytes)
+                            st.session_state[f"cand_hash_{active_test_id}"] = cand_hash
+                            st.success("Candidates பட்டியல் புதுப்பிக்கப்பட்டது!")
 
             with set_t3:
                 sc_1, sc_2, sc_3 = st.columns(3)
