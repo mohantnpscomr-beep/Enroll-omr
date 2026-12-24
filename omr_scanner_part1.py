@@ -29,7 +29,7 @@ os.makedirs(TESTS_ROOT, exist_ok=True)
 TESTS_INDEX_FILE = os.path.join(TESTS_ROOT, "tests_index.json")
 
 # ==========================================================
-# Modern StudyDesk UI Theme (Refined Indigo, Violet & Coral)
+# Clean StudyDesk Theme (Official Navy Blue — Minimal & Calm)
 # ==========================================================
 st.markdown("""
 <style>
@@ -39,356 +39,145 @@ html, body, [class*="css"] {
     font-family: 'Plus Jakarta Sans', 'Nirmala UI', sans-serif !important;
 }
 .stApp {
-    background:
-        radial-gradient(circle at 8% 4%, rgba(124, 58, 237, 0.08) 0%, transparent 32%),
-        radial-gradient(circle at 92% 6%, rgba(219, 39, 119, 0.07) 0%, transparent 30%),
-        linear-gradient(180deg, #faf8ff 0%, #f8fafc 100%);
+    background: #f4f7fb;
 }
 
-/* Hide Left Sidebar & Default Chrome */
+/* Hide Left Sidebar Completely */
 section[data-testid="stSidebar"],
 [data-testid="collapsedControl"],
 button[kind="header"] {
     display: none !important;
 }
 
-/* Sleek Top Brand Navbar */
+/* Clean Official Navy Blue Top Navbar */
 .sd-navbar {
-    background: linear-gradient(130deg, #1e1b4b 0%, #4c1d95 52%, #9d174d 100%);
+    background: #0f294a;
     padding: 18px 24px;
-    border-radius: 20px;
-    margin-bottom: 22px;
-    box-shadow: 0 14px 36px rgba(49, 46, 129, 0.22);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 14px;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-}
-.sd-brand-left {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-}
-.sd-brand-icon {
-    width: 48px;
-    height: 48px;
-    border-radius: 14px;
-    background: rgba(255, 255, 255, 0.14);
-    border: 1px solid rgba(255, 255, 255, 0.24);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    backdrop-filter: blur(8px);
-}
-.sd-brand-title {
-    font-size: 26px;
-    font-weight: 800;
-    color: #ffffff;
-    letter-spacing: -0.4px;
-    line-height: 1.1;
-    margin: 0;
-}
-.sd-brand-sub {
-    font-size: 12px;
-    font-weight: 500;
-    color: rgba(255, 255, 255, 0.80);
-    margin-top: 3px;
-}
-.sd-status-group {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-}
-.sd-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 12px;
-    border-radius: 999px;
-    font-size: 11.5px;
-    font-weight: 700;
-    color: #ffffff;
-    background: rgba(255, 255, 255, 0.14);
-    border: 1px solid rgba(255, 255, 255, 0.22);
-}
-.sd-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    display: inline-block;
-}
-.sd-dot.ok { background: #34d399; box-shadow: 0 0 8px #34d399; }
-.sd-dot.warn { background: #fbbf24; box-shadow: 0 0 8px #fbbf24; }
-
-/* Home Page Modern Module Cards */
-.sd-home-card {
-    background: #ffffff;
-    border: 1.5px solid #e9e5ff;
-    border-radius: 22px;
-    padding: 24px 24px 18px 24px;
-    box-shadow: 0 12px 32px rgba(76, 29, 149, 0.07);
-    margin-bottom: 12px;
-    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-    position: relative;
-    overflow: hidden;
-}
-.sd-home-card:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 18px 40px rgba(76, 29, 149, 0.13);
-    border-color: #c4b5fd;
-}
-.sd-home-card::before {
-    content: "";
-    position: absolute;
-    top: 0; left: 0; right: 0;
-    height: 5px;
-    background: linear-gradient(90deg, #4f46e5 0%, #7c3aed 100%);
-}
-.sd-home-card.coral::before {
-    background: linear-gradient(90deg, #7c3aed 0%, #db2777 100%);
-}
-.sd-hc-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 12px;
-    margin-bottom: 14px;
-}
-.sd-hc-icon {
-    width: 54px;
-    height: 54px;
     border-radius: 16px;
+    margin-bottom: 22px;
+    box-shadow: 0 10px 26px rgba(15, 41, 74, 0.16);
     display: flex;
+    justify-content: space-between;
     align-items: center;
-    justify-content: center;
-    background: #eef2ff;
-    color: #4f46e5;
-}
-.sd-home-card.coral .sd-hc-icon {
-    background: #fdf2f8;
-    color: #db2777;
-}
-.sd-hc-badge {
-    background: #f1f5f9;
-    color: #334155;
-    font-size: 11.5px;
-    font-weight: 700;
-    padding: 5px 11px;
-    border-radius: 999px;
-}
-.sd-hc-title {
-    font-size: 22px;
-    font-weight: 800;
-    color: #1e1b4b;
-    margin: 0 0 6px 0;
-}
-.sd-hc-desc {
-    font-size: 13px;
-    color: #64748b;
-    line-height: 1.5;
-    margin: 0 0 10px 0;
-}
-.sd-hc-tags {
-    display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 14px;
+    border: 1px solid #1b3b6f;
 }
-.sd-hc-tag {
-    font-size: 11px;
-    font-weight: 600;
-    color: #4c1d95;
-    background: #f5f3ff;
-    border: 1px solid #ede9fe;
-    padding: 3px 9px;
-    border-radius: 8px;
+.sd-brand-left { display: flex; align-items: center; gap: 14px; }
+.sd-brand-icon {
+    width: 46px; height: 46px; border-radius: 12px;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
 }
+.sd-brand-title { font-size: 25px; font-weight: 800; color: #ffffff; letter-spacing: -0.3px; line-height: 1.1; margin: 0; }
+.sd-brand-sub { font-size: 12px; font-weight: 500; color: rgba(226, 232, 240, 0.85); margin-top: 3px; }
+
+/* Home Page Clean Navy Module Cards */
+.sd-home-card {
+    background: #ffffff; border: 1px solid #d8e2ee; border-radius: 18px;
+    padding: 24px 24px 20px 24px;
+    box-shadow: 0 8px 24px rgba(15, 41, 74, 0.06);
+    margin-bottom: 12px; transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    position: relative; overflow: hidden;
+}
+.sd-home-card:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(15, 41, 74, 0.11); border-color: #1b3b6f; }
+.sd-home-card::before {
+    content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+    background: #0f294a;
+}
+.sd-hc-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+.sd-hc-icon {
+    width: 50px; height: 50px; border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    background: #eaf0f7; color: #0f294a;
+}
+.sd-hc-badge { background: #f1f5f9; color: #1e3a5f; font-size: 11.5px; font-weight: 700; padding: 5px 11px; border-radius: 999px; border: 1px solid #d8e2ee; }
+.sd-hc-title { font-size: 21px; font-weight: 800; color: #0f294a; margin: 0 0 6px 0; }
+.sd-hc-desc { font-size: 13px; color: #475569; line-height: 1.55; margin: 0; }
 
 /* Section Page Header Bar */
-.sd-sec-hdr {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 4px 2px;
-}
+.sd-sec-hdr { display: flex; align-items: center; gap: 10px; padding: 4px 2px; }
 .sd-sec-ico {
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
-    background: linear-gradient(135deg, #ede9fe 0%, #fce7f3 100%);
-    color: #6d28d9;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
+    width: 34px; height: 34px; border-radius: 10px;
+    background: #eaf0f7; color: #0f294a;
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
 }
-.sd-sec-title {
-    font-size: 20px;
-    font-weight: 800;
-    color: #1e1b4b;
-    margin: 0;
-}
+.sd-sec-title { font-size: 20px; font-weight: 800; color: #0f294a; margin: 0; }
 
-/* Upgraded KPI Cards with Soft SVG Icon Badges */
+/* Clean Navy KPI Cards */
 .ad-card {
-    background: #ffffff;
-    border: 1px solid #e9e5ff;
-    border-left: 5px solid #4f46e5;
-    border-radius: 16px;
-    padding: 15px 18px;
-    box-shadow: 0 6px 22px rgba(49, 46, 129, 0.06);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 8px;
+    background: #ffffff; border: 1px solid #d8e2ee; border-left: 4px solid #0f294a;
+    border-radius: 14px; padding: 15px 18px;
+    box-shadow: 0 4px 16px rgba(15, 41, 74, 0.05);
+    display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px;
 }
-.ad-card.coral { border-left-color: #db2777; }
-.ad-card.amber { border-left-color: #f59e0b; }
-.ad-card.emerald { border-left-color: #10b981; }
 .ad-card-lbl { font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.7px; }
-.ad-card-val { font-size: 24px; font-weight: 800; color: #1e1b4b; margin-top: 3px; line-height: 1.2; }
+.ad-card-val { font-size: 24px; font-weight: 800; color: #0f294a; margin-top: 3px; line-height: 1.2; }
 .ad-card-sub { font-size: 12px; color: #64748b; margin-top: 3px; }
 .ad-icon-box {
-    width: 44px;
-    height: 44px;
-    border-radius: 12px;
-    background: #eef2ff;
-    color: #4f46e5;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
+    width: 42px; height: 42px; border-radius: 11px;
+    background: #eaf0f7; color: #0f294a;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
 }
-.ad-card.coral .ad-icon-box { background: #fdf2f8; color: #db2777; }
-.ad-card.amber .ad-icon-box { background: #fffbeb; color: #d97706; }
-.ad-card.emerald .ad-icon-box { background: #ecfdf5; color: #059669; }
 
 /* Candidate Score Summary Strip & Progress Bar */
 .sd-score-wrap {
-    background: linear-gradient(135deg, #faf8ff 0%, #ffffff 100%);
-    border: 1px solid #e9e5ff;
-    border-radius: 14px;
-    padding: 12px 14px;
-    margin-bottom: 12px;
+    background: #f8fafc;
+    border: 1px solid #d8e2ee; border-radius: 12px;
+    padding: 12px 14px; margin-bottom: 12px;
 }
-.sd-score-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 8px;
-}
-.sd-score-bar-bg {
-    width: 100%;
-    height: 8px;
-    background: #e2e8f0;
-    border-radius: 999px;
-    overflow: hidden;
-    margin-bottom: 10px;
-}
-.sd-score-bar-fill {
-    height: 100%;
-    border-radius: 999px;
-    background: linear-gradient(90deg, #4f46e5 0%, #7c3aed 55%, #db2777 100%);
-}
-.sd-stat-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 7px;
-}
-.sd-stat-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 4px 10px;
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: 700;
-}
-.sd-chip-green { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
-.sd-chip-cyan { background: #ecfeff; color: #0e7490; border: 1px solid #a5f3fc; }
-.sd-chip-red { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
-.sd-chip-amber { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
-.sd-chip-slate { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
-.sd-chip-violet { background: #f5f3ff; color: #5b21b6; border: 1px solid #ddd6fe; }
+.sd-score-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.sd-score-bar-bg { width: 100%; height: 7px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-bottom: 10px; }
+.sd-score-bar-fill { height: 100%; border-radius: 999px; background: #1b3b6f; }
+.sd-stat-row { display: flex; flex-wrap: wrap; gap: 7px; }
+.sd-stat-chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+.sd-chip-green { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+.sd-chip-cyan { background: #f0f9ff; color: #075985; border: 1px solid #bae6fd; }
+.sd-chip-red { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+.sd-chip-amber { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+.sd-chip-slate { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+.sd-chip-navy { background: #eaf0f7; color: #0f294a; border: 1px solid #c7d6ea; }
 
 /* Segmented Pill Navigation */
 div[role="radiogroup"] {
-    background: #ffffff;
-    padding: 6px;
-    border-radius: 14px;
-    border: 1px solid #e9e5ff;
-    box-shadow: 0 4px 14px rgba(49, 46, 129, 0.05);
+    background: #ffffff; padding: 5px; border-radius: 12px;
+    border: 1px solid #d8e2ee; box-shadow: 0 3px 10px rgba(15, 41, 74, 0.04);
     gap: 6px !important;
 }
 div[role="radiogroup"] label {
-    border-radius: 10px !important;
-    padding: 7px 15px !important;
-    font-weight: 600 !important;
-    color: #312e81 !important;
+    border-radius: 9px !important; padding: 7px 15px !important;
+    font-weight: 600 !important; color: #1e3a5f !important;
     transition: all 0.15s ease !important;
 }
 div[role="radiogroup"] label:has(input:checked) {
-    background: linear-gradient(135deg, #4f46e5 0%, #9333ea 55%, #db2777 100%) !important;
-    color: #ffffff !important;
-    box-shadow: 0 4px 14px rgba(147, 51, 234, 0.30);
+    background: #0f294a !important;
+    color: #ffffff !important; box-shadow: 0 3px 10px rgba(15, 41, 74, 0.22);
 }
-div[role="radiogroup"] label:has(input:checked) p {
-    color: #ffffff !important;
-}
+div[role="radiogroup"] label:has(input:checked) p { color: #ffffff !important; }
 
 /* Primary Buttons, Uploaders, Metrics & Tabs */
 .stButton > button[kind="primary"], .stDownloadButton > button[kind="primary"] {
-    background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 55%, #db2777 100%) !important;
-    border: none !important;
-    border-radius: 11px !important;
-    font-weight: 700 !important;
-    color: #ffffff !important;
-    box-shadow: 0 6px 16px rgba(124, 58, 237, 0.24) !important;
-    transition: transform 0.15s ease, box-shadow 0.15s ease !important;
+    background: #0f294a !important;
+    border: 1px solid #0f294a !important; border-radius: 10px !important;
+    font-weight: 700 !important; color: #ffffff !important;
+    box-shadow: 0 4px 12px rgba(15, 41, 74, 0.18) !important;
+    transition: background 0.15s ease, transform 0.15s ease !important;
 }
 .stButton > button[kind="primary"]:hover, .stDownloadButton > button[kind="primary"]:hover {
+    background: #1b3b6f !important;
     transform: translateY(-1px) !important;
-    box-shadow: 0 10px 22px rgba(219, 39, 119, 0.30) !important;
 }
 .stButton > button, .stDownloadButton > button {
-    border-radius: 11px !important;
-    font-weight: 600 !important;
-    border-color: #e2e8f0 !important;
+    border-radius: 10px !important; font-weight: 600 !important;
+    border-color: #cbd5e1 !important; color: #0f294a !important;
 }
-[data-testid="stFileUploaderDropzone"] {
-    background: #ffffff !important;
-    border: 1.8px dashed #c4b5fd !important;
-    border-radius: 14px !important;
-}
-[data-testid="stMetric"] {
-    background: #ffffff;
-    border: 1px solid #e9e5ff;
-    border-radius: 13px;
-    padding: 12px 14px;
-    box-shadow: 0 4px 12px rgba(49, 46, 129, 0.04);
-}
-.stTabs [data-baseweb="tab-list"] {
-    gap: 6px;
-    background: #ffffff;
-    padding: 5px;
-    border-radius: 12px;
-    border: 1px solid #e9e5ff;
-}
-.stTabs [data-baseweb="tab"] {
-    border-radius: 9px !important;
-    font-weight: 600 !important;
-    padding: 7px 14px !important;
-}
-.stTabs [aria-selected="true"] {
-    background: linear-gradient(135deg, #4f46e5 0%, #db2777 100%) !important;
-    color: #ffffff !important;
-}
+[data-testid="stFileUploaderDropzone"] { background: #ffffff !important; border: 1.5px dashed #94a3b8 !important; border-radius: 12px !important; }
+[data-testid="stMetric"] { background: #ffffff; border: 1px solid #d8e2ee; border-radius: 12px; padding: 12px 14px; box-shadow: 0 3px 10px rgba(15, 41, 74, 0.04); }
+.stTabs [data-baseweb="tab-list"] { gap: 6px; background: #ffffff; padding: 5px; border-radius: 12px; border: 1px solid #d8e2ee; }
+.stTabs [data-baseweb="tab"] { border-radius: 8px !important; font-weight: 600 !important; padding: 7px 14px !important; color: #1e3a5f !important; }
+.stTabs [aria-selected="true"] { background: #0f294a !important; color: #ffffff !important; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -396,33 +185,23 @@ div[role="radiogroup"] label:has(input:checked) p {
 # Crisp Inline SVG Icon Library & Brand Header Helper
 # ==========================================================
 SVG_ICONS = {
-    "brand": '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="m9 9.5 2 2 4-4"/></svg>',
-    "enroll": '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/></svg>',
-    "test": '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg>',
-    "exam": '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>',
-    "scan": '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="m9 12 2 2 4-4"/></svg>',
-    "pending": '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
-    "cloud": '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>',
-    "spark": '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>',
+    "brand": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="m9 9.5 2 2 4-4"/></svg>',
+    "enroll": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/></svg>',
+    "test": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg>',
+    "exam": '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>',
+    "scan": '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="m9 12 2 2 4-4"/></svg>',
+    "pending": '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
 }
 
-def render_brand_header(drive_connected=False, ocr_ready=False):
-    d_dot = "ok" if drive_connected else "warn"
-    d_lbl = "Drive Auto-Backup On" if drive_connected else "Local Storage"
-    o_dot = "ok" if ocr_ready else "warn"
-    o_lbl = "Gemini OCR Ready" if ocr_ready else "OCR Key Missing"
+def render_brand_header():
     st.markdown(
         f"""<div class="sd-navbar">
             <div class="sd-brand-left">
                 <div class="sd-brand-icon">{SVG_ICONS['brand']}</div>
                 <div>
                     <div class="sd-brand-title">StudyDesk</div>
-                    <div class="sd-brand-sub">Enrollment &amp; OMR Evaluation Suite</div>
+                    <div class="sd-brand-sub">Enrollment &amp; OMR Evaluation</div>
                 </div>
-            </div>
-            <div class="sd-status-group">
-                <span class="sd-pill"><span class="sd-dot {d_dot}"></span>{SVG_ICONS['cloud']} {d_lbl}</span>
-                <span class="sd-pill"><span class="sd-dot {o_dot}"></span>{SVG_ICONS['spark']} {o_lbl}</span>
             </div>
         </div>""",
         unsafe_allow_html=True,
@@ -795,7 +574,7 @@ def _get_tn_logo_html():
                 pass
     return '<div class="emblem">தமிழ்நாடு<br>அரசு<br><span style="font-size:6.5px;">வாய்மையே வெல்லும்</span></div>'
 
-def build_trendy_id_card_html(heading: str, reg_no: str, row_dict: dict, theme: str = "sunset_plum") -> str:
+def build_trendy_id_card_html(heading: str, reg_no: str, row_dict: dict, theme: str = "navy_classic") -> str:
     name = _pick_field(
         row_dict,
         ["full name", "candidate name", "student name", "name"],
@@ -818,12 +597,12 @@ def build_trendy_id_card_html(heading: str, reg_no: str, row_dict: dict, theme: 
     logo_html = _get_tn_logo_html()
 
     themes = {
-        "sunset_plum": ("#3b0764", "#7e22ce", "#db2777", "#f3e8ff"),
-        "royal_indigo": ("#1e1b4b", "#4338ca", "#6366f1", "#e0e7ff"),
-        "emerald_pro": ("#064e3b", "#059669", "#10b981", "#d1fae5"),
-        "ocean_sky": ("#0c4a6e", "#0369a1", "#0284c7", "#e0f2fe"),
+        "navy_classic": ("#0b1f3a", "#0f294a", "#1b3b6f", "#eaf0f7"),
+        "slate_navy": ("#0f172a", "#1e293b", "#334155", "#f1f5f9"),
+        "ocean_navy": ("#0c3b5e", "#0f4c75", "#1b6ca8", "#e6f2fa"),
+        "emerald_dark": ("#064e3b", "#065f46", "#047857", "#ecfdf5"),
     }
-    dark, primary, accent, soft = themes.get(theme, themes["sunset_plum"])
+    dark, primary, accent, soft = themes.get(theme, themes["navy_classic"])
     photo_el = (
         f'<img src="{photo_src}" alt="Photo" style="width:100%;height:100%;object-fit:cover;" referrerpolicy="no-referrer"/>'
         if photo_src else
@@ -834,8 +613,8 @@ def build_trendy_id_card_html(heading: str, reg_no: str, row_dict: dict, theme: 
 
     return f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>
       @page {{ size: A4 portrait; margin: 12mm; }}
-      body {{ font-family: "Plus Jakarta Sans", "Nirmala UI", Arial, sans-serif; background: #fdf4ff; margin: 0; padding: 10px; }}
-      .card {{ width: 100%; max-width: 470px; margin: auto; border-radius: 20px; overflow: hidden; background: #fff; box-shadow: 0 18px 40px rgba(126,34,206,.15); border: 1px solid #f3e8ff; }}
+      body {{ font-family: "Plus Jakarta Sans", "Nirmala UI", Arial, sans-serif; background: #f4f7fb; margin: 0; padding: 10px; }}
+      .card {{ width: 100%; max-width: 470px; margin: auto; border-radius: 18px; overflow: hidden; background: #fff; box-shadow: 0 14px 32px rgba(15,41,74,.14); border: 1px solid #d8e2ee; }}
       .top {{ background: linear-gradient(135deg, {dark} 0%, {primary} 55%, {accent} 100%); color: #fff; padding: 14px 18px; display: flex; align-items: center; gap: 12px; }}
       .logo-wrap {{ background: rgba(255,255,255,.96); border-radius: 12px; padding: 4px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }}
       .logo-wrap img {{ width: 42px !important; height: 42px !important; }}
@@ -847,11 +626,11 @@ def build_trendy_id_card_html(heading: str, reg_no: str, row_dict: dict, theme: 
       .reg {{ display: inline-block; background: {soft}; color: {dark}; font-weight: 800; font-size: 12px; padding: 4px 10px; border-radius: 999px; margin-bottom: 6px; }}
       .name {{ font-size: 17.5px; font-weight: 800; color: #0f172a; margin: 0 0 4px 0; }}
       .meta {{ font-size: 12px; color: #475569; line-height: 1.5; word-wrap: break-word; }}
-      .foot {{ background: #faf5ff; border-top: 1px dashed #d8b4fe; padding: 12px 16px; display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; }}
+      .foot {{ background: #f8fafc; border-top: 1px dashed #cbd5e1; padding: 12px 16px; display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; }}
       .valid-box {{ font-size: 11px; color: #475569; line-height: 1.45; }}
       .sign-box {{ text-align: center; font-size: 10.5px; font-weight: 700; color: #0f172a; padding-top: 28px; border-top: 1px solid #94a3b8; min-width: 135px; }}
       .qr-box {{ text-align: center; flex-shrink: 0; }}
-      .qr-img {{ width: 62px; height: 62px; border-radius: 10px; border: 1px solid #d8b4fe; padding: 2px; background: #fff; display: block; margin: auto; }}
+      .qr-img {{ width: 62px; height: 62px; border-radius: 10px; border: 1px solid #cbd5e1; padding: 2px; background: #fff; display: block; margin: auto; }}
       .qr-lbl {{ font-size: 9.5px; font-weight: 800; color: #0f172a; letter-spacing: 0.6px; margin-top: 2px; }}
     </style></head><body>
       <div class="card">
@@ -897,7 +676,7 @@ def build_printable_enrollment_form_html(heading, reg_no, row_dict):
     address = _pick_field(row_dict, ["residential address", "permanent address", "communication address", "address"], exclude=["email", "e-mail", "mail"])
     district = _pick_field(row_dict, ["district"])
     pincode = _pick_field(row_dict, ["pin", "pincode", "postal"])
-    id_ref = _pick_field(row_dict, ["aadhar", "aadhaar", "uid"])
+    aadhar = _pick_field(row_dict, ["aadhar", "aadhaar", "uid"])
     diff_abled = _pick_field(row_dict, ["differently abled", "disability", "pwd", "handicapped"])
     diff_type = _pick_field(row_dict, ["if yes", "disability type", "ortho"])
     parent_info = _pick_field(row_dict, ["parent", "guardian", "father", "mother"])
@@ -944,7 +723,7 @@ def build_printable_enrollment_form_html(heading, reg_no, row_dict):
 </div><div class="photo-box">{photo_html}</div></div>
 <div class="row"><span class="lbl">7) Address:</span> <span class="val" style="min-width:560px;">{_esc(address)}</span></div>
 <div class="row"><span class="lbl">8) District:</span> <span class="val" style="min-width:220px;">{_esc(district)}</span> &nbsp;&nbsp;<span class="lbl">Pin code:</span> <span class="val" style="min-width:120px;">{_esc(pincode)}</span></div>
-<div class="row"><span class="lbl">9) Aadhar Number:</span> <span class="val" style="min-width:240px;">{_esc(id_ref)}</span></div>
+<div class="row"><span class="lbl">9) Aadhar Number:</span> <span class="val" style="min-width:240px;">{_esc(aadhar)}</span></div>
 <div class="row"><span class="lbl">10) Are you Differently Abled:</span> <span class="val" style="min-width:90px;">{_esc(diff_abled or 'Yes / No')}</span> &nbsp;&nbsp;<span class="lbl">If yes (Ortho / VH / HI):</span> <span class="val" style="min-width:150px;">{_esc(diff_type)}</span></div>
 <div class="row"><span class="lbl">11) Parent / Guardian Name &amp; Mobile Number:</span> <span class="val" style="min-width:340px;">{_esc(parent_info)}</span></div>
 <div class="row"><span class="lbl">12) Educational Details:</span></div>
@@ -1287,6 +1066,7 @@ def recognize_handwritten_name_with_gemini(name_strip_img, timeout=18, api_key=N
                 if m not in tried:
                     models_to_try.append(m)
     return ""
+
 # ==========================================================
 # OMR Geometry Constants & SVG Sheet Generator
 # ==========================================================
@@ -1794,7 +1574,7 @@ def build_whatsapp_result_url(rec, test_name, exam_date="", rank=None, total_q=2
 
 def render_single_persistent_whatsapp_button(test_id, rec, wa_url):
     if not wa_url: return
-    components.html(f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{{margin:0;padding:2px 0;font-family:"Plus Jakarta Sans",system-ui,Arial,sans-serif}}.wa-btn{{display:block;width:100%;box-sizing:border-box;text-align:center;padding:10px 14px;border-radius:11px;font-size:13.5px;font-weight:700;text-decoration:none;color:#fff;background:linear-gradient(135deg,#059669 0%,#16a34a 100%);box-shadow:0 4px 12px rgba(22,163,74,.24)}}.wa-btn.resent{{background:#475569;box-shadow:none}}</style></head><body><a id="w" class="wa-btn" target="DECGC_WA_SENDER" onclick="m()">Send Result on WhatsApp</a><script>const k={json.dumps(f"decgc_wa_sent_{test_id}_{rec['id']}")},u={json.dumps(wa_url)},mb={json.dumps(clean_10_digit_mobile(rec.get('Mobile No','')))},e=document.getElementById("w");e.href=u;function r(){{let s=false;try{{s=localStorage.getItem(k)==="1"}}catch(x){{}}e.className=s?"wa-btn resent":"wa-btn";e.innerText=(s?"✓ Sent — Resend on WhatsApp (":"↗ Send Result on WhatsApp (")+mb+")"}}function m(){{try{{localStorage.setItem(k,"1")}}catch(x){{}}setTimeout(r,100);return true}}r();</script></body></html>""", height=48, scrolling=False)
+    components.html(f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{{margin:0;padding:2px 0;font-family:system-ui,Arial,sans-serif}}.wa-btn{{display:block;width:100%;box-sizing:border-box;text-align:center;padding:10px 14px;border-radius:10px;font-size:14px;font-weight:700;text-decoration:none;color:#fff;background:#16a34a}}.wa-btn.resent{{background:#475569}}</style></head><body><a id="w" class="wa-btn" target="DECGC_WA_SENDER" onclick="m()">📲 Send Result on WhatsApp</a><script>const k={json.dumps(f"decgc_wa_sent_{test_id}_{rec['id']}")},u={json.dumps(wa_url)},mb={json.dumps(clean_10_digit_mobile(rec.get('Mobile No','')))},e=document.getElementById("w");e.href=u;function r(){{let s=false;try{{s=localStorage.getItem(k)==="1"}}catch(x){{}}e.className=s?"wa-btn resent":"wa-btn";e.innerText=(s?"✅ Sent — Resend on WhatsApp (":"📲 Send Result on WhatsApp (")+mb+")"}}function m(){{try{{localStorage.setItem(k,"1")}}catch(x){{}}setTimeout(r,100);return true}}r();</script></body></html>""", height=48, scrolling=False)
 
 def render_bulk_whatsapp_launcher(test_id, records, test_name, exam_date, total_q, marks_per_q, extra_note=""):
     ranked_sorted = sorted(records, key=lambda x: (x["Total Marks"], x["Correct"]), reverse=True)
@@ -1811,7 +1591,7 @@ def render_bulk_whatsapp_launcher(test_id, records, test_name, exam_date, total_
         st.caption(f"ℹ️ {skipped_count} பதிவுகளில் சரியான 10 இலக்க Mobile Number இல்லாததால் பட்டியலில் சேர்க்கப்படவில்லை.")
     items_json = json.dumps(queue_items, ensure_ascii=False).replace("</", "<\\/")
     html_code = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>
-body{{font-family:system-ui,Arial,sans-serif;margin:0;padding:12px;background:#faf8ff;color:#0f172a}}.toolbar{{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#fff;padding:12px;border-radius:12px;border:1px solid #e9e5ff;margin-bottom:10px}}.btn{{border:none;border-radius:8px;padding:9px 14px;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:5px}}.btn:disabled{{opacity:.45;cursor:not-allowed}}.btn-next{{background:#16a34a;color:#fff}}.btn-bulk{{background:#4f46e5;color:#fff}}.btn-pause{{background:#f59e0b;color:#fff}}.btn-stop{{background:#ef4444;color:#fff}}.btn-reset{{background:#e2e8f0;color:#334155}}.btn-single{{background:#16a34a;color:#fff;padding:5px 11px;font-size:12.5px;border-radius:6px;text-decoration:none;display:inline-block;font-weight:600}}.btn-single.sent{{background:#64748b}}select{{padding:7px 9px;border-radius:7px;border:1px solid #cbd5e1;font-size:12.5px;background:#fff}}.status-bar{{font-size:13px;font-weight:700;color:#1e1b4b;margin-left:auto}}.tip{{font-size:12px;color:#312e81;margin-bottom:10px;background:#eef2ff;border:1px solid #c7d2fe;padding:8px 11px;border-radius:8px}}.popup-alert{{display:none;font-size:12.5px;color:#991b1b;margin-bottom:10px;background:#fef2f2;border:1px solid #fecaca;padding:8px 11px;border-radius:8px;font-weight:600}}.table-wrap{{max-height:290px;overflow-y:auto;background:#fff;border:1px solid #e9e5ff;border-radius:12px}}table{{width:100%;border-collapse:collapse;font-size:13px}}th,td{{padding:8px 10px;text-align:left;border-bottom:1px solid #f1f5f9}}th{{background:#faf8ff;position:sticky;top:0;font-weight:700;color:#1e1b4b}}tr.row-sent{{background:#f0fdf4}}tr.row-active{{background:#fef3c7}}.badge{{padding:3px 8px;border-radius:999px;font-size:11.5px;font-weight:600}}.badge-pending{{background:#e2e8f0;color:#475569}}.badge-sent{{background:#dcfce7;color:#15803d}}
+body{{font-family:system-ui,Arial,sans-serif;margin:0;padding:12px;background:#f4f7fb;color:#0f172a}}.toolbar{{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#fff;padding:12px;border-radius:12px;border:1px solid #d8e2ee;margin-bottom:10px}}.btn{{border:none;border-radius:8px;padding:9px 14px;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:5px}}.btn:disabled{{opacity:.45;cursor:not-allowed}}.btn-next{{background:#15803d;color:#fff}}.btn-bulk{{background:#0f294a;color:#fff}}.btn-pause{{background:#d97706;color:#fff}}.btn-stop{{background:#dc2626;color:#fff}}.btn-reset{{background:#e2e8f0;color:#334155}}.btn-single{{background:#15803d;color:#fff;padding:5px 11px;font-size:12.5px;border-radius:6px;text-decoration:none;display:inline-block;font-weight:600}}.btn-single.sent{{background:#64748b}}select{{padding:7px 9px;border-radius:7px;border:1px solid #cbd5e1;font-size:12.5px;background:#fff}}.status-bar{{font-size:13px;font-weight:700;color:#0f294a;margin-left:auto}}.tip{{font-size:12px;color:#0f294a;margin-bottom:10px;background:#eaf0f7;border:1px solid #c7d6ea;padding:8px 11px;border-radius:8px}}.popup-alert{{display:none;font-size:12.5px;color:#991b1b;margin-bottom:10px;background:#fef2f2;border:1px solid #fecaca;padding:8px 11px;border-radius:8px;font-weight:600}}.table-wrap{{max-height:290px;overflow-y:auto;background:#fff;border:1px solid #d8e2ee;border-radius:12px}}table{{width:100%;border-collapse:collapse;font-size:13px}}th,td{{padding:8px 10px;text-align:left;border-bottom:1px solid #f1f5f9}}th{{background:#f4f7fb;position:sticky;top:0;font-weight:700;color:#0f294a}}tr.row-sent{{background:#f0fdf4}}tr.row-active{{background:#fef3c7}}.badge{{padding:3px 8px;border-radius:999px;font-size:11.5px;font-weight:600}}.badge-pending{{background:#e2e8f0;color:#475569}}.badge-sent{{background:#dcfce7;color:#15803d}}
 </style></head><body>
 <div class="toolbar"><a id="nextStepBtn" class="btn btn-next" href="{queue_items[0]['url']}" target="DECGC_WA_SENDER" onclick="handleNextClick()">⏭️ Send Next</a>
 <button id="startBtn" class="btn btn-bulk" onclick="startBulkSend()">🚀 Auto-Open All</button>
@@ -1829,12 +1609,12 @@ const gKey=i=>"decgc_wa_sent_"+testId+"_"+candidates[i].id;
 const isSent=i=>{{try{{return localStorage.getItem(gKey(i))==="1"}}catch(e){{return false}}}};
 const setSent=(i,v)=>{{try{{v?localStorage.setItem(gKey(i),"1"):localStorage.removeItem(gKey(i))}}catch(e){{}}}};
 function findNext(s){{for(let i=s;i<candidates.length;i++)if(!isSent(i))return i;for(let i=0;i<candidates.length;i++)if(!isSent(i))return i;return -1}}
-function updNext(){{const b=document.getElementById("nextStepBtn"),n=findNext(0);if(n===-1){{b.innerText="✓ All Sent ("+candidates.length+"/"+candidates.length+")";b.style.background="#64748b";b.removeAttribute("href")}}else{{const c=candidates[n];b.href=c.url;b.style.background="#16a34a";b.innerText=`⏭️ Send Next (${{n+1}}/${{candidates.length}}: ${{c.name}})`}}}}
-function renderTable(){{const tb=document.getElementById("candBody");tb.innerHTML="";let sc=0;candidates.forEach((c,i)=>{{const s=isSent(i);if(s)sc++;const tr=document.createElement("tr");tr.className=i===activeRow?"row-active":(s?"row-sent":"");tr.innerHTML=`<td><b>#${{c.rank}}</b></td><td>${{c.reg}}</td><td><b>${{c.name}}</b></td><td>${{c.mobile}}</td><td><b>${{c.marks}}</b></td><td><span class="badge ${{s?'badge-sent':'badge-pending'}}">${{s?'Sent ✓':'Pending'}}</span></td><td><a class="btn-single ${{s?'sent':''}}" href="${{c.url}}" target="DECGC_WA_SENDER" onclick="markSingle(${{i}})">${{s?'Resend':'Send'}}</a></td>`;tb.appendChild(tr)}});document.getElementById("progressText").innerText=`Sent: ${{sc}} / ${{candidates.length}}`;updNext()}}
+function updNext(){{const b=document.getElementById("nextStepBtn"),n=findNext(0);if(n===-1){{b.innerText="✅ All Sent ("+candidates.length+"/"+candidates.length+")";b.style.background="#64748b";b.removeAttribute("href")}}else{{const c=candidates[n];b.href=c.url;b.style.background="#16a34a";b.innerText=`⏭️ Send Next (${{n+1}}/${{candidates.length}}: ${{c.name}})`}}}}
+function renderTable(){{const tb=document.getElementById("candBody");tb.innerHTML="";let sc=0;candidates.forEach((c,i)=>{{const s=isSent(i);if(s)sc++;const tr=document.createElement("tr");tr.className=i===activeRow?"row-active":(s?"row-sent":"");tr.innerHTML=`<td><b>#${{c.rank}}</b></td><td>${{c.reg}}</td><td><b>${{c.name}}</b></td><td>${{c.mobile}}</td><td><b>${{c.marks}}</b></td><td><span class="badge ${{s?'badge-sent':'badge-pending'}}">${{s?'Sent ✅':'Pending'}}</span></td><td><a class="btn-single ${{s?'sent':''}}" href="${{c.url}}" target="DECGC_WA_SENDER" onclick="markSingle(${{i}})">${{s?'📲 Resend':'📲 Send'}}</a></td>`;tb.appendChild(tr)}});document.getElementById("progressText").innerText=`Sent: ${{sc}} / ${{candidates.length}}`;updNext()}}
 function handleNextClick(){{const n=findNext(0);if(n===-1)return false;activeRow=n;setSent(n,true);setTimeout(renderTable,120);return true}}
 function markSingle(i){{activeRow=i;setSent(i,true);setTimeout(renderTable,120);return true}}
 function openAuto(i){{if(i<0||i>=candidates.length)return false;const w=window.open(candidates[i].url,"DECGC_WA_SENDER");if(!w||w.closed||typeof w.closed==="undefined"){{document.getElementById("popupWarn").style.display="block";stopBulkSend();return false}}activeRow=i;setSent(i,true);renderTable();return true}}
-function startBulkSend(){{if(timerId)clearInterval(timerId);document.getElementById("popupWarn").style.display="none";isPaused=false;document.getElementById("startBtn").disabled=true;document.getElementById("pauseBtn").disabled=false;document.getElementById("pauseBtn").innerText="⏸ Pause";document.getElementById("stopBtn").disabled=false;const f=findNext(0);if(f===-1){{alert("அனைத்து மாணவர்களுக்கும் ஏற்கனவே அனுப்பப்பட்டுவிட்டது!");stopBulkSend();return}}currentIndex=f;if(!openAuto(currentIndex))return;timerId=setInterval(()=>{{if(isPaused)return;const n=findNext(currentIndex+1);if(n===-1){{stopBulkSend();document.getElementById("progressText").innerText=`Completed: ${{candidates.length}} / ${{candidates.length}} ✓`;return}}currentIndex=n;openAuto(currentIndex)}},parseInt(document.getElementById("delaySel").value,10))}}
+function startBulkSend(){{if(timerId)clearInterval(timerId);document.getElementById("popupWarn").style.display="none";isPaused=false;document.getElementById("startBtn").disabled=true;document.getElementById("pauseBtn").disabled=false;document.getElementById("pauseBtn").innerText="⏸ Pause";document.getElementById("stopBtn").disabled=false;const f=findNext(0);if(f===-1){{alert("அனைத்து மாணவர்களுக்கும் ஏற்கனவே அனுப்பப்பட்டுவிட்டது!");stopBulkSend();return}}currentIndex=f;if(!openAuto(currentIndex))return;timerId=setInterval(()=>{{if(isPaused)return;const n=findNext(currentIndex+1);if(n===-1){{stopBulkSend();document.getElementById("progressText").innerText=`Completed: ${{candidates.length}} / ${{candidates.length}} ✅`;return}}currentIndex=n;openAuto(currentIndex)}},parseInt(document.getElementById("delaySel").value,10))}}
 function togglePause(){{isPaused=!isPaused;document.getElementById("pauseBtn").innerText=isPaused?"▶ Resume":"⏸ Pause"}}
 function stopBulkSend(){{if(timerId){{clearInterval(timerId);timerId=null}}isPaused=false;activeRow=-1;document.getElementById("startBtn").disabled=false;document.getElementById("pauseBtn").disabled=true;document.getElementById("pauseBtn").innerText="⏸ Pause";document.getElementById("stopBtn").disabled=true;renderTable()}}
 function resetStatuses(){{if(!confirm("அனைத்து Sent பதிவுகளையும் அழித்து மீண்டும் Pending-ஆக மாற்றவா?"))return;stopBulkSend();document.getElementById("popupWarn").style.display="none";for(let i=0;i<candidates.length;i++)setSent(i,false);renderTable()}}
@@ -1892,7 +1672,7 @@ print("முடிந்தது!")
 
 def render_swipe_gesture_pad(current_idx, total_count, current_title):
     if total_count <= 1: return
-    components.html(f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{{margin:0;padding:0;font-family:"Plus Jakarta Sans",system-ui,Arial,sans-serif;user-select:none}}.z{{background:linear-gradient(135deg,#eef2ff 0%,#fdf2f8 100%);border:1.5px dashed #8b5cf6;border-radius:12px;padding:10px 14px;text-align:center;color:#312e81;cursor:grab;touch-action:pan-y}}.m{{font-size:13px;font-weight:700}}.s{{font-size:11.5px;color:#6d28d9;margin-top:2px}}</style></head><body><div id="b" class="z"><div id="t" class="m">← Swipe Right-to-Left for Next Result ({current_idx+1} / {total_count}) →</div><div class="s">{_esc(current_title)}</div></div><script>const b=document.getElementById("b"),t=document.getElementById("t");let sx=null,sy=null;function clk(l){{try{{for(const x of window.parent.document.querySelectorAll("button"))if(x.offsetParent!==null&&x.innerText&&x.innerText.includes(l)&&!x.disabled){{x.click();return}}}}catch(e){{}}}}function end(ex,ey){{if(sx===null)return;const dx=sx-ex,dy=Math.abs((sy||0)-ey);sx=sy=null;if(Math.abs(dx)>42&&Math.abs(dx)>dy){{if(dx>0){{t.innerText="அடுத்த மாணவரின் Result...";b.style.background="#dcfce7";clk("Next →")}}else{{t.innerText="முந்தைய மாணவரின் Result...";b.style.background="#fef3c7";clk("← Previous")}}}}}}b.addEventListener("touchstart",e=>{{if(e.touches.length===1){{sx=e.touches[0].clientX;sy=e.touches[0].clientY}}}},{{passive:true}});b.addEventListener("touchend",e=>{{if(e.changedTouches.length===1)end(e.changedTouches[0].clientX,e.changedTouches[0].clientY)}},{{passive:true}});b.addEventListener("mousedown",e=>{{sx=e.clientX;sy=e.clientY}});b.addEventListener("mouseup",e=>end(e.clientX,e.clientY));</script></body></html>""", height=62, scrolling=False)
+    components.html(f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{{margin:0;padding:0;font-family:system-ui,Arial,sans-serif;user-select:none}}.z{{background:#eaf0f7;border:1.5px dashed #1b3b6f;border-radius:12px;padding:10px 14px;text-align:center;color:#0f294a;cursor:grab;touch-action:pan-y}}.m{{font-size:13.5px;font-weight:700}}.s{{font-size:11.5px;color:#334155;margin-top:2px}}</style></head><body><div id="b" class="z"><div id="t" class="m">👈 Swipe Right-to-Left for Next Result ({current_idx+1} / {total_count}) 👉</div><div class="s">{_esc(current_title)}</div></div><script>const b=document.getElementById("b"),t=document.getElementById("t");let sx=null,sy=null;function clk(l){{try{{for(const x of window.parent.document.querySelectorAll("button"))if(x.offsetParent!==null&&x.innerText&&x.innerText.includes(l)&&!x.disabled){{x.click();return}}}}catch(e){{}}}}function end(ex,ey){{if(sx===null)return;const dx=sx-ex,dy=Math.abs((sy||0)-ey);sx=sy=null;if(Math.abs(dx)>42&&Math.abs(dx)>dy){{if(dx>0){{t.innerText="⏭️ அடுத்த மாணவரின் Result...";b.style.background="#dcfce7";clk("Next →")}}else{{t.innerText="⏮️ முந்தைய மாணவரின் Result...";b.style.background="#fef3c7";clk("← Previous")}}}}}}b.addEventListener("touchstart",e=>{{if(e.touches.length===1){{sx=e.touches[0].clientX;sy=e.touches[0].clientY}}}},{{passive:true}});b.addEventListener("touchend",e=>{{if(e.changedTouches.length===1)end(e.changedTouches[0].clientX,e.changedTouches[0].clientY)}},{{passive:true}});b.addEventListener("mousedown",e=>{{sx=e.clientX;sy=e.clientY}});b.addEventListener("mouseup",e=>end(e.clientX,e.clientY));</script></body></html>""", height=62, scrolling=False)
 
 # ==========================================================
 # OpenCV OMR Detection & Evaluation Engine (With Invalid/Grace Marks)
@@ -2334,16 +2114,16 @@ def _draw_bg_status_panel(test_id):
         proc = snap.get("processed", 0)
         done = snap.get("done", 0)
         cur_f = snap.get("current_file", "தயாராகிறது...")
-        m_lbl = "HD Camera" if mode == "hdcam" else "Gallery / PDF"
+        m_lbl = "📸 HD Camera" if mode == "hdcam" else "📁 Gallery / PDF"
         st.info(f"⏳ **{m_lbl} பின்னணியில் Scan ஆகிக்கொண்டிருக்கிறது:** {proc} / {snap.get('total', 0)} (சேமிக்கப்பட்டது: {done}) — `{cur_f}` — நீங்கள் தாராளமாக **Saved Scans** அல்லது வேறு பக்கத்திற்குச் செல்லலாம்.")
         st.progress(min(1.0, proc / float(total)))
         c_ref, c_stop = st.columns(2)
-        if c_ref.button("↻ Refresh Progress & Count", key=f"bg_ref_{test_id}_{mode}", use_container_width=True):
+        if c_ref.button("🔄 Refresh Progress & Count", key=f"bg_ref_{test_id}_{mode}", use_container_width=True):
             try:
                 st.rerun(scope="app")
             except TypeError:
                 st.rerun()
-        if c_stop.button("■ Stop Remaining Scan", key=f"bg_stop_{test_id}_{mode}", use_container_width=True):
+        if c_stop.button("⏹️ Stop Remaining Scan", key=f"bg_stop_{test_id}_{mode}", use_container_width=True):
             with store["jobs_lock"]:
                 j_obj = store["jobs"].get((test_id, mode))
                 if j_obj:
@@ -2373,17 +2153,17 @@ if _has_drive and not load_tests_index() and not st.session_state.get("_tests_in
             st.toast(f"☁️ {msg_idx}")
     st.session_state["_tests_index_auto_restored"] = True
 
-render_brand_header(drive_connected=_has_drive, ocr_ready=_has_gemini)
+render_brand_header()
 
 # ==========================================================
-# HOME PAGE: MODERN MODULE DASHBOARD CARDS
+# HOME PAGE: CLEAN NAVY MODULE CARDS
 # ==========================================================
 if st.session_state.app_page == "home":
     sync_url_params(page="home")
     saved_tests_cnt = len(load_tests_index())
     enr_df_cached = st.session_state.get("enrolled_df", pd.DataFrame())
-    enr_cnt_label = f"{len(enr_df_cached)} Students Synced" if len(enr_df_cached) > 0 else ("Google Form Linked" if _enr_url else "CSV / Form Ready")
-    test_cnt_label = f"{saved_tests_cnt} Active Test(s)" if saved_tests_cnt > 0 else "Create First Test"
+    enr_badge_html = f'<span class="sd-hc-badge">{len(enr_df_cached)} Students</span>' if len(enr_df_cached) > 0 else ""
+    test_badge_html = f'<span class="sd-hc-badge">{saved_tests_cnt} Test(s)</span>' if saved_tests_cnt > 0 else ""
 
     _, col_enr, col_test, _ = st.columns([0.35, 2.15, 2.15, 0.35], gap="large")
     with col_enr:
@@ -2391,39 +2171,29 @@ if st.session_state.app_page == "home":
             f"""<div class="sd-home-card">
                 <div class="sd-hc-top">
                     <div class="sd-hc-icon">{SVG_ICONS['enroll']}</div>
-                    <span class="sd-hc-badge">{enr_cnt_label}</span>
+                    {enr_badge_html}
                 </div>
                 <div class="sd-hc-title">Student Enrollment</div>
-                <div class="sd-hc-desc">Google Form மாணவர் விவரங்களை Sync செய்து QR ID Card, Printable A4 Form மற்றும் OMR Candidate பட்டியலை உருவாக்கலாம்.</div>
-                <div class="sd-hc-tags">
-                    <span class="sd-hc-tag">Google Form Sync</span>
-                    <span class="sd-hc-tag">QR ID Cards</span>
-                    <span class="sd-hc-tag">A4 Print Form</span>
-                </div>
+                <div class="sd-hc-desc">மாணவர் பதிவுப் பட்டியல், QR ID Card, Printable A4 Form மற்றும் OMR Candidate பட்டியல்.</div>
             </div>""",
             unsafe_allow_html=True,
         )
-        if st.button("Open Enrollment Desk →", type="primary", use_container_width=True, key="home_btn_enrollment"):
+        if st.button("Open Enrollment →", type="primary", use_container_width=True, key="home_btn_enrollment"):
             navigate_to_page("enrollment")
 
     with col_test:
         st.markdown(
-            f"""<div class="sd-home-card coral">
+            f"""<div class="sd-home-card">
                 <div class="sd-hc-top">
                     <div class="sd-hc-icon">{SVG_ICONS['test']}</div>
-                    <span class="sd-hc-badge">{test_cnt_label}</span>
+                    {test_badge_html}
                 </div>
                 <div class="sd-hc-title">Test &amp; OMR Evaluation</div>
-                <div class="sd-hc-desc">HD Camera / Multi-Page PDF OMR ஸ்கேனிங், Gemini கையெழுத்து பெயர் வாசிப்பு, Rank List, WhatsApp அனுப்புதல் &amp; Drive Backup.</div>
-                <div class="sd-hc-tags">
-                    <span class="sd-hc-tag">Background Scan</span>
-                    <span class="sd-hc-tag">Gemini OCR</span>
-                    <span class="sd-hc-tag">WhatsApp &amp; Custom OMR</span>
-                </div>
+                <div class="sd-hc-desc">OMR விடைத்தாள் மதிப்பீடு, Rank List, WhatsApp முடிவுகள் அனுப்புதல் மற்றும் Custom OMR உருவாக்கம்.</div>
             </div>""",
             unsafe_allow_html=True,
         )
-        if st.button("Open Test & OMR Scanner →", type="primary", use_container_width=True, key="home_btn_test"):
+        if st.button("Open Test & OMR →", type="primary", use_container_width=True, key="home_btn_test"):
             navigate_to_page("test")
 
 # ==========================================================
@@ -2600,7 +2370,7 @@ elif st.session_state.app_page == "enrollment":
                         format_func=lambda k: lbl_map_id[k],
                         key="enr_sel_reg_id_tab"
                     )
-                    theme_labels = {"sunset_plum": "Sunset Violet & Coral", "royal_indigo": "Royal Indigo", "emerald_pro": "Emerald Pro", "ocean_sky": "Ocean Sky"}
+                    theme_labels = {"navy_classic": "Classic Navy Blue", "slate_navy": "Slate Navy", "ocean_navy": "Ocean Navy", "emerald_dark": "Deep Emerald"}
                     card_theme = st.selectbox("ID Card Theme", list(theme_labels.keys()), format_func=lambda k: theme_labels[k], key="enr_card_theme_tab")
                     sel_row_id = view_id[view_id["Study_Circle_Reg_No"] == sel_reg_id].iloc[0].to_dict()
                     id_card_html = build_trendy_id_card_html(form_heading, sel_reg_id, sel_row_id, theme=card_theme)
@@ -2894,16 +2664,16 @@ elif st.session_state.app_page == "test":
             unsafe_allow_html=True,
         )
         tc2.markdown(
-            f"<div class='ad-card coral'><div><div class='ad-card-lbl'>TOTAL SCANNED SHEETS</div>"
+            f"<div class='ad-card'><div><div class='ad-card-lbl'>TOTAL SCANNED SHEETS</div>"
             f"<div class='ad-card-val'>{len(saved_records)}</div>"
             f"<div class='ad-card-sub'>Evaluated &amp; Saved</div></div>"
             f"<div class='ad-icon-box'>{SVG_ICONS['scan']}</div></div>",
             unsafe_allow_html=True,
         )
         tc3.markdown(
-            f"<div class='ad-card {'emerald' if pending_count == 0 else 'amber'}'><div><div class='ad-card-lbl'>PENDING NAME ENTRY</div>"
+            f"<div class='ad-card'><div><div class='ad-card-lbl'>PENDING NAME ENTRY</div>"
             f"<div class='ad-card-val'>{pending_count}</div>"
-            f"<div class='ad-card-sub'>{'All Names Filled' if pending_count == 0 else 'OCR / Inline Edit Ready'}</div></div>"
+            f"<div class='ad-card-sub'>{'All Names Filled' if pending_count == 0 else 'Inline Edit Ready'}</div></div>"
             f"<div class='ad-icon-box'>{SVG_ICONS['pending']}</div></div>",
             unsafe_allow_html=True,
         )
@@ -2986,14 +2756,14 @@ elif st.session_state.app_page == "test":
             with st.container(border=True):
                 if dup_lookup and dup_lookup.get(rec["id"]): st.warning(format_duplicate_alert_text(dup_lookup[rec["id"]], rec["Total Marks"]))
                 cand_rank = next((i + 1 for i, r in enumerate(ranked_sorted) if r["id"] == rec["id"]), None) if ranked_sorted is not None else None
-                rank_badge = f"<span class='sd-stat-chip sd-chip-violet'>Rank #{cand_rank}</span>" if cand_rank is not None else ""
+                rank_badge = f"<span class='sd-stat-chip sd-chip-navy'>Rank #{cand_rank}</span>" if cand_rank is not None else ""
                 st.markdown(
                     f"""<div class="sd-score-wrap">
                         <div class="sd-score-top">
-                            <div style="font-size:15px;font-weight:800;color:#1e1b4b;">{_esc(format_record_title(rec))}</div>
+                            <div style="font-size:15px;font-weight:800;color:#0f294a;">{_esc(format_record_title(rec))}</div>
                             <div style="display:flex;align-items:center;gap:8px;">
                                 {rank_badge}
-                                <span style="font-size:17px;font-weight:800;color:#4f46e5;">{rec['Total Marks']} / {max_m} <span style="font-size:12px;color:#64748b;">({pct:.1f}%)</span></span>
+                                <span style="font-size:17px;font-weight:800;color:#0f294a;">{rec['Total Marks']} / {max_m} <span style="font-size:12px;color:#64748b;">({pct:.1f}%)</span></span>
                             </div>
                         </div>
                         <div class="sd-score-bar-bg"><div class="sd-score-bar-fill" style="width:{pct:.1f}%;"></div></div>
@@ -3220,7 +2990,7 @@ elif st.session_state.app_page == "test":
                 gen_onspot_prefix = st.text_input("On-Spot ID Prefix", value="SPOT", key=f"gen_spot_prefix_{active_test_id}")
                 s_c1, s_c2 = st.columns(2)
                 gen_onspot_start = int(s_c1.number_input("On-Spot Start No", min_value=1, max_value=9999, value=1, step=1, key=f"gen_spot_start_{active_test_id}"))
-                gen_onspot_count = int(s_c2.number_input("On-Spot Sheet Count", min_value=1, max_value=500, value=200, step=10, key=f"gen_spot_count_{active_test_id}"))
+                gen_onspot_count = int(s_c2.number_input("On-Spot Sheet Count", min_value=1, max_value=1000, value=1, step=1, key=f"gen_spot_count_{active_test_id}"))
                 r_c1, r_c2 = st.columns(2)
                 gen_skip_n = int(r_c1.number_input("Skip First N Registered", min_value=0, max_value=5000, value=0, step=1, key=f"gen_skip_{active_test_id}"))
                 gen_start_reg = int(r_c2.number_input("Auto Reg No Start (if missing)", min_value=1, max_value=999999, value=1001, step=1, key=f"gen_start_reg_{active_test_id}"))
@@ -3272,7 +3042,7 @@ elif st.session_state.app_page == "test":
                         pass
                 reg_html_str = _render_omr_html_document(reg_to_print, base_svg_str, f"{active_test_name} ({gen_total_q}Q Registered OMR)", accent_hex, False) if reg_to_print else ""
                 onspot_html_str = _render_omr_html_document(onspot_cands, base_svg_str, f"{active_test_name} ({gen_total_q}Q On-Spot OMR)", accent_hex, True)
-                st.session_state[f"gen_bundle_{active_test_id}"] = {"total_q": gen_total_q, "reg_count": len(reg_to_print), "onspot_count": len(onspot_cands), "spot_range": f"{onspot_cands[0]['reg_no']} – {onspot_cands[-1]['reg_no']}", "reg_html": reg_html_str, "onspot_html": onspot_html_str, "preview_html": reg_html_str or onspot_html_str}
+                st.session_state[f"gen_bundle_{active_test_id}"] = {"total_q": gen_total_q, "reg_count": len(reg_to_print), "onspot_count": len(onspot_cands), "spot_range": (onspot_cands[0]['reg_no'] if len(onspot_cands) == 1 else f"{onspot_cands[0]['reg_no']} – {onspot_cands[-1]['reg_no']}"), "reg_html": reg_html_str, "onspot_html": onspot_html_str, "preview_html": reg_html_str or onspot_html_str}
                 st.rerun()
 
             gen_bundle = st.session_state.get(f"gen_bundle_{active_test_id}")
@@ -3284,8 +3054,7 @@ elif st.session_state.app_page == "test":
                     dl1.download_button(f"↓ Download Registered OMR ({gen_bundle['reg_count']} Pages - HTML)", gen_bundle["reg_html"].encode("utf-8"), f"{safe_gf}_{gen_bundle['total_q']}Q_registered.html", "text/html", type="primary", use_container_width=True)
                 else:
                     dl1.info("Registered OMR வேண்டுமென்றால் மேலே Candidates CSV-ஐ Upload செய்யவும்.")
-                dl2.download_button(f"↓ Download On-Spot OMR ({gen_bundle['onspot_count']} Pages - HTML)", gen_bundle["onspot_html"].encode("utf-8"), f"{safe_gf}_{gen_bundle['total_q']}Q_onspot.html", "text/html", type="primary", use_container_width=True)
+                dl2.download_button(f"↓ Download On-Spot OMR ({gen_bundle['onspot_count']} {'Page' if gen_bundle['onspot_count'] == 1 else 'Pages'} - HTML)", gen_bundle["onspot_html"].encode("utf-8"), f"{safe_gf}_{gen_bundle['total_q']}Q_onspot.html", "text/html", type="primary", use_container_width=True)
                 st.caption("பதிவிறக்கிய HTML கோப்பை Chrome Browser-ல் திறந்து **Ctrl + P** அழுத்தினால் A4 Print அல்லது Save as PDF செய்யலாம்.")
                 with st.expander("OMR Sheet Live Preview (Page 1)", expanded=False):
                     components.html(gen_bundle["preview_html"], height=680, scrolling=True)
-
