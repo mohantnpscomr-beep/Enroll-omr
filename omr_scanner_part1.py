@@ -2534,6 +2534,22 @@ elif st.session_state.app_page == "enrollment":
     if total_enrolled > 0 and "Study_Circle_Reg_No" not in df_enr.columns:
         df_enr.insert(0, "Study_Circle_Reg_No", [f"{reg_prefix}{int(start_num) + i:04d}" for i in range(total_enrolled)])
 
+    def _inject_inapp_print_bar(html_str, btn_label="🖨️ Print / Save as PDF"):
+        print_css = (
+            "<style>@media print { .sd-noprint { display: none !important; } "
+            "body { background: #ffffff !important; padding: 0 !important; margin: 0 !important; } }</style>"
+        )
+        print_btn = (
+            '<div class="sd-noprint" style="text-align:center;margin:0 0 12px 0;">'
+            '<button onclick="window.print()" '
+            'style="background:#0f294a;color:#ffffff;border:none;padding:9px 22px;border-radius:10px;'
+            'font-size:13.5px;font-weight:700;cursor:pointer;box-shadow:0 4px 12px rgba(15,41,74,0.22);">'
+            f'{btn_label}</button></div>'
+        )
+        out = html_str.replace("</head>", print_css + "</head>", 1) if "</head>" in html_str else print_css + html_str
+        out = out.replace("<body>", "<body>" + print_btn, 1) if "<body>" in out else print_btn + out
+        return out
+
     def _render_enr_filters(base_df, tab_key):
         date_col_name, parsed_dates = _detect_enrollment_date_series(base_df)
         filtered = base_df.copy()
@@ -2638,39 +2654,49 @@ elif st.session_state.app_page == "enrollment":
                     st.warning("தேடிய பெயர் / தேதிக்குப் பொருந்தும் மாணவர் இல்லை.")
                 else:
                     lbl_map_id = _student_label_map(view_id)
-                    c_sel1, c_sel2 = st.columns([2.2, 1.2])
-                    sel_reg_id = c_sel1.selectbox(
-                        "Select Student",
-                        options=list(lbl_map_id.keys()),
-                        format_func=lambda k: lbl_map_id[k],
-                        key="enr_sel_reg_id_tab"
-                    )
-                    theme_labels = {"navy_classic": "Classic Navy Blue", "slate_navy": "Slate Navy", "ocean_navy": "Ocean Navy", "emerald_dark": "Deep Emerald"}
-                    card_theme = c_sel2.selectbox("ID Card Theme", list(theme_labels.keys()), format_func=lambda k: theme_labels[k], key="enr_card_theme_tab")
-                    sel_row_id = view_id[view_id["Study_Circle_Reg_No"] == sel_reg_id].iloc[0].to_dict()
-                    id_card_html = build_trendy_id_card_html(form_heading, sel_reg_id, sel_row_id, theme=card_theme, embed_images=True)
+                    reg_list_id = list(lbl_map_id.keys())
+                    total_id = len(reg_list_id)
+                    st.session_state["enr_id_idx"] = max(0, min(total_id - 1, st.session_state.get("enr_id_idx", 0)))
+                    cur_id_idx = st.session_state["enr_id_idx"]
 
-                    components.html(id_card_html, height=340, scrolling=False)
-                    b_id1, b_id2 = st.columns(2)
-                    b_id1.download_button(
-                        f"↓ Download Print-Ready QR ID Card ({sel_reg_id})",
-                        id_card_html.encode("utf-8"),
-                        f"{sel_reg_id}_QR_ID_Card.html",
-                        "text/html",
-                        type="primary",
-                        use_container_width=True
+                    nav_p, nav_s, nav_n = st.columns([1.0, 2.8, 1.0])
+                    if nav_p.button("← Previous", key=f"enr_id_prev_{cur_id_idx}", disabled=(cur_id_idx <= 0), use_container_width=True):
+                        st.session_state["enr_id_idx"] = cur_id_idx - 1
+                        st.rerun()
+                    picked_id_idx = nav_s.selectbox(
+                        "Select Student",
+                        options=list(range(total_id)),
+                        index=cur_id_idx,
+                        format_func=lambda i: f"{i + 1}/{total_id} — {lbl_map_id[reg_list_id[i]]}",
+                        label_visibility="collapsed",
+                        key=f"enr_id_jump_{cur_id_idx}_{total_id}"
                     )
-                    batch_html = "".join(
-                        build_trendy_id_card_html(form_heading, r["Study_Circle_Reg_No"], r.to_dict(), theme=card_theme, embed_images=True)
-                        for _, r in view_id.head(20).iterrows()
-                    )
-                    b_id2.download_button(
-                        f"↓ Download Batch QR ID Cards ({min(20, len(view_id))} Students)",
-                        batch_html.encode("utf-8"),
-                        "batch_qr_id_cards.html",
-                        "text/html",
-                        use_container_width=True
-                    )
+                    if picked_id_idx != cur_id_idx:
+                        st.session_state["enr_id_idx"] = picked_id_idx
+                        st.rerun()
+                    if nav_n.button("Next →", type="primary", key=f"enr_id_next_{cur_id_idx}", disabled=(cur_id_idx >= total_id - 1), use_container_width=True):
+                        st.session_state["enr_id_idx"] = cur_id_idx + 1
+                        st.rerun()
+
+                    sel_reg_id = reg_list_id[cur_id_idx]
+                    sel_row_id = view_id[view_id["Study_Circle_Reg_No"] == sel_reg_id].iloc[0].to_dict()
+                    id_card_html = build_trendy_id_card_html(form_heading, sel_reg_id, sel_row_id, theme="navy_classic", embed_images=True)
+                    id_card_print_html = _inject_inapp_print_bar(id_card_html, f"🖨️ Print / Save as PDF ({sel_reg_id})")
+
+                    components.html(id_card_print_html, height=400, scrolling=False)
+                    with st.expander(f"🖨️ Batch Print / Save as PDF ({min(20, total_id)} ID Cards)", expanded=False):
+                        batch_cards = []
+                        for _, r in view_id.head(20).iterrows():
+                            card_doc = build_trendy_id_card_html(form_heading, r["Study_Circle_Reg_No"], r.to_dict(), theme="navy_classic", embed_images=True)
+                            m_body = re.search(r"<body>(.*?)</body>", card_doc, re.S)
+                            if m_body:
+                                batch_cards.append(m_body.group(1))
+                        first_head = id_card_html.split("<body>")[0]
+                        batch_full_html = _inject_inapp_print_bar(
+                            first_head + "<body>" + "".join(batch_cards) + "</body></html>",
+                            f"🖨️ Print / Save All {min(20, total_id)} ID Cards as PDF"
+                        )
+                        components.html(batch_full_html, height=520, scrolling=True)
 
             elif st.session_state.enr_tab == "a4":
                 view_a4 = _render_enr_filters(df_enr, "a4")
@@ -2678,24 +2704,35 @@ elif st.session_state.app_page == "enrollment":
                     st.warning("தேடிய பெயர் / தேதிக்குப் பொருந்தும் மாணவர் இல்லை.")
                 else:
                     lbl_map_a4 = _student_label_map(view_a4)
-                    sel_reg_a4 = st.selectbox(
+                    reg_list_a4 = list(lbl_map_a4.keys())
+                    total_a4 = len(reg_list_a4)
+                    st.session_state["enr_a4_idx"] = max(0, min(total_a4 - 1, st.session_state.get("enr_a4_idx", 0)))
+                    cur_a4_idx = st.session_state["enr_a4_idx"]
+
+                    nav_p, nav_s, nav_n = st.columns([1.0, 2.8, 1.0])
+                    if nav_p.button("← Previous", key=f"enr_a4_prev_{cur_a4_idx}", disabled=(cur_a4_idx <= 0), use_container_width=True):
+                        st.session_state["enr_a4_idx"] = cur_a4_idx - 1
+                        st.rerun()
+                    picked_a4_idx = nav_s.selectbox(
                         "Select Student",
-                        options=list(lbl_map_a4.keys()),
-                        format_func=lambda k: lbl_map_a4[k],
-                        key="enr_sel_reg_a4_tab"
+                        options=list(range(total_a4)),
+                        index=cur_a4_idx,
+                        format_func=lambda i: f"{i + 1}/{total_a4} — {lbl_map_a4[reg_list_a4[i]]}",
+                        label_visibility="collapsed",
+                        key=f"enr_a4_jump_{cur_a4_idx}_{total_a4}"
                     )
+                    if picked_a4_idx != cur_a4_idx:
+                        st.session_state["enr_a4_idx"] = picked_a4_idx
+                        st.rerun()
+                    if nav_n.button("Next →", type="primary", key=f"enr_a4_next_{cur_a4_idx}", disabled=(cur_a4_idx >= total_a4 - 1), use_container_width=True):
+                        st.session_state["enr_a4_idx"] = cur_a4_idx + 1
+                        st.rerun()
+
+                    sel_reg_a4 = reg_list_a4[cur_a4_idx]
                     sel_row_a4 = view_a4[view_a4["Study_Circle_Reg_No"] == sel_reg_a4].iloc[0].to_dict()
                     form_html = build_printable_enrollment_form_html(form_heading, sel_reg_a4, sel_row_a4, embed_images=True)
-                    st.download_button(
-                        f"↓ Download Printable A4 Form ({sel_reg_a4})",
-                        form_html.encode("utf-8"),
-                        f"{sel_reg_a4}_enrollment_form.html",
-                        "text/html",
-                        type="primary",
-                        use_container_width=True
-                    )
-                    st.caption("பதிவிறக்கிய HTML கோப்பை Chrome-ல் திறந்து **Ctrl + P** அழுத்தி A4 Print எடுக்கலாம்.")
-                    components.html(form_html, height=760, scrolling=True)
+                    form_print_html = _inject_inapp_print_bar(form_html, f"🖨️ Print / Save A4 Form as PDF ({sel_reg_a4})")
+                    components.html(form_print_html, height=820, scrolling=True)
 
             elif st.session_state.enr_tab == "register":
                 view_reg = _render_enr_filters(df_enr, "register")
@@ -2705,6 +2742,7 @@ elif st.session_state.app_page == "enrollment":
                     st.caption(f"A4 Landscape Enrollment Register — **{len(view_reg)}** student(s)")
                     with st.spinner("Enrollment Register & மாணவர் போட்டோக்கள் தயாராகின்றன..."):
                         reg_html = build_enrollment_register_html(form_heading, view_reg, embed_images=True)
+                        reg_print_html = _inject_inapp_print_bar(reg_html, f"🖨️ Print / Save Landscape Register as PDF ({len(view_reg)} Students)")
 
                     reg_rows_csv = []
                     for _, r in view_reg.iterrows():
@@ -2722,25 +2760,14 @@ elif st.session_state.app_page == "enrollment":
                             "Qualification": _get_final_qualification(rd),
                             "Course Name": _pick_field(rd, ["course", "exam", "coaching", "batch"]),
                         })
-                    dl_r1, dl_r2 = st.columns(2)
-                    dl_r1.download_button(
-                        f"↓ Download A4 Landscape Register ({len(view_reg)} Students - HTML)",
-                        reg_html.encode("utf-8"),
-                        f"enrollment_register_{datetime.now().strftime('%Y%m%d')}.html",
-                        "text/html",
-                        type="primary",
-                        use_container_width=True
-                    )
-                    dl_r2.download_button(
+                    st.download_button(
                         "↓ Download Register Summary (CSV)",
                         pd.DataFrame(reg_rows_csv).to_csv(index=False).encode("utf-8"),
                         f"enrollment_register_{datetime.now().strftime('%Y%m%d')}.csv",
                         "text/csv",
                         use_container_width=True
                     )
-                    st.caption("பதிவிறக்கிய HTML கோப்பை Chrome-ல் திறந்து **Ctrl + P** அழுத்தினால் A4 Landscape-ல் போட்டோவுடன் Print எடுக்கலாம்.")
-                    components.html(reg_html, height=680, scrolling=True)
-
+                    components.html(reg_print_html, height=720, scrolling=True)
 # ==========================================================
 # MODULE B: TEST / OMR EVALUATION (Manual Test + Invalid Marks)
 # ==========================================================
