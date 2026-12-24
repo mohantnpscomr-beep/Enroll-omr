@@ -777,54 +777,97 @@ def build_printable_enrollment_form_html(heading, reg_no, row_dict, embed_images
     prof_yr, prof_med = _pick_edu_pair(row_dict, ["professional", "b.e", "b.tech", "mbbs", "ph.d", "diploma", "engineering"])
 
     comm_html = "".join(
-        f"<span style='margin-right:10px;'>{'&#9745;' if community == c else '&#9744;'} {c}</span>"
+        f"<span style='margin-right:12px;'>{'&#9745;' if community == c else '&#9744;'} {c}</span>"
         for c in ["OC", "BC", "BCM", "MBC", "SC", "SCA", "ST"]
     )
     g_low = gender.lower()
     gender_html = " / ".join(
-        f"<b style='border:1px solid #000;padding:1px 5px;border-radius:3px;'>{g}</b>"
+        f"<b style='border:1px solid #000;padding:1px 6px;border-radius:3px;'>{g}</b>"
         if (g_low and (g_low == g.lower() or g_low.startswith(g.lower()[0]))) else g
         for g in ["Male", "Female", "Transgender"]
     )
-    photo_html = f'<img src="{photo_src}" alt="Photo" style="width:100%;height:100%;object-fit:cover;display:block;"/>' if photo_src else '<div style="font-size:11px;color:#334155;text-align:center;padding:8px;">Paste a recent<br>photograph</div>'
-    sign_html = f'<img src="{sign_src}" alt="Signature" style="max-height:38px;max-width:150px;object-fit:contain;display:block;margin:0 auto 2px auto;"/>' if sign_src else '<div style="height:34px;"></div>'
+    photo_html = f'<img src="{photo_src}" alt="Photo" style="width:100%;height:100%;object-fit:cover;display:block;"/>' if photo_src else '<div style="font-size:11.5px;color:#334155;text-align:center;padding:8px;">Paste a recent<br>photograph</div>'
+    sign_html = f'<img src="{sign_src}" alt="Signature" style="max-height:46px;max-width:170px;object-fit:contain;display:block;margin:0 auto 4px auto;"/>' if sign_src else '<div style="height:44px;"></div>'
     safe_heading = _esc(heading or "DISTRICT EMPLOYMENT AND CAREER GUIDANCE CENTRE, COIMBATORE")
     logo_html = _get_tn_logo_html()
 
     return f"""<!DOCTYPE html><html lang="ta"><head><meta charset="UTF-8"><title>Student Registration Form - {_esc(reg_no)}</title>
-<style>@page{{size:A4 portrait;margin:10mm}}*{{box-sizing:border-box;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}}body{{font-family:"Nirmala UI",Arial,sans-serif;color:#000;margin:0;padding:10px;background:#fff;font-size:12.5px;line-height:1.45}}.page{{max-width:780px;margin:auto;border:1.8px solid #000;padding:18px 22px;background:#fff}}.hdr{{display:flex;align-items:center;justify-content:center;gap:14px;border-bottom:1.5px solid #000;padding-bottom:8px;margin-bottom:10px}}.emblem{{width:58px;height:58px;border:1.5px solid #000;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:7.5px;font-weight:700;text-align:center;flex-shrink:0}}.hdr-txt{{text-align:center}}.hdr-txt .t1{{font-size:14px;font-weight:800;letter-spacing:.3px}}.hdr-txt .t2{{font-size:13px;font-weight:800;margin-top:2px}}.top-grid{{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}}.top-left{{flex:1}}.photo-box{{width:112px;height:136px;border:1.4px solid #000;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;background:#fafafa}}.row{{margin-bottom:6px}}.lbl{{font-weight:700}}.val{{border-bottom:1px dotted #333;padding:0 6px;display:inline-block;min-width:140px}}table.edu{{width:100%;border-collapse:collapse;margin:6px 0 10px 0;font-size:12px}}table.edu th,table.edu td{{border:1px solid #000;padding:5px 7px;text-align:left}}table.edu th{{background:#f1f5f9;font-weight:700;text-align:center}}.office-box{{border-top:1.5px solid #000;margin-top:12px;padding-top:8px}}.sign-row{{display:flex;justify-content:space-between;align-items:flex-end;margin-top:22px}}.sign-col{{text-align:center;min-width:190px}}</style>
+<style>
+  @page {{ size: A4 portrait; margin: 10mm; }}
+  * {{ box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }}
+  body {{ font-family: "Nirmala UI", Arial, sans-serif; color: #000; margin: 0; padding: 8px; background: #fff; font-size: 13.5px; line-height: 1.55; }}
+  .page {{
+    width: 100%;
+    max-width: 190mm;
+    min-height: 274mm;
+    margin: auto;
+    border: 1.8px solid #000;
+    padding: 20px 24px 22px 24px;
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }}
+  .content-body {{ flex: 1; display: flex; flex-direction: column; justify-content: space-between; }}
+  .hdr {{ display: flex; align-items: center; justify-content: center; gap: 16px; border-bottom: 1.8px solid #000; padding-bottom: 10px; margin-bottom: 12px; }}
+  .emblem {{ width: 62px; height: 62px; border: 1.5px solid #000; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 7.5px; font-weight: 700; text-align: center; flex-shrink: 0; }}
+  .hdr-txt {{ text-align: center; }}
+  .hdr-txt .t1 {{ font-size: 15.5px; font-weight: 800; letter-spacing: .3px; }}
+  .hdr-txt .t2 {{ font-size: 14px; font-weight: 800; margin-top: 3px; }}
+  .top-grid {{ display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }}
+  .top-left {{ flex: 1; }}
+  .photo-box {{ width: 122px; height: 150px; border: 1.5px solid #000; display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; background: #fafafa; }}
+  .row {{ margin-bottom: 9px; }}
+  .lbl {{ font-weight: 700; }}
+  .val {{ border-bottom: 1px dotted #333; padding: 0 6px; display: inline-block; min-width: 140px; }}
+  table.edu {{ width: 100%; border-collapse: collapse; margin: 8px 0 12px 0; font-size: 13px; }}
+  table.edu th, table.edu td {{ border: 1px solid #000; padding: 8px 9px; text-align: left; }}
+  table.edu th {{ background: #f1f5f9; font-weight: 700; text-align: center; }}
+  .office-box {{ border-top: 1.8px solid #000; margin-top: 16px; padding-top: 14px; }}
+  .sign-row {{ display: flex; justify-content: space-between; align-items: flex-end; margin-top: 46px; }}
+  .sign-col {{ text-align: center; min-width: 210px; }}
+  @media print {{
+    body {{ padding: 0; margin: 0; }}
+    .page {{ min-height: 275mm; max-width: 100%; }}
+  }}
+</style>
 </head><body><div class="page">
-<div class="hdr">{logo_html}<div class="hdr-txt"><div class="t1">DEPARTMENT OF EMPLOYMENT AND TRAINING</div><div class="t2">{safe_heading}</div></div></div>
-<div class="row" style="text-align:center;margin-bottom:10px;"><span class="lbl">Course Name:</span> <span class="val" style="min-width:260px;">{_esc(course_name)}</span></div>
-<div class="top-grid"><div class="top-left">
-<div class="row"><span class="lbl">1) Full Name:</span> <span class="val" style="min-width:300px;">{_esc(full_name)}</span></div>
-<div class="row"><span class="lbl">2) Gender:</span> {gender_html}</div>
-<div class="row"><span class="lbl">3) Date of Birth:</span> <span class="val" style="min-width:130px;">{_esc(dob)}</span> &nbsp;&nbsp;<span class="lbl">Age:</span> <span class="val" style="min-width:60px;">{_esc(age)}</span></div>
-<div class="row"><span class="lbl">4) Mobile Number:</span> <span class="val" style="min-width:220px;">{_esc(mobile)}</span></div>
-<div class="row"><span class="lbl">5) Community:</span> {comm_html}</div>
-<div class="row"><span class="lbl">6) Email Id:</span> <span class="val" style="min-width:280px;">{_esc(email)}</span></div>
-</div><div class="photo-box">{photo_html}</div></div>
-<div class="row"><span class="lbl">7) Address:</span> <span class="val" style="min-width:560px;">{_esc(address)}</span></div>
-<div class="row"><span class="lbl">8) District:</span> <span class="val" style="min-width:220px;">{_esc(district)}</span> &nbsp;&nbsp;<span class="lbl">Pin code:</span> <span class="val" style="min-width:120px;">{_esc(pincode)}</span></div>
-<div class="row"><span class="lbl">9) Aadhar Number:</span> <span class="val" style="min-width:240px;">{_esc(aadhar)}</span></div>
-<div class="row"><span class="lbl">10) Are you Differently Abled:</span> <span class="val" style="min-width:90px;">{_esc(diff_abled or 'Yes / No')}</span> &nbsp;&nbsp;<span class="lbl">If yes (Ortho / VH / HI):</span> <span class="val" style="min-width:150px;">{_esc(diff_type)}</span></div>
-<div class="row"><span class="lbl">11) Parent / Guardian Name &amp; Mobile Number:</span> <span class="val" style="min-width:340px;">{_esc(parent_info)}</span></div>
-<div class="row"><span class="lbl">12) Educational Details:</span></div>
-<table class="edu"><thead><tr><th style="width:8%;">S.No</th><th style="width:46%;">Qualification</th><th style="width:23%;">Year of Passing</th><th style="width:23%;">Medium</th></tr></thead><tbody>
-<tr><td style="text-align:center;">1</td><td>SSLC</td><td>{_esc(sslc_yr)}</td><td>{_esc(sslc_med)}</td></tr>
-<tr><td style="text-align:center;">2</td><td>HSC</td><td>{_esc(hsc_yr)}</td><td>{_esc(hsc_med)}</td></tr>
-<tr><td style="text-align:center;">3</td><td>Graduate (B.A / B.Sc / B.Com / Others)</td><td>{_esc(ug_yr)}</td><td>{_esc(ug_med)}</td></tr>
-<tr><td style="text-align:center;">4</td><td>Post Graduate (M.A / M.Sc / M.Com / Others)</td><td>{_esc(pg_yr)}</td><td>{_esc(pg_med)}</td></tr>
-<tr><td style="text-align:center;">5</td><td>Professional (B.E / B.Tech / MBBS / MD / Ph.D / Others)</td><td>{_esc(prof_yr)}</td><td>{_esc(prof_med)}</td></tr>
-</tbody></table>
-<div class="row"><span class="lbl">13) Prelims / Tier 1 / Tier 2 / Mains Registration Number:</span> <span class="val" style="min-width:240px;">{_esc(prelims_reg)}</span></div>
-<div class="row"><span class="lbl">14) Medium:</span> <span class="val" style="min-width:150px;">{_esc(medium or 'Tamil / English')}</span> &nbsp;&nbsp;<span class="lbl">15) Mode of Training:</span> <span class="val" style="min-width:150px;">{_esc(training_mode or 'Offline / Online')}</span></div>
-<div class="office-box"><div class="row"><span class="lbl">OFFICE USE:</span></div>
-<div class="row"><span class="lbl">Study Circle Registration Number:</span> <strong style="font-size:15px;letter-spacing:.5px;">{_esc(reg_no)}</strong></div>
-<div class="sign-row"><div class="sign-col"><div style="height:34px;"></div><strong>Signature of D.E.O / A.D / D.D</strong></div>
-<div class="sign-col">{sign_html}<strong>Signature of the Candidate</strong></div></div></div>
+<div>
+  <div class="hdr">{logo_html}<div class="hdr-txt"><div class="t1">DEPARTMENT OF EMPLOYMENT AND TRAINING</div><div class="t2">{safe_heading}</div></div></div>
+  <div class="row" style="text-align:center;margin-bottom:14px;"><span class="lbl">Course Name:</span> <span class="val" style="min-width:280px;">{_esc(course_name)}</span></div>
+</div>
+<div class="content-body">
+  <div class="top-grid"><div class="top-left">
+  <div class="row"><span class="lbl">1) Full Name:</span> <span class="val" style="min-width:300px;">{_esc(full_name)}</span></div>
+  <div class="row"><span class="lbl">2) Gender:</span> {gender_html}</div>
+  <div class="row"><span class="lbl">3) Date of Birth:</span> <span class="val" style="min-width:130px;">{_esc(dob)}</span> &nbsp;&nbsp;<span class="lbl">Age:</span> <span class="val" style="min-width:60px;">{_esc(age)}</span></div>
+  <div class="row"><span class="lbl">4) Mobile Number:</span> <span class="val" style="min-width:220px;">{_esc(mobile)}</span></div>
+  <div class="row"><span class="lbl">5) Community:</span> {comm_html}</div>
+  <div class="row"><span class="lbl">6) Email Id:</span> <span class="val" style="min-width:280px;">{_esc(email)}</span></div>
+  </div><div class="photo-box">{photo_html}</div></div>
+  <div class="row"><span class="lbl">7) Address:</span> <span class="val" style="min-width:540px;">{_esc(address)}</span></div>
+  <div class="row"><span class="lbl">8) District:</span> <span class="val" style="min-width:220px;">{_esc(district)}</span> &nbsp;&nbsp;<span class="lbl">Pin code:</span> <span class="val" style="min-width:120px;">{_esc(pincode)}</span></div>
+  <div class="row"><span class="lbl">9) Aadhar Number:</span> <span class="val" style="min-width:240px;">{_esc(aadhar)}</span></div>
+  <div class="row"><span class="lbl">10) Are you Differently Abled:</span> <span class="val" style="min-width:90px;">{_esc(diff_abled or 'Yes / No')}</span> &nbsp;&nbsp;<span class="lbl">If yes (Ortho / VH / HI):</span> <span class="val" style="min-width:150px;">{_esc(diff_type)}</span></div>
+  <div class="row"><span class="lbl">11) Parent / Guardian Name &amp; Mobile Number:</span> <span class="val" style="min-width:340px;">{_esc(parent_info)}</span></div>
+  <div class="row" style="margin-bottom:4px;"><span class="lbl">12) Educational Details:</span></div>
+  <table class="edu"><thead><tr><th style="width:8%;">S.No</th><th style="width:46%;">Qualification</th><th style="width:23%;">Year of Passing</th><th style="width:23%;">Medium</th></tr></thead><tbody>
+  <tr><td style="text-align:center;">1</td><td>SSLC</td><td>{_esc(sslc_yr)}</td><td>{_esc(sslc_med)}</td></tr>
+  <tr><td style="text-align:center;">2</td><td>HSC</td><td>{_esc(hsc_yr)}</td><td>{_esc(hsc_med)}</td></tr>
+  <tr><td style="text-align:center;">3</td><td>Graduate (B.A / B.Sc / B.Com / Others)</td><td>{_esc(ug_yr)}</td><td>{_esc(ug_med)}</td></tr>
+  <tr><td style="text-align:center;">4</td><td>Post Graduate (M.A / M.Sc / M.Com / Others)</td><td>{_esc(pg_yr)}</td><td>{_esc(pg_med)}</td></tr>
+  <tr><td style="text-align:center;">5</td><td>Professional (B.E / B.Tech / MBBS / MD / Ph.D / Others)</td><td>{_esc(prof_yr)}</td><td>{_esc(prof_med)}</td></tr>
+  </tbody></table>
+  <div class="row"><span class="lbl">13) Prelims / Tier 1 / Tier 2 / Mains Registration Number:</span> <span class="val" style="min-width:240px;">{_esc(prelims_reg)}</span></div>
+  <div class="row"><span class="lbl">14) Medium:</span> <span class="val" style="min-width:150px;">{_esc(medium or 'Tamil / English')}</span> &nbsp;&nbsp;<span class="lbl">15) Mode of Training:</span> <span class="val" style="min-width:150px;">{_esc(training_mode or 'Offline / Online')}</span></div>
+</div>
+<div class="office-box">
+  <div class="row"><span class="lbl">OFFICE USE:</span></div>
+  <div class="row"><span class="lbl">Study Circle Registration Number:</span> <strong style="font-size:16px;letter-spacing:.5px;">{_esc(reg_no)}</strong></div>
+  <div class="sign-row"><div class="sign-col"><div style="height:44px;"></div><strong>Signature of D.E.O / A.D / D.D</strong></div>
+  <div class="sign-col">{sign_html}<strong>Signature of the Candidate</strong></div></div>
+</div>
 </div></body></html>"""
-
 def build_enrollment_register_html(heading: str, df_rows: pd.DataFrame, embed_images: bool = True) -> str:
     """A4 Landscape 6-Column Enrollment Register with embedded candidate photos & highest valid-year qualification."""
     safe_heading = _esc(heading or "DISTRICT EMPLOYMENT AND CAREER GUIDANCE CENTRE, COIMBATORE")
