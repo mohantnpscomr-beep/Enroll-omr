@@ -43,11 +43,15 @@ html, body, [class*="css"] {
     background: #f4f7fb;
 }
 
-/* Hide Left Sidebar Completely */
-section[data-testid="stSidebar"],
-[data-testid="collapsedControl"],
-button[kind="header"] {
-    display: none !important;
+/* Compact Top Spacing & Clean Light Sidebar */
+.block-container {
+    padding-top: 1.1rem !important;
+    padding-bottom: 1.5rem !important;
+}
+section[data-testid="stSidebar"] {
+    background: #ffffff !important;
+    border-right: 1px solid #d8e2ee !important;
+}
 }
 
 /* Clean Official Navy Blue Top Navbar */
