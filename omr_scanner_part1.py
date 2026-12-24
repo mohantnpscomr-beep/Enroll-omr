@@ -29,7 +29,7 @@ os.makedirs(TESTS_ROOT, exist_ok=True)
 TESTS_INDEX_FILE = os.path.join(TESTS_ROOT, "tests_index.json")
 
 # ==========================================================
-# Clean StudyDesk Theme (Sunset Violet & Coral — No Sidebar)
+# Modern StudyDesk UI Theme (Refined Indigo, Violet & Coral)
 # ==========================================================
 st.markdown("""
 <style>
@@ -39,63 +39,207 @@ html, body, [class*="css"] {
     font-family: 'Plus Jakarta Sans', 'Nirmala UI', sans-serif !important;
 }
 .stApp {
-    background: linear-gradient(180deg, #fdf4ff 0%, #faf5ff 45%, #f8fafc 100%);
+    background:
+        radial-gradient(circle at 8% 4%, rgba(124, 58, 237, 0.08) 0%, transparent 32%),
+        radial-gradient(circle at 92% 6%, rgba(219, 39, 119, 0.07) 0%, transparent 30%),
+        linear-gradient(180deg, #faf8ff 0%, #f8fafc 100%);
 }
-/* Hide Left Sidebar Completely */
+
+/* Hide Left Sidebar & Default Chrome */
 section[data-testid="stSidebar"],
 [data-testid="collapsedControl"],
 button[kind="header"] {
     display: none !important;
 }
 
-/* Minimal Top Title Banner (Just StudyDesk) */
-.sd-top-hero {
-    background: linear-gradient(125deg, #3b0764 0%, #7e22ce 52%, #db2777 100%);
-    padding: 24px 24px;
+/* Sleek Top Brand Navbar */
+.sd-navbar {
+    background: linear-gradient(130deg, #1e1b4b 0%, #4c1d95 52%, #9d174d 100%);
+    padding: 18px 24px;
     border-radius: 20px;
-    text-align: center;
-    margin-bottom: 20px;
-    box-shadow: 0 14px 34px rgba(126, 34, 206, 0.20);
+    margin-bottom: 22px;
+    box-shadow: 0 14px 36px rgba(49, 46, 129, 0.22);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
 }
-.sd-top-title {
-    font-size: 36px;
+.sd-brand-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+.sd-brand-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    backdrop-filter: blur(8px);
+}
+.sd-brand-title {
+    font-size: 26px;
     font-weight: 800;
-    margin: 0;
-    letter-spacing: -0.5px;
     color: #ffffff;
+    letter-spacing: -0.4px;
+    line-height: 1.1;
+    margin: 0;
+}
+.sd-brand-sub {
+    font-size: 12px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.80);
+    margin-top: 3px;
+}
+.sd-status-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.sd-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+}
+.sd-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+}
+.sd-dot.ok { background: #34d399; box-shadow: 0 0 8px #34d399; }
+.sd-dot.warn { background: #fbbf24; box-shadow: 0 0 8px #fbbf24; }
+
+/* Home Page Modern Module Cards */
+.sd-home-card {
+    background: #ffffff;
+    border: 1.5px solid #e9e5ff;
+    border-radius: 22px;
+    padding: 24px 24px 18px 24px;
+    box-shadow: 0 12px 32px rgba(76, 29, 149, 0.07);
+    margin-bottom: 12px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    position: relative;
+    overflow: hidden;
+}
+.sd-home-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 18px 40px rgba(76, 29, 149, 0.13);
+    border-color: #c4b5fd;
+}
+.sd-home-card::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 5px;
+    background: linear-gradient(90deg, #4f46e5 0%, #7c3aed 100%);
+}
+.sd-home-card.coral::before {
+    background: linear-gradient(90deg, #7c3aed 0%, #db2777 100%);
+}
+.sd-hc-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+.sd-hc-icon {
+    width: 54px;
+    height: 54px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #eef2ff;
+    color: #4f46e5;
+}
+.sd-home-card.coral .sd-hc-icon {
+    background: #fdf2f8;
+    color: #db2777;
+}
+.sd-hc-badge {
+    background: #f1f5f9;
+    color: #334155;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 5px 11px;
+    border-radius: 999px;
+}
+.sd-hc-title {
+    font-size: 22px;
+    font-weight: 800;
+    color: #1e1b4b;
+    margin: 0 0 6px 0;
+}
+.sd-hc-desc {
+    font-size: 13px;
+    color: #64748b;
+    line-height: 1.5;
+    margin: 0 0 10px 0;
+}
+.sd-hc-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.sd-hc-tag {
+    font-size: 11px;
+    font-weight: 600;
+    color: #4c1d95;
+    background: #f5f3ff;
+    border: 1px solid #ede9fe;
+    padding: 3px 9px;
+    border-radius: 8px;
 }
 
-/* Big Rectangular Module Boxes on Home Page */
-.home-btn-wrap .stButton > button {
-    height: 155px !important;
-    border-radius: 20px !important;
-    background: #ffffff !important;
-    border: 2px solid #f3e8ff !important;
-    box-shadow: 0 10px 28px rgba(126, 34, 206, 0.08) !important;
-    color: #3b0764 !important;
-    font-size: 26px !important;
-    font-weight: 800 !important;
-    transition: all 0.2s ease !important;
+/* Section Page Header Bar */
+.sd-sec-hdr {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 2px;
 }
-.home-btn-wrap .stButton > button:hover {
-    transform: translateY(-4px) !important;
-    border-color: #db2777 !important;
-    background: linear-gradient(135deg, #7e22ce 0%, #db2777 100%) !important;
-    color: #ffffff !important;
-    box-shadow: 0 16px 34px rgba(219, 39, 119, 0.24) !important;
+.sd-sec-ico {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #ede9fe 0%, #fce7f3 100%);
+    color: #6d28d9;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
 }
-.home-btn-wrap .stButton > button:hover p {
-    color: #ffffff !important;
+.sd-sec-title {
+    font-size: 20px;
+    font-weight: 800;
+    color: #1e1b4b;
+    margin: 0;
 }
 
-/* Crisp White KPI Cards */
+/* Upgraded KPI Cards with Soft SVG Icon Badges */
 .ad-card {
     background: #ffffff;
-    border: 1.5px solid #f3e8ff;
-    border-left: 5px solid #9333ea;
+    border: 1px solid #e9e5ff;
+    border-left: 5px solid #4f46e5;
     border-radius: 16px;
     padding: 15px 18px;
-    box-shadow: 0 6px 20px rgba(126, 34, 206, 0.06);
+    box-shadow: 0 6px 22px rgba(49, 46, 129, 0.06);
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -104,72 +248,185 @@ button[kind="header"] {
 }
 .ad-card.coral { border-left-color: #db2777; }
 .ad-card.amber { border-left-color: #f59e0b; }
+.ad-card.emerald { border-left-color: #10b981; }
 .ad-card-lbl { font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.7px; }
-.ad-card-val { font-size: 25px; font-weight: 800; color: #3b0764; margin-top: 3px; }
-.ad-card-sub { font-size: 12px; color: #64748b; margin-top: 2px; }
+.ad-card-val { font-size: 24px; font-weight: 800; color: #1e1b4b; margin-top: 3px; line-height: 1.2; }
+.ad-card-sub { font-size: 12px; color: #64748b; margin-top: 3px; }
+.ad-icon-box {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: #eef2ff;
+    color: #4f46e5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.ad-card.coral .ad-icon-box { background: #fdf2f8; color: #db2777; }
+.ad-card.amber .ad-icon-box { background: #fffbeb; color: #d97706; }
+.ad-card.emerald .ad-icon-box { background: #ecfdf5; color: #059669; }
+
+/* Candidate Score Summary Strip & Progress Bar */
+.sd-score-wrap {
+    background: linear-gradient(135deg, #faf8ff 0%, #ffffff 100%);
+    border: 1px solid #e9e5ff;
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+}
+.sd-score-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+.sd-score-bar-bg {
+    width: 100%;
+    height: 8px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 10px;
+}
+.sd-score-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #4f46e5 0%, #7c3aed 55%, #db2777 100%);
+}
+.sd-stat-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+.sd-stat-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+}
+.sd-chip-green { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+.sd-chip-cyan { background: #ecfeff; color: #0e7490; border: 1px solid #a5f3fc; }
+.sd-chip-red { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+.sd-chip-amber { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+.sd-chip-slate { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+.sd-chip-violet { background: #f5f3ff; color: #5b21b6; border: 1px solid #ddd6fe; }
 
 /* Segmented Pill Navigation */
 div[role="radiogroup"] {
     background: #ffffff;
-    padding: 5px;
-    border-radius: 13px;
-    border: 1px solid #f3e8ff;
-    box-shadow: 0 3px 10px rgba(126, 34, 206, 0.05);
+    padding: 6px;
+    border-radius: 14px;
+    border: 1px solid #e9e5ff;
+    box-shadow: 0 4px 14px rgba(49, 46, 129, 0.05);
     gap: 6px !important;
 }
 div[role="radiogroup"] label {
-    border-radius: 9px !important;
-    padding: 6px 14px !important;
+    border-radius: 10px !important;
+    padding: 7px 15px !important;
     font-weight: 600 !important;
-    color: #3b0764 !important;
+    color: #312e81 !important;
+    transition: all 0.15s ease !important;
 }
 div[role="radiogroup"] label:has(input:checked) {
-    background: linear-gradient(135deg, #7e22ce 0%, #db2777 100%) !important;
+    background: linear-gradient(135deg, #4f46e5 0%, #9333ea 55%, #db2777 100%) !important;
     color: #ffffff !important;
-    box-shadow: 0 4px 12px rgba(219, 39, 119, 0.28);
+    box-shadow: 0 4px 14px rgba(147, 51, 234, 0.30);
 }
 div[role="radiogroup"] label:has(input:checked) p {
     color: #ffffff !important;
 }
 
-/* Primary Buttons, Metrics & Tabs */
+/* Primary Buttons, Uploaders, Metrics & Tabs */
 .stButton > button[kind="primary"], .stDownloadButton > button[kind="primary"] {
-    background: linear-gradient(135deg, #7e22ce 0%, #db2777 100%) !important;
+    background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 55%, #db2777 100%) !important;
     border: none !important;
-    border-radius: 10px !important;
+    border-radius: 11px !important;
     font-weight: 700 !important;
     color: #ffffff !important;
-    box-shadow: 0 5px 14px rgba(219, 39, 119, 0.25) !important;
+    box-shadow: 0 6px 16px rgba(124, 58, 237, 0.24) !important;
+    transition: transform 0.15s ease, box-shadow 0.15s ease !important;
+}
+.stButton > button[kind="primary"]:hover, .stDownloadButton > button[kind="primary"]:hover {
+    transform: translateY(-1px) !important;
+    box-shadow: 0 10px 22px rgba(219, 39, 119, 0.30) !important;
 }
 .stButton > button, .stDownloadButton > button {
-    border-radius: 10px !important;
+    border-radius: 11px !important;
     font-weight: 600 !important;
+    border-color: #e2e8f0 !important;
+}
+[data-testid="stFileUploaderDropzone"] {
+    background: #ffffff !important;
+    border: 1.8px dashed #c4b5fd !important;
+    border-radius: 14px !important;
 }
 [data-testid="stMetric"] {
     background: #ffffff;
-    border: 1px solid #f3e8ff;
-    border-radius: 12px;
+    border: 1px solid #e9e5ff;
+    border-radius: 13px;
     padding: 12px 14px;
-    box-shadow: 0 3px 10px rgba(126, 34, 206, 0.04);
+    box-shadow: 0 4px 12px rgba(49, 46, 129, 0.04);
 }
 .stTabs [data-baseweb="tab-list"] {
     gap: 6px;
     background: #ffffff;
     padding: 5px;
     border-radius: 12px;
-    border: 1px solid #f3e8ff;
+    border: 1px solid #e9e5ff;
 }
 .stTabs [data-baseweb="tab"] {
-    border-radius: 8px !important;
+    border-radius: 9px !important;
     font-weight: 600 !important;
     padding: 7px 14px !important;
 }
 .stTabs [aria-selected="true"] {
-    background: linear-gradient(135deg, #7e22ce 0%, #db2777 100%) !important;
+    background: linear-gradient(135deg, #4f46e5 0%, #db2777 100%) !important;
     color: #ffffff !important;
 }
 </style>
 """, unsafe_allow_html=True)
+
+# ==========================================================
+# Crisp Inline SVG Icon Library & Brand Header Helper
+# ==========================================================
+SVG_ICONS = {
+    "brand": '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="m9 9.5 2 2 4-4"/></svg>',
+    "enroll": '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/></svg>',
+    "test": '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg>',
+    "exam": '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>',
+    "scan": '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="m9 12 2 2 4-4"/></svg>',
+    "pending": '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+    "cloud": '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>',
+    "spark": '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>',
+}
+
+def render_brand_header(drive_connected=False, ocr_ready=False):
+    d_dot = "ok" if drive_connected else "warn"
+    d_lbl = "Drive Auto-Backup On" if drive_connected else "Local Storage"
+    o_dot = "ok" if ocr_ready else "warn"
+    o_lbl = "Gemini OCR Ready" if ocr_ready else "OCR Key Missing"
+    st.markdown(
+        f"""<div class="sd-navbar">
+            <div class="sd-brand-left">
+                <div class="sd-brand-icon">{SVG_ICONS['brand']}</div>
+                <div>
+                    <div class="sd-brand-title">StudyDesk</div>
+                    <div class="sd-brand-sub">Enrollment &amp; OMR Evaluation Suite</div>
+                </div>
+            </div>
+            <div class="sd-status-group">
+                <span class="sd-pill"><span class="sd-dot {d_dot}"></span>{SVG_ICONS['cloud']} {d_lbl}</span>
+                <span class="sd-pill"><span class="sd-dot {o_dot}"></span>{SVG_ICONS['spark']} {o_lbl}</span>
+            </div>
+        </div>""",
+        unsafe_allow_html=True,
+    )
 
 # ==========================================================
 # Background Scan Shared Store + URL Refresh Persistence
@@ -289,13 +546,17 @@ def go_home_permanent():
     sync_url_params(page="home")
     st.rerun()
 
-def render_top_nav_bar(title_text, key_prefix):
+def render_top_nav_bar(title_text, key_prefix, icon_key="test"):
     c_back, c_home, c_title = st.columns([0.85, 0.85, 4.3])
-    if c_back.button("⬅️ Back", key=f"{key_prefix}_btn_back", use_container_width=True):
+    if c_back.button("← Back", key=f"{key_prefix}_btn_back", use_container_width=True):
         go_back_step()
-    if c_home.button("🏠 Home", key=f"{key_prefix}_btn_home", use_container_width=True):
+    if c_home.button("⌂ Home", key=f"{key_prefix}_btn_home", use_container_width=True):
         go_home_permanent()
-    c_title.markdown(f"<h3 style='margin:4px 0 0 6px;color:#3b0764;'>{title_text}</h3>", unsafe_allow_html=True)
+    ico_svg = SVG_ICONS.get(icon_key, SVG_ICONS["test"])
+    c_title.markdown(
+        f'<div class="sd-sec-hdr"><span class="sd-sec-ico">{ico_svg}</span><h3 class="sd-sec-title">{title_text}</h3></div>',
+        unsafe_allow_html=True,
+    )
 
 # ==========================================================
 # Pure-Python Code 128 Encoder & Decoder (for OMR)
@@ -636,7 +897,7 @@ def build_printable_enrollment_form_html(heading, reg_no, row_dict):
     address = _pick_field(row_dict, ["residential address", "permanent address", "communication address", "address"], exclude=["email", "e-mail", "mail"])
     district = _pick_field(row_dict, ["district"])
     pincode = _pick_field(row_dict, ["pin", "pincode", "postal"])
-    aadhar = _pick_field(row_dict, ["aadhar", "aadhaar", "uid"])
+    id_ref = _pick_field(row_dict, ["aadhar", "aadhaar", "uid"])
     diff_abled = _pick_field(row_dict, ["differently abled", "disability", "pwd", "handicapped"])
     diff_type = _pick_field(row_dict, ["if yes", "disability type", "ortho"])
     parent_info = _pick_field(row_dict, ["parent", "guardian", "father", "mother"])
@@ -683,7 +944,7 @@ def build_printable_enrollment_form_html(heading, reg_no, row_dict):
 </div><div class="photo-box">{photo_html}</div></div>
 <div class="row"><span class="lbl">7) Address:</span> <span class="val" style="min-width:560px;">{_esc(address)}</span></div>
 <div class="row"><span class="lbl">8) District:</span> <span class="val" style="min-width:220px;">{_esc(district)}</span> &nbsp;&nbsp;<span class="lbl">Pin code:</span> <span class="val" style="min-width:120px;">{_esc(pincode)}</span></div>
-<div class="row"><span class="lbl">9) Aadhar Number:</span> <span class="val" style="min-width:240px;">{_esc(aadhar)}</span></div>
+<div class="row"><span class="lbl">9) Aadhar Number:</span> <span class="val" style="min-width:240px;">{_esc(id_ref)}</span></div>
 <div class="row"><span class="lbl">10) Are you Differently Abled:</span> <span class="val" style="min-width:90px;">{_esc(diff_abled or 'Yes / No')}</span> &nbsp;&nbsp;<span class="lbl">If yes (Ortho / VH / HI):</span> <span class="val" style="min-width:150px;">{_esc(diff_type)}</span></div>
 <div class="row"><span class="lbl">11) Parent / Guardian Name &amp; Mobile Number:</span> <span class="val" style="min-width:340px;">{_esc(parent_info)}</span></div>
 <div class="row"><span class="lbl">12) Educational Details:</span></div>
@@ -1026,7 +1287,6 @@ def recognize_handwritten_name_with_gemini(name_strip_img, timeout=18, api_key=N
                 if m not in tried:
                     models_to_try.append(m)
     return ""
-
 # ==========================================================
 # OMR Geometry Constants & SVG Sheet Generator
 # ==========================================================
@@ -1534,7 +1794,7 @@ def build_whatsapp_result_url(rec, test_name, exam_date="", rank=None, total_q=2
 
 def render_single_persistent_whatsapp_button(test_id, rec, wa_url):
     if not wa_url: return
-    components.html(f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{{margin:0;padding:2px 0;font-family:system-ui,Arial,sans-serif}}.wa-btn{{display:block;width:100%;box-sizing:border-box;text-align:center;padding:10px 14px;border-radius:10px;font-size:14px;font-weight:700;text-decoration:none;color:#fff;background:#16a34a}}.wa-btn.resent{{background:#475569}}</style></head><body><a id="w" class="wa-btn" target="DECGC_WA_SENDER" onclick="m()">📲 Send Result on WhatsApp</a><script>const k={json.dumps(f"decgc_wa_sent_{test_id}_{rec['id']}")},u={json.dumps(wa_url)},mb={json.dumps(clean_10_digit_mobile(rec.get('Mobile No','')))},e=document.getElementById("w");e.href=u;function r(){{let s=false;try{{s=localStorage.getItem(k)==="1"}}catch(x){{}}e.className=s?"wa-btn resent":"wa-btn";e.innerText=(s?"✅ Sent — Resend on WhatsApp (":"📲 Send Result on WhatsApp (")+mb+")"}}function m(){{try{{localStorage.setItem(k,"1")}}catch(x){{}}setTimeout(r,100);return true}}r();</script></body></html>""", height=48, scrolling=False)
+    components.html(f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{{margin:0;padding:2px 0;font-family:"Plus Jakarta Sans",system-ui,Arial,sans-serif}}.wa-btn{{display:block;width:100%;box-sizing:border-box;text-align:center;padding:10px 14px;border-radius:11px;font-size:13.5px;font-weight:700;text-decoration:none;color:#fff;background:linear-gradient(135deg,#059669 0%,#16a34a 100%);box-shadow:0 4px 12px rgba(22,163,74,.24)}}.wa-btn.resent{{background:#475569;box-shadow:none}}</style></head><body><a id="w" class="wa-btn" target="DECGC_WA_SENDER" onclick="m()">Send Result on WhatsApp</a><script>const k={json.dumps(f"decgc_wa_sent_{test_id}_{rec['id']}")},u={json.dumps(wa_url)},mb={json.dumps(clean_10_digit_mobile(rec.get('Mobile No','')))},e=document.getElementById("w");e.href=u;function r(){{let s=false;try{{s=localStorage.getItem(k)==="1"}}catch(x){{}}e.className=s?"wa-btn resent":"wa-btn";e.innerText=(s?"✓ Sent — Resend on WhatsApp (":"↗ Send Result on WhatsApp (")+mb+")"}}function m(){{try{{localStorage.setItem(k,"1")}}catch(x){{}}setTimeout(r,100);return true}}r();</script></body></html>""", height=48, scrolling=False)
 
 def render_bulk_whatsapp_launcher(test_id, records, test_name, exam_date, total_q, marks_per_q, extra_note=""):
     ranked_sorted = sorted(records, key=lambda x: (x["Total Marks"], x["Correct"]), reverse=True)
@@ -1551,7 +1811,7 @@ def render_bulk_whatsapp_launcher(test_id, records, test_name, exam_date, total_
         st.caption(f"ℹ️ {skipped_count} பதிவுகளில் சரியான 10 இலக்க Mobile Number இல்லாததால் பட்டியலில் சேர்க்கப்படவில்லை.")
     items_json = json.dumps(queue_items, ensure_ascii=False).replace("</", "<\\/")
     html_code = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>
-body{{font-family:system-ui,Arial,sans-serif;margin:0;padding:12px;background:#faf5ff;color:#0f172a}}.toolbar{{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#fff;padding:12px;border-radius:12px;border:1px solid #f3e8ff;margin-bottom:10px}}.btn{{border:none;border-radius:8px;padding:9px 14px;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:5px}}.btn:disabled{{opacity:.45;cursor:not-allowed}}.btn-next{{background:#16a34a;color:#fff}}.btn-bulk{{background:#9333ea;color:#fff}}.btn-pause{{background:#f59e0b;color:#fff}}.btn-stop{{background:#ef4444;color:#fff}}.btn-reset{{background:#e2e8f0;color:#334155}}.btn-single{{background:#25d366;color:#fff;padding:5px 11px;font-size:12.5px;border-radius:6px;text-decoration:none;display:inline-block;font-weight:600}}.btn-single.sent{{background:#64748b}}select{{padding:7px 9px;border-radius:7px;border:1px solid #cbd5e1;font-size:12.5px;background:#fff}}.status-bar{{font-size:13px;font-weight:700;color:#3b0764;margin-left:auto}}.tip{{font-size:12px;color:#3b0764;margin-bottom:10px;background:#fdf4ff;border:1px solid #f5d0fe;padding:8px 11px;border-radius:8px}}.popup-alert{{display:none;font-size:12.5px;color:#991b1b;margin-bottom:10px;background:#fef2f2;border:1px solid #fecaca;padding:8px 11px;border-radius:8px;font-weight:600}}.table-wrap{{max-height:290px;overflow-y:auto;background:#fff;border:1px solid #f3e8ff;border-radius:12px}}table{{width:100%;border-collapse:collapse;font-size:13px}}th,td{{padding:8px 10px;text-align:left;border-bottom:1px solid #f1f5f9}}th{{background:#faf5ff;position:sticky;top:0;font-weight:700;color:#3b0764}}tr.row-sent{{background:#f0fdf4}}tr.row-active{{background:#fef3c7}}.badge{{padding:3px 8px;border-radius:999px;font-size:11.5px;font-weight:600}}.badge-pending{{background:#e2e8f0;color:#475569}}.badge-sent{{background:#dcfce7;color:#15803d}}
+body{{font-family:system-ui,Arial,sans-serif;margin:0;padding:12px;background:#faf8ff;color:#0f172a}}.toolbar{{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#fff;padding:12px;border-radius:12px;border:1px solid #e9e5ff;margin-bottom:10px}}.btn{{border:none;border-radius:8px;padding:9px 14px;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:5px}}.btn:disabled{{opacity:.45;cursor:not-allowed}}.btn-next{{background:#16a34a;color:#fff}}.btn-bulk{{background:#4f46e5;color:#fff}}.btn-pause{{background:#f59e0b;color:#fff}}.btn-stop{{background:#ef4444;color:#fff}}.btn-reset{{background:#e2e8f0;color:#334155}}.btn-single{{background:#16a34a;color:#fff;padding:5px 11px;font-size:12.5px;border-radius:6px;text-decoration:none;display:inline-block;font-weight:600}}.btn-single.sent{{background:#64748b}}select{{padding:7px 9px;border-radius:7px;border:1px solid #cbd5e1;font-size:12.5px;background:#fff}}.status-bar{{font-size:13px;font-weight:700;color:#1e1b4b;margin-left:auto}}.tip{{font-size:12px;color:#312e81;margin-bottom:10px;background:#eef2ff;border:1px solid #c7d2fe;padding:8px 11px;border-radius:8px}}.popup-alert{{display:none;font-size:12.5px;color:#991b1b;margin-bottom:10px;background:#fef2f2;border:1px solid #fecaca;padding:8px 11px;border-radius:8px;font-weight:600}}.table-wrap{{max-height:290px;overflow-y:auto;background:#fff;border:1px solid #e9e5ff;border-radius:12px}}table{{width:100%;border-collapse:collapse;font-size:13px}}th,td{{padding:8px 10px;text-align:left;border-bottom:1px solid #f1f5f9}}th{{background:#faf8ff;position:sticky;top:0;font-weight:700;color:#1e1b4b}}tr.row-sent{{background:#f0fdf4}}tr.row-active{{background:#fef3c7}}.badge{{padding:3px 8px;border-radius:999px;font-size:11.5px;font-weight:600}}.badge-pending{{background:#e2e8f0;color:#475569}}.badge-sent{{background:#dcfce7;color:#15803d}}
 </style></head><body>
 <div class="toolbar"><a id="nextStepBtn" class="btn btn-next" href="{queue_items[0]['url']}" target="DECGC_WA_SENDER" onclick="handleNextClick()">⏭️ Send Next</a>
 <button id="startBtn" class="btn btn-bulk" onclick="startBulkSend()">🚀 Auto-Open All</button>
@@ -1569,12 +1829,12 @@ const gKey=i=>"decgc_wa_sent_"+testId+"_"+candidates[i].id;
 const isSent=i=>{{try{{return localStorage.getItem(gKey(i))==="1"}}catch(e){{return false}}}};
 const setSent=(i,v)=>{{try{{v?localStorage.setItem(gKey(i),"1"):localStorage.removeItem(gKey(i))}}catch(e){{}}}};
 function findNext(s){{for(let i=s;i<candidates.length;i++)if(!isSent(i))return i;for(let i=0;i<candidates.length;i++)if(!isSent(i))return i;return -1}}
-function updNext(){{const b=document.getElementById("nextStepBtn"),n=findNext(0);if(n===-1){{b.innerText="✅ All Sent ("+candidates.length+"/"+candidates.length+")";b.style.background="#64748b";b.removeAttribute("href")}}else{{const c=candidates[n];b.href=c.url;b.style.background="#16a34a";b.innerText=`⏭️ Send Next (${{n+1}}/${{candidates.length}}: ${{c.name}})`}}}}
-function renderTable(){{const tb=document.getElementById("candBody");tb.innerHTML="";let sc=0;candidates.forEach((c,i)=>{{const s=isSent(i);if(s)sc++;const tr=document.createElement("tr");tr.className=i===activeRow?"row-active":(s?"row-sent":"");tr.innerHTML=`<td><b>#${{c.rank}}</b></td><td>${{c.reg}}</td><td><b>${{c.name}}</b></td><td>${{c.mobile}}</td><td><b>${{c.marks}}</b></td><td><span class="badge ${{s?'badge-sent':'badge-pending'}}">${{s?'Sent ✅':'Pending'}}</span></td><td><a class="btn-single ${{s?'sent':''}}" href="${{c.url}}" target="DECGC_WA_SENDER" onclick="markSingle(${{i}})">${{s?'📲 Resend':'📲 Send'}}</a></td>`;tb.appendChild(tr)}});document.getElementById("progressText").innerText=`Sent: ${{sc}} / ${{candidates.length}}`;updNext()}}
+function updNext(){{const b=document.getElementById("nextStepBtn"),n=findNext(0);if(n===-1){{b.innerText="✓ All Sent ("+candidates.length+"/"+candidates.length+")";b.style.background="#64748b";b.removeAttribute("href")}}else{{const c=candidates[n];b.href=c.url;b.style.background="#16a34a";b.innerText=`⏭️ Send Next (${{n+1}}/${{candidates.length}}: ${{c.name}})`}}}}
+function renderTable(){{const tb=document.getElementById("candBody");tb.innerHTML="";let sc=0;candidates.forEach((c,i)=>{{const s=isSent(i);if(s)sc++;const tr=document.createElement("tr");tr.className=i===activeRow?"row-active":(s?"row-sent":"");tr.innerHTML=`<td><b>#${{c.rank}}</b></td><td>${{c.reg}}</td><td><b>${{c.name}}</b></td><td>${{c.mobile}}</td><td><b>${{c.marks}}</b></td><td><span class="badge ${{s?'badge-sent':'badge-pending'}}">${{s?'Sent ✓':'Pending'}}</span></td><td><a class="btn-single ${{s?'sent':''}}" href="${{c.url}}" target="DECGC_WA_SENDER" onclick="markSingle(${{i}})">${{s?'Resend':'Send'}}</a></td>`;tb.appendChild(tr)}});document.getElementById("progressText").innerText=`Sent: ${{sc}} / ${{candidates.length}}`;updNext()}}
 function handleNextClick(){{const n=findNext(0);if(n===-1)return false;activeRow=n;setSent(n,true);setTimeout(renderTable,120);return true}}
 function markSingle(i){{activeRow=i;setSent(i,true);setTimeout(renderTable,120);return true}}
 function openAuto(i){{if(i<0||i>=candidates.length)return false;const w=window.open(candidates[i].url,"DECGC_WA_SENDER");if(!w||w.closed||typeof w.closed==="undefined"){{document.getElementById("popupWarn").style.display="block";stopBulkSend();return false}}activeRow=i;setSent(i,true);renderTable();return true}}
-function startBulkSend(){{if(timerId)clearInterval(timerId);document.getElementById("popupWarn").style.display="none";isPaused=false;document.getElementById("startBtn").disabled=true;document.getElementById("pauseBtn").disabled=false;document.getElementById("pauseBtn").innerText="⏸ Pause";document.getElementById("stopBtn").disabled=false;const f=findNext(0);if(f===-1){{alert("அனைத்து மாணவர்களுக்கும் ஏற்கனவே அனுப்பப்பட்டுவிட்டது!");stopBulkSend();return}}currentIndex=f;if(!openAuto(currentIndex))return;timerId=setInterval(()=>{{if(isPaused)return;const n=findNext(currentIndex+1);if(n===-1){{stopBulkSend();document.getElementById("progressText").innerText=`Completed: ${{candidates.length}} / ${{candidates.length}} ✅`;return}}currentIndex=n;openAuto(currentIndex)}},parseInt(document.getElementById("delaySel").value,10))}}
+function startBulkSend(){{if(timerId)clearInterval(timerId);document.getElementById("popupWarn").style.display="none";isPaused=false;document.getElementById("startBtn").disabled=true;document.getElementById("pauseBtn").disabled=false;document.getElementById("pauseBtn").innerText="⏸ Pause";document.getElementById("stopBtn").disabled=false;const f=findNext(0);if(f===-1){{alert("அனைத்து மாணவர்களுக்கும் ஏற்கனவே அனுப்பப்பட்டுவிட்டது!");stopBulkSend();return}}currentIndex=f;if(!openAuto(currentIndex))return;timerId=setInterval(()=>{{if(isPaused)return;const n=findNext(currentIndex+1);if(n===-1){{stopBulkSend();document.getElementById("progressText").innerText=`Completed: ${{candidates.length}} / ${{candidates.length}} ✓`;return}}currentIndex=n;openAuto(currentIndex)}},parseInt(document.getElementById("delaySel").value,10))}}
 function togglePause(){{isPaused=!isPaused;document.getElementById("pauseBtn").innerText=isPaused?"▶ Resume":"⏸ Pause"}}
 function stopBulkSend(){{if(timerId){{clearInterval(timerId);timerId=null}}isPaused=false;activeRow=-1;document.getElementById("startBtn").disabled=false;document.getElementById("pauseBtn").disabled=true;document.getElementById("pauseBtn").innerText="⏸ Pause";document.getElementById("stopBtn").disabled=true;renderTable()}}
 function resetStatuses(){{if(!confirm("அனைத்து Sent பதிவுகளையும் அழித்து மீண்டும் Pending-ஆக மாற்றவா?"))return;stopBulkSend();document.getElementById("popupWarn").style.display="none";for(let i=0;i<candidates.length;i++)setSent(i,false);renderTable()}}
@@ -1632,7 +1892,7 @@ print("முடிந்தது!")
 
 def render_swipe_gesture_pad(current_idx, total_count, current_title):
     if total_count <= 1: return
-    components.html(f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{{margin:0;padding:0;font-family:system-ui,Arial,sans-serif;user-select:none}}.z{{background:#fdf4ff;border:1.5px dashed #9333ea;border-radius:12px;padding:10px 14px;text-align:center;color:#581c87;cursor:grab;touch-action:pan-y}}.m{{font-size:13.5px;font-weight:700}}.s{{font-size:11.5px;color:#7e22ce;margin-top:2px}}</style></head><body><div id="b" class="z"><div id="t" class="m">👈 Swipe Right-to-Left for Next Result ({current_idx+1} / {total_count}) 👉</div><div class="s">{_esc(current_title)}</div></div><script>const b=document.getElementById("b"),t=document.getElementById("t");let sx=null,sy=null;function clk(l){{try{{for(const x of window.parent.document.querySelectorAll("button"))if(x.offsetParent!==null&&x.innerText&&x.innerText.includes(l)&&!x.disabled){{x.click();return}}}}catch(e){{}}}}function end(ex,ey){{if(sx===null)return;const dx=sx-ex,dy=Math.abs((sy||0)-ey);sx=sy=null;if(Math.abs(dx)>42&&Math.abs(dx)>dy){{if(dx>0){{t.innerText="⏭️ அடுத்த மாணவரின் Result...";b.style.background="#dcfce7";clk("Next ➡️")}}else{{t.innerText="⏮️ முந்தைய மாணவரின் Result...";b.style.background="#fef3c7";clk("⬅️ Previous")}}}}}}b.addEventListener("touchstart",e=>{{if(e.touches.length===1){{sx=e.touches[0].clientX;sy=e.touches[0].clientY}}}},{{passive:true}});b.addEventListener("touchend",e=>{{if(e.changedTouches.length===1)end(e.changedTouches[0].clientX,e.changedTouches[0].clientY)}},{{passive:true}});b.addEventListener("mousedown",e=>{{sx=e.clientX;sy=e.clientY}});b.addEventListener("mouseup",e=>end(e.clientX,e.clientY));</script></body></html>""", height=62, scrolling=False)
+    components.html(f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{{margin:0;padding:0;font-family:"Plus Jakarta Sans",system-ui,Arial,sans-serif;user-select:none}}.z{{background:linear-gradient(135deg,#eef2ff 0%,#fdf2f8 100%);border:1.5px dashed #8b5cf6;border-radius:12px;padding:10px 14px;text-align:center;color:#312e81;cursor:grab;touch-action:pan-y}}.m{{font-size:13px;font-weight:700}}.s{{font-size:11.5px;color:#6d28d9;margin-top:2px}}</style></head><body><div id="b" class="z"><div id="t" class="m">← Swipe Right-to-Left for Next Result ({current_idx+1} / {total_count}) →</div><div class="s">{_esc(current_title)}</div></div><script>const b=document.getElementById("b"),t=document.getElementById("t");let sx=null,sy=null;function clk(l){{try{{for(const x of window.parent.document.querySelectorAll("button"))if(x.offsetParent!==null&&x.innerText&&x.innerText.includes(l)&&!x.disabled){{x.click();return}}}}catch(e){{}}}}function end(ex,ey){{if(sx===null)return;const dx=sx-ex,dy=Math.abs((sy||0)-ey);sx=sy=null;if(Math.abs(dx)>42&&Math.abs(dx)>dy){{if(dx>0){{t.innerText="அடுத்த மாணவரின் Result...";b.style.background="#dcfce7";clk("Next →")}}else{{t.innerText="முந்தைய மாணவரின் Result...";b.style.background="#fef3c7";clk("← Previous")}}}}}}b.addEventListener("touchstart",e=>{{if(e.touches.length===1){{sx=e.touches[0].clientX;sy=e.touches[0].clientY}}}},{{passive:true}});b.addEventListener("touchend",e=>{{if(e.changedTouches.length===1)end(e.changedTouches[0].clientX,e.changedTouches[0].clientY)}},{{passive:true}});b.addEventListener("mousedown",e=>{{sx=e.clientX;sy=e.clientY}});b.addEventListener("mouseup",e=>end(e.clientX,e.clientY));</script></body></html>""", height=62, scrolling=False)
 
 # ==========================================================
 # OpenCV OMR Detection & Evaluation Engine (With Invalid/Grace Marks)
@@ -2074,16 +2334,16 @@ def _draw_bg_status_panel(test_id):
         proc = snap.get("processed", 0)
         done = snap.get("done", 0)
         cur_f = snap.get("current_file", "தயாராகிறது...")
-        m_lbl = "📸 HD Camera" if mode == "hdcam" else "📁 Gallery / PDF"
+        m_lbl = "HD Camera" if mode == "hdcam" else "Gallery / PDF"
         st.info(f"⏳ **{m_lbl} பின்னணியில் Scan ஆகிக்கொண்டிருக்கிறது:** {proc} / {snap.get('total', 0)} (சேமிக்கப்பட்டது: {done}) — `{cur_f}` — நீங்கள் தாராளமாக **Saved Scans** அல்லது வேறு பக்கத்திற்குச் செல்லலாம்.")
         st.progress(min(1.0, proc / float(total)))
         c_ref, c_stop = st.columns(2)
-        if c_ref.button("🔄 Refresh Progress & Count", key=f"bg_ref_{test_id}_{mode}", use_container_width=True):
+        if c_ref.button("↻ Refresh Progress & Count", key=f"bg_ref_{test_id}_{mode}", use_container_width=True):
             try:
                 st.rerun(scope="app")
             except TypeError:
                 st.rerun()
-        if c_stop.button("⏹️ Stop Remaining Scan", key=f"bg_stop_{test_id}_{mode}", use_container_width=True):
+        if c_stop.button("■ Stop Remaining Scan", key=f"bg_stop_{test_id}_{mode}", use_container_width=True):
             with store["jobs_lock"]:
                 j_obj = store["jobs"].get((test_id, mode))
                 if j_obj:
@@ -2099,41 +2359,78 @@ else:
         _draw_bg_status_panel(test_id)
 
 # ==========================================================
-# Top Header (ONLY "StudyDesk") + Auto-Restore Index on Wake-up
+# Top Brand Navbar + Auto-Restore Index on Wake-up
 # ==========================================================
 _enr_url, _ = get_enrollment_webhook_config()
 _gd_url, _gd_fid, _ = get_gdrive_webhook_config()
+_has_drive = bool(_gd_url and _gd_fid)
+_has_gemini = bool(get_gemini_api_key())
 
-# Auto-Restore Tests Index from Google Drive if server restarted / woke up empty
-if _gd_url and _gd_fid and not load_tests_index() and not st.session_state.get("_tests_index_auto_restored"):
+if _has_drive and not load_tests_index() and not st.session_state.get("_tests_index_auto_restored"):
     with st.spinner("Google Drive-லிருந்து Test பட்டியல் Auto-Restore ஆகிறது..."):
         ok_idx, msg_idx = restore_tests_index_from_gdrive()
         if ok_idx:
             st.toast(f"☁️ {msg_idx}")
     st.session_state["_tests_index_auto_restored"] = True
 
-st.markdown('<div class="sd-top-hero"><div class="sd-top-title">StudyDesk</div></div>', unsafe_allow_html=True)
+render_brand_header(drive_connected=_has_drive, ocr_ready=_has_gemini)
 
 # ==========================================================
-# HOME PAGE: ONLY TWO RECTANGULAR BOXES (Enrollment & Test)
+# HOME PAGE: MODERN MODULE DASHBOARD CARDS
 # ==========================================================
 if st.session_state.app_page == "home":
     sync_url_params(page="home")
-    st.markdown('<div class="home-btn-wrap">', unsafe_allow_html=True)
-    _, col_enr, col_test, _ = st.columns([0.6, 2.0, 2.0, 0.6], gap="large")
+    saved_tests_cnt = len(load_tests_index())
+    enr_df_cached = st.session_state.get("enrolled_df", pd.DataFrame())
+    enr_cnt_label = f"{len(enr_df_cached)} Students Synced" if len(enr_df_cached) > 0 else ("Google Form Linked" if _enr_url else "CSV / Form Ready")
+    test_cnt_label = f"{saved_tests_cnt} Active Test(s)" if saved_tests_cnt > 0 else "Create First Test"
+
+    _, col_enr, col_test, _ = st.columns([0.35, 2.15, 2.15, 0.35], gap="large")
     with col_enr:
-        if st.button("📝 Enrollment", use_container_width=True, key="home_btn_enrollment"):
+        st.markdown(
+            f"""<div class="sd-home-card">
+                <div class="sd-hc-top">
+                    <div class="sd-hc-icon">{SVG_ICONS['enroll']}</div>
+                    <span class="sd-hc-badge">{enr_cnt_label}</span>
+                </div>
+                <div class="sd-hc-title">Student Enrollment</div>
+                <div class="sd-hc-desc">Google Form மாணவர் விவரங்களை Sync செய்து QR ID Card, Printable A4 Form மற்றும் OMR Candidate பட்டியலை உருவாக்கலாம்.</div>
+                <div class="sd-hc-tags">
+                    <span class="sd-hc-tag">Google Form Sync</span>
+                    <span class="sd-hc-tag">QR ID Cards</span>
+                    <span class="sd-hc-tag">A4 Print Form</span>
+                </div>
+            </div>""",
+            unsafe_allow_html=True,
+        )
+        if st.button("Open Enrollment Desk →", type="primary", use_container_width=True, key="home_btn_enrollment"):
             navigate_to_page("enrollment")
+
     with col_test:
-        if st.button("🧪 Test", use_container_width=True, key="home_btn_test"):
+        st.markdown(
+            f"""<div class="sd-home-card coral">
+                <div class="sd-hc-top">
+                    <div class="sd-hc-icon">{SVG_ICONS['test']}</div>
+                    <span class="sd-hc-badge">{test_cnt_label}</span>
+                </div>
+                <div class="sd-hc-title">Test &amp; OMR Evaluation</div>
+                <div class="sd-hc-desc">HD Camera / Multi-Page PDF OMR ஸ்கேனிங், Gemini கையெழுத்து பெயர் வாசிப்பு, Rank List, WhatsApp அனுப்புதல் &amp; Drive Backup.</div>
+                <div class="sd-hc-tags">
+                    <span class="sd-hc-tag">Background Scan</span>
+                    <span class="sd-hc-tag">Gemini OCR</span>
+                    <span class="sd-hc-tag">WhatsApp &amp; Custom OMR</span>
+                </div>
+            </div>""",
+            unsafe_allow_html=True,
+        )
+        if st.button("Open Test & OMR Scanner →", type="primary", use_container_width=True, key="home_btn_test"):
             navigate_to_page("test")
-    st.markdown('</div>', unsafe_allow_html=True)
 
 # ==========================================================
 # MODULE A: ENROLLMENT (3 Direct Tabs + Split-Screen Preview)
 # ==========================================================
 elif st.session_state.app_page == "enrollment":
-    render_top_nav_bar("📝 Enrollment", "enr")
+    render_top_nav_bar("Student Enrollment", "enr", icon_key="enroll")
     sync_url_params(page="enrollment", enr_tab=st.session_state.get("enr_tab", "list"))
 
     st.session_state.setdefault("enrolled_df", pd.DataFrame())
@@ -2141,16 +2438,15 @@ elif st.session_state.app_page == "enrollment":
     st.session_state.setdefault("enr_start_num", 1)
     st.session_state.setdefault("enr_form_heading", "DISTRICT EMPLOYMENT AND CAREER GUIDANCE CENTRE, COIMBATORE")
 
-    # Auto-Sync on wake-up
     if _enr_url and st.session_state.enrolled_df.empty and not st.session_state.get("enr_auto_synced"):
         with st.spinner("Google Form-லிருந்து மாணவர் விவரங்கள் Auto-Sync ஆகின்றன..."):
             df_auto, auto_msg = fetch_enrollment_records_from_webhook()
             if df_auto is not None:
                 st.session_state.enrolled_df = df_auto
-                st.toast(f"📋 {auto_msg}")
+                st.toast(f"✓ {auto_msg}")
         st.session_state["enr_auto_synced"] = True
 
-    with st.expander("⚙️ Enrollment Settings, Google Form Sync & CSV Upload", expanded=st.session_state.enrolled_df.empty):
+    with st.expander("⚙ Enrollment Settings, Google Form Sync & CSV Upload", expanded=st.session_state.enrolled_df.empty):
         sc1, sc2, sc3 = st.columns([1.2, 0.8, 2.4])
         sc1.text_input("Registration Prefix", key="enr_reg_prefix")
         sc2.number_input("Start Number", min_value=1, step=1, key="enr_start_num")
@@ -2158,7 +2454,7 @@ elif st.session_state.app_page == "enrollment":
 
         ac1, ac2 = st.columns([1.5, 2.5])
         with ac1:
-            if st.button("🔄 Sync Now from Google Form", type="primary", use_container_width=True):
+            if st.button("↻ Sync Now from Google Form", type="primary", use_container_width=True):
                 with st.spinner("Google Form-லிருந்து மாணவர் விவரங்கள் Sync ஆகின்றன..."):
                     df_sync, sync_msg = fetch_enrollment_records_from_webhook()
                     if df_sync is not None:
@@ -2187,7 +2483,7 @@ elif st.session_state.app_page == "enrollment":
         if stacked:
             if date_col_name is not None:
                 valid_dates = sorted(d for d in parsed_dates.dropna().unique())
-                df_mode = st.selectbox("📅 Date Filter", ["All Dates", "Specific Date", "Date Range"], key=f"enr_df_{tab_key}")
+                df_mode = st.selectbox("Date Filter", ["All Dates", "Specific Date", "Date Range"], key=f"enr_df_{tab_key}")
                 if df_mode == "Specific Date" and valid_dates:
                     picked_d = st.date_input("Select Date", value=valid_dates[-1], format="DD/MM/YYYY", key=f"enr_sd_{tab_key}")
                     filtered = filtered[parsed_dates == picked_d]
@@ -2196,7 +2492,7 @@ elif st.session_state.app_page == "enrollment":
                     d_from = dr1.date_input("From Date", value=valid_dates[0], format="DD/MM/YYYY", key=f"enr_fd_{tab_key}")
                     d_to = dr2.date_input("To Date", value=valid_dates[-1], format="DD/MM/YYYY", key=f"enr_td_{tab_key}")
                     filtered = filtered[(parsed_dates >= d_from) & (parsed_dates <= d_to)]
-            q = st.text_input("🔎 Search Name / Reg No / Mobile", placeholder="Type & press Enter...", key=f"enr_q_{tab_key}")
+            q = st.text_input("Search Name / Reg No / Mobile", placeholder="Type & press Enter...", key=f"enr_q_{tab_key}")
             if q.strip():
                 ql = q.strip().lower()
                 mask = filtered.astype(str).apply(lambda col: col.str.lower().str.contains(ql, regex=False, na=False)).any(axis=1)
@@ -2206,7 +2502,7 @@ elif st.session_state.app_page == "enrollment":
             with fc1:
                 if date_col_name is not None:
                     valid_dates = sorted(d for d in parsed_dates.dropna().unique())
-                    df_mode = st.selectbox("📅 Date Filter", ["All Dates", "Specific Date", "Date Range"], key=f"enr_df_{tab_key}")
+                    df_mode = st.selectbox("Date Filter", ["All Dates", "Specific Date", "Date Range"], key=f"enr_df_{tab_key}")
                     if df_mode == "Specific Date" and valid_dates:
                         picked_d = st.date_input("Select Date", value=valid_dates[-1], format="DD/MM/YYYY", key=f"enr_sd_{tab_key}")
                         filtered = filtered[parsed_dates == picked_d]
@@ -2216,9 +2512,9 @@ elif st.session_state.app_page == "enrollment":
                         d_to = dr2.date_input("To Date", value=valid_dates[-1], format="DD/MM/YYYY", key=f"enr_td_{tab_key}")
                         filtered = filtered[(parsed_dates >= d_from) & (parsed_dates <= d_to)]
                 else:
-                    st.caption("📅 Date Filter: Timestamp / Date column காணப்படவில்லை.")
+                    st.caption("Date Filter: Timestamp / Date column காணப்படவில்லை.")
             with fc2:
-                q = st.text_input("🔎 Search by Name / Reg No / Mobile (Press Enter)", placeholder="Type student name, reg no, or mobile...", key=f"enr_q_{tab_key}")
+                q = st.text_input("Search by Name / Reg No / Mobile (Press Enter)", placeholder="Type student name, reg no, or mobile...", key=f"enr_q_{tab_key}")
                 if q.strip():
                     ql = q.strip().lower()
                     mask = filtered.astype(str).apply(lambda col: col.str.lower().str.contains(ql, regex=False, na=False)).any(axis=1)
@@ -2246,9 +2542,9 @@ elif st.session_state.app_page == "enrollment":
             options=ENR_TAB_OPTIONS,
             index=ENR_TAB_OPTIONS.index(st.session_state.enr_tab),
             format_func=lambda k: {
-                "list": f"📋 Total Enrolled Students ({total_enrolled})",
-                "id": "🪪 ID Card",
-                "a4": "🖨️ A4 Form"
+                "list": f"Enrolled Students ({total_enrolled})",
+                "id": "QR ID Cards",
+                "a4": "Printable A4 Form"
             }[k],
             horizontal=True,
             label_visibility="collapsed",
@@ -2260,20 +2556,19 @@ elif st.session_state.app_page == "enrollment":
         sync_url_params(page="enrollment", enr_tab=st.session_state.enr_tab)
         st.write("")
 
-        # TAB 1: TOTAL ENROLLED STUDENTS
         if st.session_state.enr_tab == "list":
             view_list = _render_enr_filters(df_enr, "list", stacked=False)
             st.caption(f"Showing **{len(view_list)}** of **{total_enrolled}** enrolled students")
             st.dataframe(view_list, use_container_width=True, height=340)
             dl_e1, dl_e2 = st.columns(2)
             dl_e1.download_button(
-                "📥 Download Filtered List (CSV)",
+                "↓ Download Filtered List (CSV)",
                 view_list.to_csv(index=False).encode("utf-8"),
                 f"enrolled_students_{datetime.now().strftime('%Y%m%d')}.csv",
                 "text/csv",
                 use_container_width=True
             )
-            if dl_e2.button("➡️ Send List to Active Test OMR Candidates", use_container_width=True, key="btn_send_to_omr"):
+            if dl_e2.button("→ Send List to Active Test OMR Candidates", use_container_width=True, key="btn_send_to_omr"):
                 avail_tests = load_tests_index()
                 target_tid = st.session_state.get("test_selector", "")
                 if not target_tid or target_tid == "__none__":
@@ -2289,7 +2584,6 @@ elif st.session_state.app_page == "enrollment":
                         sync_file_to_gdrive(f"backup_{target_tid}_candidates.csv", csv_content)
                     st.success("மாணவர் பட்டியல் Active Test-ன் OMR Candidates-ஆக இணைக்கப்பட்டு Google Drive-லும் Backup செய்யப்பட்டது!")
 
-        # TAB 2: ID CARD (Split-Screen: Controls Left | Live Preview Right)
         elif st.session_state.enr_tab == "id":
             id_left, id_right = st.columns([1.25, 1.75], gap="large")
             with id_left:
@@ -2312,7 +2606,7 @@ elif st.session_state.app_page == "enrollment":
                     id_card_html = build_trendy_id_card_html(form_heading, sel_reg_id, sel_row_id, theme=card_theme)
 
                     st.download_button(
-                        f"📥 Download QR ID Card ({sel_reg_id})",
+                        f"↓ Download QR ID Card ({sel_reg_id})",
                         id_card_html.encode("utf-8"),
                         f"{sel_reg_id}_QR_ID_Card.html",
                         "text/html",
@@ -2324,7 +2618,7 @@ elif st.session_state.app_page == "enrollment":
                         for _, r in view_id.head(20).iterrows()
                     )
                     st.download_button(
-                        f"📦 Download Batch QR ID Cards ({min(20, len(view_id))} Students)",
+                        f"↓ Download Batch QR ID Cards ({min(20, len(view_id))} Students)",
                         batch_html.encode("utf-8"),
                         "batch_qr_id_cards.html",
                         "text/html",
@@ -2334,7 +2628,6 @@ elif st.session_state.app_page == "enrollment":
                 if id_card_html:
                     components.html(id_card_html, height=370, scrolling=False)
 
-        # TAB 3: A4 FORM (Split-Screen: Controls Left | Live A4 Form Preview Right)
         elif st.session_state.enr_tab == "a4":
             a4_left, a4_right = st.columns([1.15, 2.05], gap="large")
             with a4_left:
@@ -2354,14 +2647,14 @@ elif st.session_state.app_page == "enrollment":
                     sel_row_a4 = view_a4[view_a4["Study_Circle_Reg_No"] == sel_reg_a4].iloc[0].to_dict()
                     form_html = build_printable_enrollment_form_html(form_heading, sel_reg_a4, sel_row_a4)
                     st.download_button(
-                        f"📥 Download Printable A4 Form ({sel_reg_a4})",
+                        f"↓ Download Printable A4 Form ({sel_reg_a4})",
                         form_html.encode("utf-8"),
                         f"{sel_reg_a4}_enrollment_form.html",
                         "text/html",
                         type="primary",
                         use_container_width=True
                     )
-                    st.caption("💡 பதிவிறக்கிய HTML கோப்பை Chrome-ல் திறந்து **Ctrl + P** அழுத்தி A4 Print எடுக்கலாம்.")
+                    st.caption("பதிவிறக்கிய HTML கோப்பை Chrome-ல் திறந்து **Ctrl + P** அழுத்தி A4 Print எடுக்கலாம்.")
             with a4_right:
                 if form_html:
                     components.html(form_html, height=760, scrolling=True)
@@ -2370,7 +2663,7 @@ elif st.session_state.app_page == "enrollment":
 # MODULE B: TEST / OMR EVALUATION (Manual Test + Invalid Marks)
 # ==========================================================
 elif st.session_state.app_page == "test":
-    render_top_nav_bar("🧪 Test (OMR Evaluation)", "test")
+    render_top_nav_bar("Test & OMR Evaluation", "test", icon_key="test")
 
     tests_list = load_tests_index()
     test_ids = [t["id"] for t in tests_list]
@@ -2402,7 +2695,7 @@ elif st.session_state.app_page == "test":
     if active_test_id == "__none__":
         st.info("மேலே உள்ள Dropdown-ல் ஒரு Test-ஐத் தேர்ந்தெடுக்கவும் அல்லது கீழே புதிய Test-ஐ உருவாக்கவும்.")
         if wh_url and wh_fid:
-            if st.button("☁️ Restore Test List from Google Drive", use_container_width=True, key="btn_restore_index_empty"):
+            if st.button("↻ Restore Test List from Google Drive", use_container_width=True, key="btn_restore_index_empty"):
                 with st.spinner("Google Drive-லிருந்து Test பட்டியல் Restore ஆகிறது..."):
                     ok_ri, msg_ri = restore_tests_index_from_gdrive()
                 if ok_ri:
@@ -2411,11 +2704,11 @@ elif st.session_state.app_page == "test":
                 else:
                     st.warning(msg_ri)
         with st.container(border=True):
-            st.markdown("#### ➕ புதிய Test உருவாக்க")
+            st.markdown("#### + புதிய Test உருவாக்க")
             nt_c1, nt_c2 = st.columns([2, 1])
             new_t_name = nt_c1.text_input("புதிய Test பெயர்", placeholder="எ.கா: State Level Mock Test 1", key="empty_new_t_name")
             new_t_date = nt_c2.date_input("Date of Examination", value=datetime.now().date(), format="DD/MM/YYYY", key="empty_new_t_date")
-            if st.button("➕ Create New Test", type="primary", use_container_width=True, key="empty_create_t_btn"):
+            if st.button("+ Create New Test", type="primary", use_container_width=True, key="empty_create_t_btn"):
                 if new_t_name.strip():
                     push_nav_snapshot()
                     st.session_state.pending_test_id = create_new_test(new_t_name, exam_date=new_t_date.strftime("%d-%m-%Y"))
@@ -2426,7 +2719,6 @@ elif st.session_state.app_page == "test":
         active_test_name, active_test_date = id_to_name[active_test_id], id_to_date[active_test_id]
         TEST_DIR, HISTORY_FILE, SAVED_KEY_FILE, SAVED_CAND_CSV, TEST_LAYOUT_FILE = get_test_paths(active_test_id)
 
-        # Full Auto-Restore (Scans + Answer Key + Candidates + Layout) from Google Drive on wake-up
         auto_restored_key = f"auto_restored_{active_test_id}"
         if wh_url and wh_fid and not st.session_state.get(auto_restored_key):
             needs_any = (
@@ -2473,14 +2765,14 @@ elif st.session_state.app_page == "test":
                 answer_key = None
                 key_parse_err = f"Answer Key CSV படிப்பதில் பிழை: {e}"
 
-        with st.expander("⚙️ Test Manager, Answer Key & Scanner Settings", expanded=(answer_key is None)):
-            set_t1, set_t2, set_t3 = st.tabs(["📋 Test Manager", "🔑 Answer Key & Candidates", "🎛️ Scanner & Drive"])
+        with st.expander("⚙ Test Manager, Answer Key & Scanner Settings", expanded=(answer_key is None)):
+            set_t1, set_t2, set_t3 = st.tabs(["Test Manager", "Answer Key & Candidates", "Scanner & Drive"])
             with set_t1:
                 tc_a, tc_b = st.columns(2)
                 with tc_a:
                     new_t_name = st.text_input("புதிய Test பெயர்", placeholder="எ.கா: Mock Test 2")
                     new_t_date = st.date_input("Date of Examination", value=datetime.now().date(), format="DD/MM/YYYY", key="new_test_exam_date_input")
-                    if st.button("➕ Create New Test", type="primary", use_container_width=True):
+                    if st.button("+ Create New Test", type="primary", use_container_width=True):
                         if new_t_name.strip():
                             push_nav_snapshot()
                             st.session_state.pending_test_id = create_new_test(new_t_name, exam_date=new_t_date.strftime("%d-%m-%Y"))
@@ -2493,11 +2785,11 @@ elif st.session_state.app_page == "test":
                     except Exception:
                         default_edit_dt = datetime.now().date()
                     edit_t_date = st.date_input("Update Exam Date", value=default_edit_dt, format="DD/MM/YYYY", key=f"edit_exam_date_{active_test_id}")
-                    if st.button("📅 Update Exam Date", use_container_width=True, key=f"btn_upd_date_{active_test_id}"):
+                    if st.button("Update Exam Date", use_container_width=True, key=f"btn_upd_date_{active_test_id}"):
                         update_test_exam_date(active_test_id, edit_t_date.strftime("%d-%m-%Y"))
                         st.toast("தேர்வுத் தேதி புதுப்பிக்கப்பட்டது!")
                         st.rerun()
-                    if st.button(f"🗑️ Delete '{active_test_name}'", use_container_width=True):
+                    if st.button(f"Delete '{active_test_name}'", use_container_width=True):
                         st.session_state.pending_test_id = delete_test(active_test_id)
                         st.rerun()
 
@@ -2563,13 +2855,13 @@ elif st.session_state.app_page == "test":
                 )
                 invalid_q_set = parse_invalid_questions_text(invalid_q_raw)
                 if invalid_q_set:
-                    st.caption(f"✅ Grace Marks வழங்கப்படும் கேள்விகள் ({len(invalid_q_set)}): {', '.join(str(x) for x in sorted(invalid_q_set))}")
+                    st.caption(f"✓ Grace Marks வழங்கப்படும் கேள்விகள் ({len(invalid_q_set)}): {', '.join(str(x) for x in sorted(invalid_q_set))}")
                 mode_choice = st.radio("OMR Print Mode", ["Color Print (Pink/Magenta OMR)", "Black & White / Photocopy"], horizontal=True, key=f"pmode_{active_test_id}")
                 print_mode = "color" if "Color" in mode_choice else "bw"
 
                 dc1, dc2 = st.columns(2)
                 if wh_url and wh_fid:
-                    if dc1.button("⬇️ Restore Full Test Backup from Google Drive", use_container_width=True, key=f"btn_restore_full_{active_test_id}"):
+                    if dc1.button("↓ Restore Full Test Backup from Google Drive", use_container_width=True, key=f"btn_restore_full_{active_test_id}"):
                         with st.spinner("Google Drive-லிருந்து Full Backup Restore ஆகிறது..."):
                             restore_tests_index_from_gdrive()
                             ok_r, msg_r = restore_full_test_from_gdrive(
@@ -2579,7 +2871,7 @@ elif st.session_state.app_page == "test":
                             st.success(msg_r); st.rerun()
                         else:
                             st.warning(msg_r)
-                if dc2.button("🔍 Test Gemini API Key (Name OCR Check)", use_container_width=True, key=f"btn_test_gemini_{active_test_id}"):
+                if dc2.button("✓ Test Gemini API Key (Name OCR Check)", use_container_width=True, key=f"btn_test_gemini_{active_test_id}"):
                     with st.spinner("Gemini API Key சோதிக்கப்படுகிறது..."):
                         ok_g, msg_g = test_gemini_api_key()
                     if ok_g:
@@ -2594,15 +2886,46 @@ elif st.session_state.app_page == "test":
         pending_count = sum(1 for r in saved_records if not r.get("Candidate Name", "").strip())
 
         tc1, tc2, tc3 = st.columns(3)
-        tc1.markdown(f"<div class='ad-card'><div><div class='ad-card-lbl'>ACTIVE EXAM</div><div class='ad-card-val' style='font-size:20px;'>{_esc(active_test_name)}</div><div class='ad-card-sub'>{_esc(active_test_date or 'Date not set')} &bull; {eval_q_count}/{MAX_LAYOUT_Q} Qs</div></div></div>", unsafe_allow_html=True)
-        tc2.markdown(f"<div class='ad-card coral'><div><div class='ad-card-lbl'>TOTAL SCANNED SHEETS</div><div class='ad-card-val'>{len(saved_records)}</div><div class='ad-card-sub'>Evaluated &amp; Saved</div></div></div>", unsafe_allow_html=True)
-        tc3.markdown(f"<div class='ad-card amber'><div><div class='ad-card-lbl'>PENDING NAME ENTRY</div><div class='ad-card-val'>{pending_count}</div><div class='ad-card-sub'>Quick Inline Edit Ready</div></div></div>", unsafe_allow_html=True)
+        tc1.markdown(
+            f"<div class='ad-card'><div><div class='ad-card-lbl'>ACTIVE EXAM</div>"
+            f"<div class='ad-card-val' style='font-size:19px;'>{_esc(active_test_name)}</div>"
+            f"<div class='ad-card-sub'>{_esc(active_test_date or 'Date not set')} &bull; {eval_q_count}/{MAX_LAYOUT_Q} Qs</div></div>"
+            f"<div class='ad-icon-box'>{SVG_ICONS['exam']}</div></div>",
+            unsafe_allow_html=True,
+        )
+        tc2.markdown(
+            f"<div class='ad-card coral'><div><div class='ad-card-lbl'>TOTAL SCANNED SHEETS</div>"
+            f"<div class='ad-card-val'>{len(saved_records)}</div>"
+            f"<div class='ad-card-sub'>Evaluated &amp; Saved</div></div>"
+            f"<div class='ad-icon-box'>{SVG_ICONS['scan']}</div></div>",
+            unsafe_allow_html=True,
+        )
+        tc3.markdown(
+            f"<div class='ad-card {'emerald' if pending_count == 0 else 'amber'}'><div><div class='ad-card-lbl'>PENDING NAME ENTRY</div>"
+            f"<div class='ad-card-val'>{pending_count}</div>"
+            f"<div class='ad-card-sub'>{'All Names Filled' if pending_count == 0 else 'OCR / Inline Edit Ready'}</div></div>"
+            f"<div class='ad-icon-box'>{SVG_ICONS['pending']}</div></div>",
+            unsafe_allow_html=True,
+        )
         st.write("")
 
         NAV_OPTIONS = ["hd_cam", "gallery", "saved", "gen"]
         if "current_tab" not in st.session_state or st.session_state.current_tab not in NAV_OPTIONS:
             st.session_state.current_tab = "hd_cam"
-        picked_tab = st.radio("Navigation", options=NAV_OPTIONS, index=NAV_OPTIONS.index(st.session_state.current_tab), format_func=lambda k: {"hd_cam": "📸 HD Camera", "gallery": "📁 Gallery / PDF Upload", "saved": f"📂 Saved Scans ({len(saved_records)})", "gen": "🖨️ Generate Custom OMR"}[k], horizontal=True, label_visibility="collapsed", key="nav_radio_widget")
+        picked_tab = st.radio(
+            "Navigation",
+            options=NAV_OPTIONS,
+            index=NAV_OPTIONS.index(st.session_state.current_tab),
+            format_func=lambda k: {
+                "hd_cam": "HD Camera Scan",
+                "gallery": "Gallery / PDF Upload",
+                "saved": f"Saved Scans ({len(saved_records)})",
+                "gen": "Custom OMR Generator"
+            }[k],
+            horizontal=True,
+            label_visibility="collapsed",
+            key="nav_radio_widget"
+        )
         if picked_tab != st.session_state.current_tab:
             push_nav_snapshot()
             st.session_state.current_tab = picked_tab
@@ -2620,8 +2943,8 @@ elif st.session_state.app_page == "test":
                 if rec.get("strip_file") and os.path.exists(sp): st.image(sp, caption="Candidate Box", use_container_width=True)
             with col_form:
                 reg_val = rec.get("Reg No", "").strip()
-                if reg_val: st.caption(f"✅ ID: **{reg_val}** (தேவைப்பட்டால் கீழே எடிட் செய்யலாம்)")
-                else: st.caption("⚠️ Barcode தெளிவாகப் படிக்கப்படவில்லை — கீழே Reg / Spot ID-ஐ உள்ளிடவும்.")
+                if reg_val: st.caption(f"✓ ID: **{reg_val}** (தேவைப்பட்டால் கீழே எடிட் செய்யலாம்)")
+                else: st.caption("⚠ Barcode தெளிவாகப் படிக்கப்படவில்லை — கீழே Reg / Spot ID-ஐ உள்ளிடவும்.")
                 r1, r2 = st.columns([1.2, 2.8])
                 in_reg = r1.text_input("Reg / Spot ID", value=reg_val, key=f"{key_prefix}_reg_{active_test_id}_{rec['id']}")
                 in_name = r2.text_input("Candidate Name", value=rec.get("Candidate Name", ""), key=f"{key_prefix}_name_{active_test_id}_{rec['id']}")
@@ -2647,29 +2970,46 @@ elif st.session_state.app_page == "test":
             cur_idx = st.session_state[idx_key]
             rec = records_list[cur_idx]
             rec_q = int(rec.get("Total Questions") or eval_q_count)
+            max_m = max(round(rec_q * marks_per_q, 2), 0.1)
+            pct = min(100.0, max(0.0, (float(rec.get("Total Marks", 0)) / max_m) * 100.0))
+
             nav_prev, nav_mid, nav_next = st.columns([1.1, 2.8, 1.1])
-            if nav_prev.button("⬅️ Previous", key=f"{state_key_prefix}_prev_{active_test_id}_{cur_idx}", disabled=(cur_idx <= 0), use_container_width=True):
+            if nav_prev.button("← Previous", key=f"{state_key_prefix}_prev_{active_test_id}_{cur_idx}", disabled=(cur_idx <= 0), use_container_width=True):
                 st.session_state.current_tab = current_tab_lock; st.session_state[idx_key] = cur_idx - 1; st.rerun()
             sel_idx = nav_mid.selectbox("Candidate Result Selector", options=list(range(total)), index=cur_idx, format_func=lambda i: f"{i+1}/{total} — {format_record_title(records_list[i])} ({records_list[i]['Total Marks']} Marks)", label_visibility="collapsed", key=f"{state_key_prefix}_jump_{active_test_id}_{cur_idx}")
             if sel_idx != cur_idx:
                 st.session_state.current_tab = current_tab_lock; st.session_state[idx_key] = sel_idx; st.rerun()
-            if nav_next.button("Next ➡️", type="primary", key=f"{state_key_prefix}_next_{active_test_id}_{cur_idx}", disabled=(cur_idx >= total - 1), use_container_width=True):
+            if nav_next.button("Next →", type="primary", key=f"{state_key_prefix}_next_{active_test_id}_{cur_idx}", disabled=(cur_idx >= total - 1), use_container_width=True):
                 st.session_state.current_tab = current_tab_lock; st.session_state[idx_key] = cur_idx + 1; st.rerun()
 
             render_swipe_gesture_pad(cur_idx, total, f"{format_record_title(rec)}  |  Marks: {rec['Total Marks']} ({rec['Correct']}/{rec_q})")
             with st.container(border=True):
                 if dup_lookup and dup_lookup.get(rec["id"]): st.warning(format_duplicate_alert_text(dup_lookup[rec["id"]], rec["Total Marks"]))
-                m1, m2, m3, m4, m5, m6, m7 = st.columns(7)
-                m1.metric("Correct", f"{rec['Correct']}/{rec_q}")
-                m2.metric("Invalid/Grace", rec.get("Invalid / Grace", 0))
-                m3.metric("Wrong", rec["Wrong"])
-                m4.metric("Double Shaded", rec["Double Shaded"])
-                m5.metric("Option E", rec["Option E"])
-                m6.metric("Unanswered", rec["Unanswered"])
-                m7.metric("Marks", rec["Total Marks"])
+                cand_rank = next((i + 1 for i, r in enumerate(ranked_sorted) if r["id"] == rec["id"]), None) if ranked_sorted is not None else None
+                rank_badge = f"<span class='sd-stat-chip sd-chip-violet'>Rank #{cand_rank}</span>" if cand_rank is not None else ""
+                st.markdown(
+                    f"""<div class="sd-score-wrap">
+                        <div class="sd-score-top">
+                            <div style="font-size:15px;font-weight:800;color:#1e1b4b;">{_esc(format_record_title(rec))}</div>
+                            <div style="display:flex;align-items:center;gap:8px;">
+                                {rank_badge}
+                                <span style="font-size:17px;font-weight:800;color:#4f46e5;">{rec['Total Marks']} / {max_m} <span style="font-size:12px;color:#64748b;">({pct:.1f}%)</span></span>
+                            </div>
+                        </div>
+                        <div class="sd-score-bar-bg"><div class="sd-score-bar-fill" style="width:{pct:.1f}%;"></div></div>
+                        <div class="sd-stat-row">
+                            <span class="sd-stat-chip sd-chip-green">✓ Correct: {rec['Correct']}/{rec_q}</span>
+                            <span class="sd-stat-chip sd-chip-cyan">★ Grace: {rec.get('Invalid / Grace', 0)}</span>
+                            <span class="sd-stat-chip sd-chip-red">✕ Wrong: {rec['Wrong']}</span>
+                            <span class="sd-stat-chip sd-chip-amber">◎ Double: {rec['Double Shaded']}</span>
+                            <span class="sd-stat-chip sd-chip-slate">E: {rec['Option E']}</span>
+                            <span class="sd-stat-chip sd-chip-slate">Blank: {rec['Unanswered']}</span>
+                        </div>
+                    </div>""",
+                    unsafe_allow_html=True,
+                )
                 render_inline_details_editor(rec, f"{state_key_prefix}_card", current_tab_lock)
                 if ranked_sorted is not None:
-                    cand_rank = next((i + 1 for i, r in enumerate(ranked_sorted) if r["id"] == rec["id"]), None)
                     render_single_persistent_whatsapp_button(active_test_id, rec, build_whatsapp_result_url(rec, active_test_name, exam_date=active_test_date, rank=cand_rank, total_q=rec_q, marks_per_q=marks_per_q, extra_note=extra_note))
                 if st.checkbox("Show Annotated OMR Sheet", value=True, key=f"{state_key_prefix}_show_img_{active_test_id}_{rec['id']}"):
                     img_path = os.path.join(TEST_DIR, rec.get("img_file", ""))
@@ -2680,8 +3020,8 @@ elif st.session_state.app_page == "test":
                     ap = os.path.join(TEST_DIR, rec.get("audit_file", ""))
                     if os.path.exists(ap):
                         with open(ap, "rb") as af:
-                            c_dl.download_button(f"Download {rec_q}-Q Audit CSV", af.read(), f"{safe_tf}_audit_{rec.get('Reg No', rec['id'])}.csv", "text/csv", key=f"{state_key_prefix}_dl_{active_test_id}_{rec['id']}", use_container_width=True)
-                    if c_del.button("🗑️ Delete This Scan", key=f"{state_key_prefix}_del_{active_test_id}_{rec['id']}", use_container_width=True):
+                            c_dl.download_button(f"↓ Download {rec_q}-Q Audit CSV", af.read(), f"{safe_tf}_audit_{rec.get('Reg No', rec['id'])}.csv", "text/csv", key=f"{state_key_prefix}_dl_{active_test_id}_{rec['id']}", use_container_width=True)
+                    if c_del.button("Delete This Scan", key=f"{state_key_prefix}_del_{active_test_id}_{rec['id']}", use_container_width=True):
                         st.session_state.current_tab = current_tab_lock
                         delete_scan_record(TEST_DIR, HISTORY_FILE, rec["id"], test_id=active_test_id, test_name=active_test_name, exam_date=active_test_date)
                         st.toast("பதிவு நீக்கப்பட்டது!"); st.rerun()
@@ -2728,16 +3068,16 @@ elif st.session_state.app_page == "test":
                 total_cnt = int(job.get("total", 0))
 
             if job_status == "completed" and total_cnt > 0:
-                st.success(f"✅ Background Scan முடிந்தது: **{done_cnt} / {total_cnt}** OMR தாள்கள் சேமிக்கப்பட்டுள்ளன.")
+                st.success(f"✓ Background Scan முடிந்தது: **{done_cnt} / {total_cnt}** OMR தாள்கள் சேமிக்கப்பட்டுள்ளன.")
             elif job_status == "cancelled":
-                st.warning(f"⏹️ Scan பாதியில் நிறுத்தப்பட்டது: **{done_cnt}** OMR தாள்கள் சேமிக்கப்பட்டுள்ளன.")
+                st.warning(f"■ Scan பாதியில் நிறுத்தப்பட்டது: **{done_cnt}** OMR தாள்கள் சேமிக்கப்பட்டுள்ளன.")
 
             for err_msg in pdf_errors:
                 st.error(err_msg)
             if failed_names:
                 st.error(f"4 மூலை கருப்பு சதுரங்கள் தெளிவாகத் தெரியாத கோப்புகள்: {', '.join(failed_names)}")
             if batch_dup_summaries:
-                st.warning(f"⚠️ **Mobile Number Doubling எச்சரிக்கை ({len(batch_dup_summaries)} தாள்):**\n\n" + "\n".join(f"- {l}" for l in batch_dup_summaries))
+                st.warning(f"⚠ **Mobile Number Doubling எச்சரிக்கை ({len(batch_dup_summaries)} தாள்):**\n\n" + "\n".join(f"- {l}" for l in batch_dup_summaries))
 
             st.session_state[order_state_key] = ordered_ids
             has_content = bool(ordered_ids or failed_names or pdf_errors or is_running)
@@ -2762,7 +3102,7 @@ elif st.session_state.app_page == "test":
                 hd_files = st.file_uploader(f"Capture OMR Sheet using HD Camera for '{active_test_name}'", type=["jpg", "jpeg", "png"], accept_multiple_files=True, key=f"hd_cam_uploader_{active_test_id}_{st.session_state.hd_cam_reset_counter}")
                 has_batch, is_bg_running = run_batch_scanner_pipeline(hd_files, "hdcam", f"hdcam_batch_order_{active_test_id}", "hdcam_carousel", "hd_cam")
                 if has_batch and not is_bg_running:
-                    if st.button("🧹 Clear HD Camera Session (Keep All Saved Scans)", use_container_width=True):
+                    if st.button("Clear HD Camera Session (Keep All Saved Scans)", use_container_width=True):
                         store = get_bg_scan_store()
                         with store["jobs_lock"]:
                             store["jobs"].pop((active_test_id, "hdcam"), None)
@@ -2781,7 +3121,7 @@ elif st.session_state.app_page == "test":
                 gal_files = st.file_uploader(f"Select OMR Photos or Multi-Page PDFs for '{active_test_name}' (JPG / PNG / PDF)", type=["jpg", "jpeg", "png", "pdf"], accept_multiple_files=True, key=f"gallery_uploader_{active_test_id}_{st.session_state.gallery_reset_counter}")
                 has_batch, is_bg_running = run_batch_scanner_pipeline(gal_files, "gallery", f"gallery_batch_order_{active_test_id}", "gallery_carousel", "gallery")
                 if has_batch and not is_bg_running:
-                    if st.button("🧹 Clear Gallery / PDF Batch View (Keep All Saved Scans)", use_container_width=True):
+                    if st.button("Clear Gallery / PDF Batch View (Keep All Saved Scans)", use_container_width=True):
                         store = get_bg_scan_store()
                         with store["jobs_lock"]:
                             store["jobs"].pop((active_test_id, "gallery"), None)
@@ -2803,7 +3143,7 @@ elif st.session_state.app_page == "test":
                 safe_tf = "".join(c if c.isalnum() or c in ("-", "_") else "_" for c in active_test_name)
 
                 if pending_count > 0:
-                    if st.button(f"✨ Auto-Read Pending Names ({pending_count}) using Candidates / Gemini OCR", use_container_width=True, key=f"btn_ocr_pending_{active_test_id}"):
+                    if st.button(f"✦ Auto-Read Pending Names ({pending_count}) using Candidates / Gemini OCR", use_container_width=True, key=f"btn_ocr_pending_{active_test_id}"):
                         g_key = get_gemini_api_key()
                         pending_list = [r for r in records if not r.get("Candidate Name", "").strip()]
                         ocr_prog = st.progress(0, text="பெயர்கள் படிக்கப்படுகின்றன...")
@@ -2823,15 +3163,15 @@ elif st.session_state.app_page == "test":
                         ocr_prog.empty()
                         if filled_cnt > 0:
                             save_history(HISTORY_FILE, records, test_id=active_test_id, test_name=active_test_name, exam_date=active_test_date)
-                            st.success(f"✅ {filled_cnt} மாணவர்களின் பெயர்கள் தானாக நிரப்பப்பட்டு சேமிக்கப்பட்டன!")
+                            st.success(f"✓ {filled_cnt} மாணவர்களின் பெயர்கள் தானாக நிரப்பப்பட்டு சேமிக்கப்பட்டன!")
                             st.rerun()
                         else:
                             st.warning("புதிய பெயர்கள் எதுவும் படிக்கப்படவில்லை. Scanner & Drive பகுதியில் 'Test Gemini API Key' அழுத்திச் சரிபார்க்கவும்.")
 
-                with st.expander("📲 Send Results on WhatsApp (Same Tab in Chrome)", expanded=False):
+                with st.expander("↗ Send Results on WhatsApp (Same Tab in Chrome)", expanded=False):
                     wa_extra_note = st.text_input("கூடுதல் செய்தி (Optional)", placeholder="எ.கா: Next Mock Test on Sunday 10:00 AM", key=f"wa_note_{active_test_id}")
                     render_bulk_whatsapp_launcher(active_test_id, records, active_test_name, active_test_date, eval_q_count, marks_per_q, extra_note=wa_extra_note)
-                    st.download_button("💻 Download Hands-Free PC Auto-Sender Script (.py)", generate_pc_autosender_script(records, active_test_name, active_test_date, eval_q_count, marks_per_q, extra_note=wa_extra_note).encode("utf-8"), f"{safe_tf}_whatsapp_autosend.py", "text/x-python", use_container_width=True)
+                    st.download_button("↓ Download Hands-Free PC Auto-Sender Script (.py)", generate_pc_autosender_script(records, active_test_name, active_test_date, eval_q_count, marks_per_q, extra_note=wa_extra_note).encode("utf-8"), f"{safe_tf}_whatsapp_autosend.py", "text/x-python", use_container_width=True)
 
                 f_col1, f_col2 = st.columns(2)
                 view_filter = f_col1.radio("Filter Scans", ["All Scans", f"Pending Name ({pending_count})"], horizontal=True)
@@ -2846,11 +3186,11 @@ elif st.session_state.app_page == "test":
                 else:
                     summary_cols = ["Reg No", "Candidate Name"] + date_part + ["Mobile No", "Date of Birth", "Gender", "Community", "PSTM", "Total Questions", "Correct", "Invalid / Grace", "Wrong", "Double Shaded", "Total Incorrect", "Option E", "Unanswered", "Total Marks", "Scanned Time"]
                 summary_df = export_df[summary_cols]
-                with st.expander("📊 Full Rank List Table, Google Drive Backup & CSV Download", expanded=False):
+                with st.expander("Full Rank List Table, Google Drive Backup & CSV Download", expanded=False):
                     st.dataframe(summary_df, use_container_width=True)
                     b1, b2, b3 = st.columns(3)
-                    b1.download_button(f"Download '{active_test_name}' Results (CSV)", summary_df.to_csv(index=False).encode("utf-8"), f"{safe_tf}_results_{datetime.now().strftime('%Y%m%d')}.csv", "text/csv", type="primary", use_container_width=True)
-                    if b2.button("☁️ Full Sync Now to Google Drive", use_container_width=True):
+                    b1.download_button(f"↓ Download '{active_test_name}' Results (CSV)", summary_df.to_csv(index=False).encode("utf-8"), f"{safe_tf}_results_{datetime.now().strftime('%Y%m%d')}.csv", "text/csv", type="primary", use_container_width=True)
+                    if b2.button("↻ Full Sync Now to Google Drive", use_container_width=True):
                         st.session_state.current_tab = "saved"
                         ok_s, msg_s = sync_test_to_gdrive(
                             active_test_id, active_test_name, active_test_date, records,
@@ -2868,7 +3208,7 @@ elif st.session_state.app_page == "test":
                 render_swipeable_result_carousel(shown_records, "saved_carousel", "saved", ranked_sorted, extra_note=wa_extra_note, allow_delete=True)
 
         elif active_nav == "gen":
-            st.subheader(f"🖨️ Custom OMR Sheet Generator — {active_test_name}")
+            st.subheader(f"Custom OMR Sheet Generator — {active_test_name}")
             default_omr_subtitle = f"{active_test_name} ({active_test_date}) — OMR ANSWER SHEET" if active_test_date else f"{active_test_name} — OMR ANSWER SHEET"
             g_col1, g_col2 = st.columns(2)
             with g_col1:
@@ -2886,7 +3226,7 @@ elif st.session_state.app_page == "test":
                 gen_start_reg = int(r_c2.number_input("Auto Reg No Start (if missing)", min_value=1, max_value=999999, value=1001, step=1, key=f"gen_start_reg_{active_test_id}"))
             gen_cand_upload = st.file_uploader("Registered Candidates CSV (Optional)", type=["csv"], key=f"gen_cand_csv_{active_test_id}")
 
-            if st.button(f"✨ Generate {gen_total_q}-Question Custom OMR & Sync Scanner", type="primary", use_container_width=True, key=f"btn_generate_omr_{active_test_id}"):
+            if st.button(f"Generate {gen_total_q}-Question Custom OMR & Sync Scanner", type="primary", use_container_width=True, key=f"btn_generate_omr_{active_test_id}"):
                 st.session_state.current_tab = "gen"
                 if gen_cand_upload is not None:
                     gc_bytes = gen_cand_upload.getvalue()
@@ -2937,14 +3277,15 @@ elif st.session_state.app_page == "test":
 
             gen_bundle = st.session_state.get(f"gen_bundle_{active_test_id}")
             if gen_bundle:
-                st.success(f"✅ **{gen_bundle['total_q']} Questions** Custom OMR தயார்! (Registered: **{gen_bundle['reg_count']}** | On-Spot: **{gen_bundle['onspot_count']}** [{gen_bundle['spot_range']}])")
+                st.success(f"✓ **{gen_bundle['total_q']} Questions** Custom OMR தயார்! (Registered: **{gen_bundle['reg_count']}** | On-Spot: **{gen_bundle['onspot_count']}** [{gen_bundle['spot_range']}])")
                 safe_gf = "".join(c if c.isalnum() or c in ("-", "_") else "_" for c in active_test_name)
                 dl1, dl2 = st.columns(2)
                 if gen_bundle["reg_html"]:
-                    dl1.download_button(f"📥 Download Registered OMR ({gen_bundle['reg_count']} Pages - HTML)", gen_bundle["reg_html"].encode("utf-8"), f"{safe_gf}_{gen_bundle['total_q']}Q_registered.html", "text/html", type="primary", use_container_width=True)
+                    dl1.download_button(f"↓ Download Registered OMR ({gen_bundle['reg_count']} Pages - HTML)", gen_bundle["reg_html"].encode("utf-8"), f"{safe_gf}_{gen_bundle['total_q']}Q_registered.html", "text/html", type="primary", use_container_width=True)
                 else:
                     dl1.info("Registered OMR வேண்டுமென்றால் மேலே Candidates CSV-ஐ Upload செய்யவும்.")
-                dl2.download_button(f"📥 Download On-Spot OMR ({gen_bundle['onspot_count']} Pages - HTML)", gen_bundle["onspot_html"].encode("utf-8"), f"{safe_gf}_{gen_bundle['total_q']}Q_onspot.html", "text/html", type="primary", use_container_width=True)
-                st.caption("💡 பதிவிறக்கிய HTML கோப்பை Chrome Browser-ல் திறந்து **Ctrl + P** அழுத்தினால் A4 Print அல்லது Save as PDF செய்யலாம்.")
-                with st.expander("👁️ OMR Sheet Live Preview (Page 1)", expanded=False):
+                dl2.download_button(f"↓ Download On-Spot OMR ({gen_bundle['onspot_count']} Pages - HTML)", gen_bundle["onspot_html"].encode("utf-8"), f"{safe_gf}_{gen_bundle['total_q']}Q_onspot.html", "text/html", type="primary", use_container_width=True)
+                st.caption("பதிவிறக்கிய HTML கோப்பை Chrome Browser-ல் திறந்து **Ctrl + P** அழுத்தினால் A4 Print அல்லது Save as PDF செய்யலாம்.")
+                with st.expander("OMR Sheet Live Preview (Page 1)", expanded=False):
                     components.html(gen_bundle["preview_html"], height=680, scrolling=True)
+
