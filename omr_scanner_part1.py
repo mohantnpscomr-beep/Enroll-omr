@@ -20,7 +20,7 @@ st.set_page_config(
     page_title="StudyDesk",
     page_icon="📘",
     layout="wide",
-    initial_sidebar_state="collapsed"
+    initial_sidebar_state="expanded"
 )
 
 GLOBAL_LAYOUT_FILE = "omr_part1_layout.json"
