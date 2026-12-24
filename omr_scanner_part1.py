@@ -27,6 +27,7 @@ GLOBAL_LAYOUT_FILE = "omr_part1_layout.json"
 TESTS_ROOT = "saved_tests"
 os.makedirs(TESTS_ROOT, exist_ok=True)
 TESTS_INDEX_FILE = os.path.join(TESTS_ROOT, "tests_index.json")
+APP_SETTINGS_FILE = os.path.join(TESTS_ROOT, "app_settings.json")
 
 # ==========================================================
 # Clean StudyDesk Theme (Official Navy Blue — Minimal & Calm)
@@ -178,6 +179,24 @@ div[role="radiogroup"] label:has(input:checked) p { color: #ffffff !important; }
 .stTabs [data-baseweb="tab-list"] { gap: 6px; background: #ffffff; padding: 5px; border-radius: 12px; border: 1px solid #d8e2ee; }
 .stTabs [data-baseweb="tab"] { border-radius: 8px !important; font-weight: 600 !important; padding: 7px 14px !important; color: #1e3a5f !important; }
 .stTabs [aria-selected="true"] { background: #0f294a !important; color: #ffffff !important; }
+
+/* Settings Page Clean Cards & Status Badges */
+.sd-set-card {
+    background: #ffffff; border: 1px solid #d8e2ee; border-top: 3px solid #0f294a;
+    border-radius: 14px; padding: 16px 18px 12px 18px;
+    box-shadow: 0 4px 14px rgba(15, 41, 74, 0.05);
+    margin-bottom: 10px;
+}
+.sd-set-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+.sd-set-title { font-size: 15.5px; font-weight: 800; color: #0f294a; margin: 0; }
+.sd-set-desc { font-size: 12.5px; color: #475569; line-height: 1.45; margin: 0 0 8px 0; }
+.sd-set-meta { font-size: 11.5px; color: #64748b; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 6px 10px; margin-bottom: 6px; font-family: monospace; }
+.sd-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+.sd-badge-on { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+.sd-badge-off { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+.sd-badge-warn { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+.sd-secret-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 10px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; gap: 8px; flex-wrap: wrap; }
+.sd-secret-row:last-child { border-bottom: none; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -191,6 +210,7 @@ SVG_ICONS = {
     "exam": '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>',
     "scan": '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="m9 12 2 2 4-4"/></svg>',
     "pending": '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+    "settings": '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
 }
 
 def render_brand_header():
@@ -218,7 +238,7 @@ def get_bg_scan_store():
         "jobs": {},
     }
 
-VALID_APP_PAGES = ("home", "enrollment", "test")
+VALID_APP_PAGES = ("home", "enrollment", "test", "settings")
 VALID_TEST_TABS = ("hd_cam", "gallery", "saved", "gen")
 VALID_ENR_TABS = ("list", "id", "a4")
 
@@ -254,6 +274,10 @@ def sync_url_params(page=None, test_id=None, tab=None, enr_tab=None):
             e_tab = enr_tab if enr_tab is not None else st.session_state.get("enr_tab", "list")
             if e_tab in VALID_ENR_TABS:
                 st.query_params["enr_tab"] = e_tab
+        elif cur_page == "settings":
+            st.query_params.pop("test", None)
+            st.query_params.pop("tab", None)
+            st.query_params.pop("enr_tab", None)
     except Exception:
         pass
 
@@ -312,6 +336,8 @@ def go_back_step():
             st.session_state.enr_tab = prev.get("enr_tab", "list")
             st.session_state.pop("enr_tab_radio", None)
             sync_url_params(page="enrollment", enr_tab=st.session_state.enr_tab)
+        elif prev.get("app_page") == "settings":
+            sync_url_params(page="settings")
         else:
             sync_url_params(page="home")
     else:
@@ -325,8 +351,12 @@ def go_home_permanent():
     sync_url_params(page="home")
     st.rerun()
 
-def render_top_nav_bar(title_text, key_prefix, icon_key="test"):
-    c_back, c_home, c_title = st.columns([0.85, 0.85, 4.3])
+def render_top_nav_bar(title_text, key_prefix, icon_key="test", show_settings_btn=True):
+    if show_settings_btn:
+        c_back, c_home, c_title, c_set = st.columns([0.85, 0.85, 3.40, 1.00])
+    else:
+        c_back, c_home, c_title = st.columns([0.85, 0.85, 4.40])
+        c_set = None
     if c_back.button("← Back", key=f"{key_prefix}_btn_back", use_container_width=True):
         go_back_step()
     if c_home.button("⌂ Home", key=f"{key_prefix}_btn_home", use_container_width=True):
@@ -336,6 +366,9 @@ def render_top_nav_bar(title_text, key_prefix, icon_key="test"):
         f'<div class="sd-sec-hdr"><span class="sd-sec-ico">{ico_svg}</span><h3 class="sd-sec-title">{title_text}</h3></div>',
         unsafe_allow_html=True,
     )
+    if c_set is not None:
+        if c_set.button("⚙ Settings", key=f"{key_prefix}_btn_settings", use_container_width=True):
+            navigate_to_page("settings")
 
 # ==========================================================
 # Pure-Python Code 128 Encoder & Decoder (for OMR)
@@ -1067,6 +1100,102 @@ def recognize_handwritten_name_with_gemini(name_strip_img, timeout=18, api_key=N
                     models_to_try.append(m)
     return ""
 
+
+# ==========================================================
+# Persistent App Settings (ON/OFF Toggles & Global Defaults)
+# ==========================================================
+DEFAULT_APP_SETTINGS = {
+    "enable_gemini_ocr": True,
+    "enable_gdrive_backup": True,
+    "enable_enrollment_autosync": True,
+    "default_centre_title": "District Employment and Career Guidance Centre, Coimbatore - 29",
+    "default_enr_heading": "DISTRICT EMPLOYMENT AND CAREER GUIDANCE CENTRE, COIMBATORE",
+    "default_marks_per_q": 1.5,
+    "default_sensitivity": 0.45,
+    "default_onspot_count": 1,
+}
+
+def load_app_settings():
+    cfg = dict(DEFAULT_APP_SETTINGS)
+    lock = get_bg_scan_store()["file_lock"]
+    with lock:
+        if os.path.exists(APP_SETTINGS_FILE):
+            try:
+                with open(APP_SETTINGS_FILE, "r", encoding="utf-8") as f:
+                    saved = json.load(f)
+                if isinstance(saved, dict):
+                    cfg.update(saved)
+            except Exception:
+                pass
+    return cfg
+
+def save_app_settings(new_cfg, sync_cloud=True):
+    merged = dict(DEFAULT_APP_SETTINGS)
+    if isinstance(new_cfg, dict):
+        merged.update(new_cfg)
+    raw_str = json.dumps(merged, indent=2, ensure_ascii=False)
+    lock = get_bg_scan_store()["file_lock"]
+    with lock:
+        with open(APP_SETTINGS_FILE, "w", encoding="utf-8") as f:
+            f.write(raw_str)
+    if sync_cloud and merged.get("enable_gdrive_backup", True):
+        try:
+            wh_u, wh_f, _ = get_gdrive_webhook_config()
+            if wh_u and wh_f:
+                sync_file_to_gdrive("backup_app_settings.json", raw_str, timeout=12, webhook_url=wh_u, folder_id=wh_f)
+        except Exception:
+            pass
+    return merged
+
+def is_gemini_ocr_enabled():
+    return bool(load_app_settings().get("enable_gemini_ocr", True))
+
+def is_gdrive_backup_enabled():
+    return bool(load_app_settings().get("enable_gdrive_backup", True))
+
+def is_enrollment_autosync_enabled():
+    return bool(load_app_settings().get("enable_enrollment_autosync", True))
+
+def mask_secret_preview(val):
+    s = str(val or "").strip()
+    if not s:
+        return "Not configured"
+    if len(s) <= 8:
+        return s[:2] + "•" * max(2, len(s) - 2)
+    return f"{s[:5]}••••••{s[-3:]}"
+
+def test_gdrive_connection(timeout=15):
+    webhook_url, folder_id, cfg_err = get_gdrive_webhook_config()
+    if not webhook_url or not folder_id:
+        return False, cfg_err or "Secrets-ல் GDRIVE_WEBHOOK_URL / DRIVE_FOLDER_ID அமைக்கப்படவில்லை."
+    test_url = f"{webhook_url}{'&' if '?' in webhook_url else '?'}{urlencode({'action': 'restore_index', 'folder_id': folder_id})}"
+    try:
+        with urllib.request.urlopen(urllib.request.Request(test_url, method="GET"), timeout=timeout) as resp:
+            raw_text = resp.read().decode("utf-8", errors="replace").strip()
+        parsed = json.loads(raw_text)
+        if isinstance(parsed, dict) and parsed.get("ok"):
+            cnt = len(parsed.get("tests") or [])
+            return True, f"Google Drive Backup இணைப்பு சரியாக வேலை செய்கிறது! (Drive-ல் {cnt} Test(s) உள்ளன)"
+        if isinstance(parsed, dict) and parsed.get("error"):
+            err_s = str(parsed.get("error"))
+            if "not found" in err_s.lower() or "no" in err_s.lower():
+                return True, "Google Drive Webhook இணைப்பு சரியாக வேலை செய்கிறது! (இதுவரை Backup கோப்பு உருவாகவில்லை)"
+            return False, f"Apps Script பதில்: {err_s}"
+        return True, "Google Drive Webhook இணைப்பு சரியாக வேலை செய்கிறது!"
+    except Exception as e:
+        return False, f"Google Drive இணைப்புப் பிழை: {type(e).__name__}: {e}"
+
+def test_enrollment_connection(timeout=20):
+    df_t, msg_t = fetch_enrollment_records_from_webhook(timeout=timeout)
+    if df_t is not None:
+        return True, f"Enrollment Sync சரியாக வேலை செய்கிறது! ({len(df_t)} மாணவர் பதிவுகள் கிடைத்தன)"
+    return False, msg_t
+
+def clear_cached_default_widget_keys():
+    for k in list(st.session_state.keys()):
+        if k.startswith(("mpq_", "sens_", "gen_centre_", "gen_spot_count_")):
+            st.session_state.pop(k, None)
+
 # ==========================================================
 # OMR Geometry Constants & SVG Sheet Generator
 # ==========================================================
@@ -1334,7 +1463,7 @@ def save_tests_index(tests, sync_cloud=True, allow_empty=False):
     with lock:
         with open(TESTS_INDEX_FILE, "w", encoding="utf-8") as f:
             json.dump(tests, f, indent=2, ensure_ascii=False)
-    if sync_cloud:
+    if sync_cloud and is_gdrive_backup_enabled():
         try:
             post_payload_to_gdrive_webhook(
                 {
@@ -1437,7 +1566,7 @@ def save_history(history_file, records, test_id="", test_name="", exam_date="", 
     with lock:
         with open(history_file, "w", encoding="utf-8") as f:
             json.dump(records, f, indent=2, ensure_ascii=False)
-    if test_id and sync_cloud:
+    if test_id and sync_cloud and is_gdrive_backup_enabled():
         try:
             sync_test_to_gdrive(
                 test_id, test_name or test_id, exam_date, records,
@@ -1496,7 +1625,7 @@ def upsert_scan_record(test_dir, history_file, scan_id, reg_no, cand_name, summa
         save_history(history_file, records, sync_cloud=False)
         records_snapshot = list(records)
 
-    if test_id and sync_cloud:
+    if test_id and sync_cloud and is_gdrive_backup_enabled():
         try: sync_test_to_gdrive(test_id, test_name or test_id, exam_date, records_snapshot, webhook_url=webhook_url, folder_id=folder_id)
         except Exception: pass
     return new_record, dup_info
@@ -1513,7 +1642,7 @@ def update_candidate_info(history_file, scan_id, new_reg, new_name, new_mobile, 
                 updated_snapshot = list(records)
                 break
     if updated_snapshot is not None:
-        if test_id:
+        if test_id and is_gdrive_backup_enabled():
             try: sync_test_to_gdrive(test_id, test_name or test_id, exam_date, updated_snapshot)
             except Exception: pass
         return True
@@ -1532,7 +1661,7 @@ def delete_scan_record(test_dir, history_file, scan_id, test_id="", test_name=""
                 remaining.append(rec)
         save_history(history_file, remaining, sync_cloud=False)
         rem_snapshot = list(remaining)
-    if test_id:
+    if test_id and is_gdrive_backup_enabled():
         try: sync_test_to_gdrive(test_id, test_name or test_id, exam_date, rem_snapshot, allow_empty_history=True)
         except Exception: pass
 
@@ -1544,7 +1673,7 @@ def clear_test_history(test_dir, history_file, test_id="", test_name="", exam_da
                 fp = os.path.join(test_dir, rec.get(k, ""))
                 if os.path.exists(fp): os.remove(fp)
         save_history(history_file, [], sync_cloud=False)
-    if test_id:
+    if test_id and is_gdrive_backup_enabled():
         try: sync_test_to_gdrive(test_id, test_name or test_id, exam_date, [], allow_empty_history=True)
         except Exception: pass
 
@@ -2146,7 +2275,19 @@ _gd_url, _gd_fid, _ = get_gdrive_webhook_config()
 _has_drive = bool(_gd_url and _gd_fid)
 _has_gemini = bool(get_gemini_api_key())
 
-if _has_drive and not load_tests_index() and not st.session_state.get("_tests_index_auto_restored"):
+if _has_drive and not os.path.exists(APP_SETTINGS_FILE) and not st.session_state.get("_app_settings_auto_restored"):
+    try:
+        restore_file_from_gdrive("backup_app_settings.json", APP_SETTINGS_FILE, timeout=12)
+    except Exception:
+        pass
+    st.session_state["_app_settings_auto_restored"] = True
+
+APP_CFG = load_app_settings()
+_drive_backup_on = bool(_has_drive and APP_CFG.get("enable_gdrive_backup", True))
+_gemini_ocr_on = bool(_has_gemini and APP_CFG.get("enable_gemini_ocr", True))
+_enr_autosync_on = bool(_enr_url and APP_CFG.get("enable_enrollment_autosync", True))
+
+if _drive_backup_on and not load_tests_index() and not st.session_state.get("_tests_index_auto_restored"):
     with st.spinner("Google Drive-லிருந்து Test பட்டியல் Auto-Restore ஆகிறது..."):
         ok_idx, msg_idx = restore_tests_index_from_gdrive()
         if ok_idx:
@@ -2196,6 +2337,12 @@ if st.session_state.app_page == "home":
         if st.button("Open Test & OMR →", type="primary", use_container_width=True, key="home_btn_test"):
             navigate_to_page("test")
 
+    st.write("")
+    _, col_set_btn, _ = st.columns([1.8, 1.4, 1.8])
+    with col_set_btn:
+        if st.button("⚙ App Settings", use_container_width=True, key="home_btn_settings"):
+            navigate_to_page("settings")
+
 # ==========================================================
 # MODULE A: ENROLLMENT (3 Direct Tabs + Split-Screen Preview)
 # ==========================================================
@@ -2206,9 +2353,9 @@ elif st.session_state.app_page == "enrollment":
     st.session_state.setdefault("enrolled_df", pd.DataFrame())
     st.session_state.setdefault("enr_reg_prefix", "CBD2027")
     st.session_state.setdefault("enr_start_num", 1)
-    st.session_state.setdefault("enr_form_heading", "DISTRICT EMPLOYMENT AND CAREER GUIDANCE CENTRE, COIMBATORE")
+    st.session_state.setdefault("enr_form_heading", APP_CFG.get("default_enr_heading", "DISTRICT EMPLOYMENT AND CAREER GUIDANCE CENTRE, COIMBATORE"))
 
-    if _enr_url and st.session_state.enrolled_df.empty and not st.session_state.get("enr_auto_synced"):
+    if _enr_autosync_on and st.session_state.enrolled_df.empty and not st.session_state.get("enr_auto_synced"):
         with st.spinner("Google Form-லிருந்து மாணவர் விவரங்கள் Auto-Sync ஆகின்றன..."):
             df_auto, auto_msg = fetch_enrollment_records_from_webhook()
             if df_auto is not None:
@@ -2350,9 +2497,11 @@ elif st.session_state.app_page == "enrollment":
                     csv_content = view_list.to_csv(index=False)
                     with open(target_cand_csv, "w", encoding="utf-8") as cf:
                         cf.write(csv_content)
-                    if _gd_url and _gd_fid:
+                    if _drive_backup_on:
                         sync_file_to_gdrive(f"backup_{target_tid}_candidates.csv", csv_content)
-                    st.success("மாணவர் பட்டியல் Active Test-ன் OMR Candidates-ஆக இணைக்கப்பட்டு Google Drive-லும் Backup செய்யப்பட்டது!")
+                        st.success("மாணவர் பட்டியல் Active Test-ன் OMR Candidates-ஆக இணைக்கப்பட்டு Google Drive-லும் Backup செய்யப்பட்டது!")
+                    else:
+                        st.success("மாணவர் பட்டியல் Active Test-ன் OMR Candidates-ஆக இணைக்கப்பட்டது!")
 
         elif st.session_state.enr_tab == "id":
             id_left, id_right = st.columns([1.25, 1.75], gap="large")
@@ -2490,7 +2639,7 @@ elif st.session_state.app_page == "test":
         TEST_DIR, HISTORY_FILE, SAVED_KEY_FILE, SAVED_CAND_CSV, TEST_LAYOUT_FILE = get_test_paths(active_test_id)
 
         auto_restored_key = f"auto_restored_{active_test_id}"
-        if wh_url and wh_fid and not st.session_state.get(auto_restored_key):
+        if _drive_backup_on and not st.session_state.get(auto_restored_key):
             needs_any = (
                 not load_history(HISTORY_FILE)
                 or not os.path.exists(SAVED_KEY_FILE)
@@ -2573,7 +2722,7 @@ elif st.session_state.app_page == "test":
                         if new_key_hash != key_hash:
                             with open(SAVED_KEY_FILE, "wb") as kf:
                                 kf.write(new_key_bytes)
-                            if wh_url and wh_fid:
+                            if _drive_backup_on:
                                 try:
                                     sync_file_to_gdrive(
                                         f"backup_{active_test_id}_answer_key.csv",
@@ -2600,7 +2749,7 @@ elif st.session_state.app_page == "test":
                         if st.session_state.get(f"cand_hash_{active_test_id}") != cand_hash:
                             with open(SAVED_CAND_CSV, "wb") as cf:
                                 cf.write(cand_bytes)
-                            if wh_url and wh_fid:
+                            if _drive_backup_on:
                                 try:
                                     sync_file_to_gdrive(
                                         f"backup_{active_test_id}_candidates.csv",
@@ -2616,8 +2765,8 @@ elif st.session_state.app_page == "test":
                 sc_1, sc_2, sc_3 = st.columns(3)
                 default_q_count = min(MAX_LAYOUT_Q, max(answer_key.keys())) if answer_key else MAX_LAYOUT_Q
                 eval_q_count = int(sc_1.number_input(f"Questions (Max: {MAX_LAYOUT_Q})", min_value=1, max_value=MAX_LAYOUT_Q, value=int(default_q_count), step=1, key=f"eval_q_{active_test_id}_{MAX_LAYOUT_Q}_{key_hash}"))
-                marks_per_q = sc_2.number_input("Marks per Question", min_value=0.5, max_value=5.0, value=1.5, step=0.5, key=f"mpq_{active_test_id}")
-                sensitivity = sc_3.slider("Shading Sensitivity", 0.25, 0.75, 0.45, 0.05, key=f"sens_{active_test_id}")
+                marks_per_q = sc_2.number_input("Marks per Question", min_value=0.5, max_value=5.0, value=float(APP_CFG.get("default_marks_per_q", 1.5)), step=0.5, key=f"mpq_{active_test_id}")
+                sensitivity = sc_3.slider("Shading Sensitivity", 0.25, 0.75, float(APP_CFG.get("default_sensitivity", 0.45)), 0.05, key=f"sens_{active_test_id}")
                 invalid_q_raw = st.text_input(
                     "Invalid / Grace Questions — Full Marks to All (Optional)",
                     placeholder="எ.கா: 12, 45, 88 (அல்லது Answer Key CSV-ல் INVALID / * எனப் போடலாம்)",
@@ -2641,13 +2790,15 @@ elif st.session_state.app_page == "test":
                             st.success(msg_r); st.rerun()
                         else:
                             st.warning(msg_r)
-                if dc2.button("✓ Test Gemini API Key (Name OCR Check)", use_container_width=True, key=f"btn_test_gemini_{active_test_id}"):
-                    with st.spinner("Gemini API Key சோதிக்கப்படுகிறது..."):
-                        ok_g, msg_g = test_gemini_api_key()
-                    if ok_g:
-                        st.success(msg_g)
-                    else:
-                        st.error(f"Gemini API பிழை: {msg_g}")
+                if dc2.button("⚙ Open App Settings (OCR / Drive Toggles)", use_container_width=True, key=f"btn_open_settings_t3_{active_test_id}"):
+                    navigate_to_page("settings")
+                if not _gemini_ocr_on or not _drive_backup_on:
+                    off_items = []
+                    if not _gemini_ocr_on:
+                        off_items.append("Gemini OCR: OFF")
+                    if not _drive_backup_on:
+                        off_items.append("Drive Auto-Backup: OFF")
+                    st.caption("ℹ️ தற்போது " + " | ".join(off_items) + " — மாற்ற App Settings பக்கத்தைப் பயன்படுத்தவும்.")
 
         candidates_lookup = build_candidates_lookup(ACTIVE_LAYOUT, SAVED_CAND_CSV)
         inv_sig = "-".join(str(x) for x in sorted(invalid_q_set)) if invalid_q_set else "none"
@@ -2816,9 +2967,9 @@ elif st.session_state.app_page == "test":
                     "marks_per_q": marks_per_q,
                     "invalid_q_set": set(invalid_q_set),
                     "settings_sig": settings_sig,
-                    "gemini_api_key": get_gemini_api_key(),
-                    "wh_url": wh_url,
-                    "wh_fid": wh_fid,
+                    "gemini_api_key": get_gemini_api_key() if _gemini_ocr_on else "",
+                    "wh_url": wh_url if _drive_backup_on else "",
+                    "wh_fid": wh_fid if _drive_backup_on else "",
                 }
                 if enqueue_background_scan(active_test_id, cache_key_prefix, uploaded_files, cfg):
                     st.rerun()
@@ -2914,7 +3065,7 @@ elif st.session_state.app_page == "test":
 
                 if pending_count > 0:
                     if st.button(f"✦ Auto-Read Pending Names ({pending_count}) using Candidates / Gemini OCR", use_container_width=True, key=f"btn_ocr_pending_{active_test_id}"):
-                        g_key = get_gemini_api_key()
+                        g_key = get_gemini_api_key() if _gemini_ocr_on else ""
                         pending_list = [r for r in records if not r.get("Candidate Name", "").strip()]
                         ocr_prog = st.progress(0, text="பெயர்கள் படிக்கப்படுகின்றன...")
                         filled_cnt = 0
@@ -2936,7 +3087,7 @@ elif st.session_state.app_page == "test":
                             st.success(f"✓ {filled_cnt} மாணவர்களின் பெயர்கள் தானாக நிரப்பப்பட்டு சேமிக்கப்பட்டன!")
                             st.rerun()
                         else:
-                            st.warning("புதிய பெயர்கள் எதுவும் படிக்கப்படவில்லை. Scanner & Drive பகுதியில் 'Test Gemini API Key' அழுத்திச் சரிபார்க்கவும்.")
+                            st.warning("புதிய பெயர்கள் எதுவும் படிக்கப்படவில்லை. App Settings-ல் Gemini OCR Enabled-ஆக உள்ளதா மற்றும் API Key வேலை செய்கிறதா எனச் சரிபார்க்கவும்.")
 
                 with st.expander("↗ Send Results on WhatsApp (Same Tab in Chrome)", expanded=False):
                     wa_extra_note = st.text_input("கூடுதல் செய்தி (Optional)", placeholder="எ.கா: Next Mock Test on Sunday 10:00 AM", key=f"wa_note_{active_test_id}")
@@ -2983,14 +3134,14 @@ elif st.session_state.app_page == "test":
             g_col1, g_col2 = st.columns(2)
             with g_col1:
                 gen_total_q = int(st.number_input("Number of Questions (1 – 200)", min_value=1, max_value=200, value=int(MAX_LAYOUT_Q), step=10, key=f"gen_q_count_{active_test_id}"))
-                gen_centre_title = st.text_input("Centre / Institution Heading", value="District Employment and Career Guidance Centre, Coimbatore - 29", key=f"gen_centre_{active_test_id}")
+                gen_centre_title = st.text_input("Centre / Institution Heading", value=str(APP_CFG.get("default_centre_title", "District Employment and Career Guidance Centre, Coimbatore - 29")), key=f"gen_centre_{active_test_id}")
                 gen_exam_subtitle = st.text_input("Exam Title & Date on OMR Sheet", value=default_omr_subtitle, key=f"gen_subtitle_{active_test_id}_{active_test_date}")
                 gen_color_choice = st.radio("OMR Sheet Print Color", ["Pink OMR (Standard Scanner Friendly)", "Black & White Print"], horizontal=True, key=f"gen_color_{active_test_id}")
             with g_col2:
                 gen_onspot_prefix = st.text_input("On-Spot ID Prefix", value="SPOT", key=f"gen_spot_prefix_{active_test_id}")
                 s_c1, s_c2 = st.columns(2)
                 gen_onspot_start = int(s_c1.number_input("On-Spot Start No", min_value=1, max_value=9999, value=1, step=1, key=f"gen_spot_start_{active_test_id}"))
-                gen_onspot_count = int(s_c2.number_input("On-Spot Sheet Count", min_value=1, max_value=1000, value=1, step=1, key=f"gen_spot_count_{active_test_id}"))
+                gen_onspot_count = int(s_c2.number_input("On-Spot Sheet Count", min_value=1, max_value=1000, value=int(APP_CFG.get("default_onspot_count", 1)), step=1, key=f"gen_spot_count_{active_test_id}"))
                 r_c1, r_c2 = st.columns(2)
                 gen_skip_n = int(r_c1.number_input("Skip First N Registered", min_value=0, max_value=5000, value=0, step=1, key=f"gen_skip_{active_test_id}"))
                 gen_start_reg = int(r_c2.number_input("Auto Reg No Start (if missing)", min_value=1, max_value=999999, value=1001, step=1, key=f"gen_start_reg_{active_test_id}"))
@@ -3002,7 +3153,7 @@ elif st.session_state.app_page == "test":
                     gc_bytes = gen_cand_upload.getvalue()
                     with open(SAVED_CAND_CSV, "wb") as cf:
                         cf.write(gc_bytes)
-                    if wh_url and wh_fid:
+                    if _drive_backup_on:
                         try:
                             sync_file_to_gdrive(
                                 f"backup_{active_test_id}_candidates.csv",
@@ -3031,7 +3182,7 @@ elif st.session_state.app_page == "test":
                         gf.write(layout_json_str)
                 except Exception:
                     pass
-                if wh_url and wh_fid:
+                if _drive_backup_on:
                     try:
                         sync_file_to_gdrive(
                             f"backup_{active_test_id}_layout.json",
@@ -3058,3 +3209,219 @@ elif st.session_state.app_page == "test":
                 st.caption("பதிவிறக்கிய HTML கோப்பை Chrome Browser-ல் திறந்து **Ctrl + P** அழுத்தினால் A4 Print அல்லது Save as PDF செய்யலாம்.")
                 with st.expander("OMR Sheet Live Preview (Page 1)", expanded=False):
                     components.html(gen_bundle["preview_html"], height=680, scrolling=True)
+
+# ==========================================================
+# MODULE C: APP SETTINGS (Live Status, ON/OFF Toggles & Defaults)
+# ==========================================================
+elif st.session_state.app_page == "settings":
+    render_top_nav_bar("App Settings", "set", icon_key="settings", show_settings_btn=False)
+    sync_url_params(page="settings")
+
+    cur_cfg = load_app_settings()
+    g_key_val = get_gemini_api_key()
+    gd_u, gd_f, gd_e = get_gdrive_webhook_config()
+    enr_u, enr_t = get_enrollment_webhook_config()
+
+    st.markdown("#### Integrations Status & Controls")
+    st.caption("இங்கிருந்து Gemini OCR, Google Drive Auto-Backup மற்றும் Enrollment Form Sync ஆகியவற்றின் நிலையைச் சரிபார்த்து, தேவைக்கேற்ப ON / OFF செய்துகொள்ளலாம்.")
+
+    col_s1, col_s2, col_s3 = st.columns(3, gap="medium")
+
+    # 1. Gemini Handwriting OCR Card
+    with col_s1:
+        g_enabled = bool(cur_cfg.get("enable_gemini_ocr", True))
+        if not g_key_val:
+            g_badge = '<span class="sd-badge sd-badge-warn">Key Missing</span>'
+        elif g_enabled:
+            g_badge = '<span class="sd-badge sd-badge-on">● Enabled &amp; Ready</span>'
+        else:
+            g_badge = '<span class="sd-badge sd-badge-off">○ Disabled (OFF)</span>'
+        st.markdown(
+            f"""<div class="sd-set-card">
+                <div class="sd-set-head">
+                    <div class="sd-set-title">Gemini Name OCR</div>
+                    {g_badge}
+                </div>
+                <div class="sd-set-desc">OMR தாளில் கையெழுத்தில் எழுதிய மாணவர் பெயரைத் தானாகப் படித்து நிரப்பும்.</div>
+                <div class="sd-set-meta">API Key: {_esc(mask_secret_preview(g_key_val))}</div>
+            </div>""",
+            unsafe_allow_html=True,
+        )
+        new_g_toggle = st.toggle(
+            "Enable Gemini Handwriting OCR",
+            value=g_enabled,
+            key="set_toggle_gemini_ocr"
+        )
+        if new_g_toggle != g_enabled:
+            cur_cfg["enable_gemini_ocr"] = new_g_toggle
+            save_app_settings(cur_cfg)
+            st.toast("Gemini OCR " + ("Enabled" if new_g_toggle else "Disabled"))
+            st.rerun()
+        if st.button("Test Gemini API Key", use_container_width=True, key="set_btn_test_gemini"):
+            with st.spinner("Gemini API Key சோதிக்கப்படுகிறது..."):
+                ok_g, msg_g = test_gemini_api_key()
+            if ok_g:
+                st.success(msg_g)
+            else:
+                st.error(msg_g)
+
+    # 2. Google Drive Auto-Backup Card
+    with col_s2:
+        d_enabled = bool(cur_cfg.get("enable_gdrive_backup", True))
+        d_configured = bool(gd_u and gd_f)
+        if not d_configured:
+            d_badge = '<span class="sd-badge sd-badge-warn">Not Configured</span>'
+        elif d_enabled:
+            d_badge = '<span class="sd-badge sd-badge-on">● Auto-Backup ON</span>'
+        else:
+            d_badge = '<span class="sd-badge sd-badge-off">○ Auto-Backup OFF</span>'
+        st.markdown(
+            f"""<div class="sd-set-card">
+                <div class="sd-set-head">
+                    <div class="sd-set-title">Google Drive Sync</div>
+                    {d_badge}
+                </div>
+                <div class="sd-set-desc">Tests, Answer Keys, Candidates மற்றும் OMR Scans அனைத்தையும் தானாக Backup/Restore செய்யும்.</div>
+                <div class="sd-set-meta">Folder ID: {_esc(mask_secret_preview(gd_f))}</div>
+            </div>""",
+            unsafe_allow_html=True,
+        )
+        new_d_toggle = st.toggle(
+            "Enable Google Drive Auto-Backup",
+            value=d_enabled,
+            key="set_toggle_gdrive_backup"
+        )
+        if new_d_toggle != d_enabled:
+            cur_cfg["enable_gdrive_backup"] = new_d_toggle
+            save_app_settings(cur_cfg, sync_cloud=new_d_toggle)
+            st.toast("Google Drive Auto-Backup " + ("Enabled" if new_d_toggle else "Disabled"))
+            st.rerun()
+        dc_a, dc_b = st.columns(2)
+        if dc_a.button("Test Drive Sync", use_container_width=True, key="set_btn_test_drive"):
+            with st.spinner("Google Drive இணைப்பு சோதிக்கப்படுகிறது..."):
+                ok_d, msg_d = test_gdrive_connection()
+            if ok_d:
+                st.success(msg_d)
+            else:
+                st.error(msg_d)
+        if dc_b.button("Restore Tests", use_container_width=True, key="set_btn_restore_tests", disabled=(not d_configured)):
+            with st.spinner("Google Drive-லிருந்து Test பட்டியல் Restore ஆகிறது..."):
+                ok_r, msg_r = restore_tests_index_from_gdrive()
+            if ok_r:
+                st.success(msg_r)
+            else:
+                st.warning(msg_r)
+
+    # 3. Enrollment Google Form Sync Card
+    with col_s3:
+        e_enabled = bool(cur_cfg.get("enable_enrollment_autosync", True))
+        e_configured = bool(enr_u)
+        if not e_configured:
+            e_badge = '<span class="sd-badge sd-badge-warn">Not Configured</span>'
+        elif e_enabled:
+            e_badge = '<span class="sd-badge sd-badge-on">● Auto-Sync ON</span>'
+        else:
+            e_badge = '<span class="sd-badge sd-badge-off">○ Auto-Sync OFF</span>'
+        st.markdown(
+            f"""<div class="sd-set-card">
+                <div class="sd-set-head">
+                    <div class="sd-set-title">Enrollment Form Sync</div>
+                    {e_badge}
+                </div>
+                <div class="sd-set-desc">Enrollment பக்கம் திறந்தவுடன் Google Form மாணவர் பதிவுகளைத் தானாக Sync செய்யும்.</div>
+                <div class="sd-set-meta">Webhook: {_esc("Configured" if e_configured else "Not configured")} | Token: {_esc(mask_secret_preview(enr_t))}</div>
+            </div>""",
+            unsafe_allow_html=True,
+        )
+        new_e_toggle = st.toggle(
+            "Auto-Sync Enrollment on Open",
+            value=e_enabled,
+            key="set_toggle_enr_autosync"
+        )
+        if new_e_toggle != e_enabled:
+            cur_cfg["enable_enrollment_autosync"] = new_e_toggle
+            save_app_settings(cur_cfg)
+            st.toast("Enrollment Auto-Sync " + ("Enabled" if new_e_toggle else "Disabled"))
+            st.rerun()
+        if st.button("Test Enrollment Sync", use_container_width=True, key="set_btn_test_enr"):
+            with st.spinner("Google Form Sync சோதிக்கப்படுகிறது..."):
+                ok_e, msg_e = test_enrollment_connection()
+            if ok_e:
+                st.success(msg_e)
+            else:
+                st.error(msg_e)
+
+    st.divider()
+    st.markdown("#### Default Preferences")
+    with st.container(border=True):
+        with st.form("app_defaults_form"):
+            p_centre = st.text_input(
+                "Default OMR Institution / Centre Heading",
+                value=str(cur_cfg.get("default_centre_title", DEFAULT_APP_SETTINGS["default_centre_title"])),
+            )
+            p_enr_hdr = st.text_input(
+                "Default Printable Enrollment Form & ID Card Heading",
+                value=str(cur_cfg.get("default_enr_heading", DEFAULT_APP_SETTINGS["default_enr_heading"])),
+            )
+            pc1, pc2, pc3 = st.columns(3)
+            p_mpq = pc1.number_input(
+                "Default Marks per Question",
+                min_value=0.5, max_value=5.0,
+                value=float(cur_cfg.get("default_marks_per_q", 1.5)),
+                step=0.5,
+            )
+            p_sens = pc2.slider(
+                "Default Shading Sensitivity",
+                0.25, 0.75,
+                float(cur_cfg.get("default_sensitivity", 0.45)),
+                0.05,
+            )
+            p_spot = int(pc3.number_input(
+                "Default On-Spot OMR Sheet Count",
+                min_value=1, max_value=1000,
+                value=int(cur_cfg.get("default_onspot_count", 1)),
+                step=1,
+            ))
+            fb1, fb2 = st.columns([2, 1])
+            submitted_prefs = fb1.form_submit_button("Save Default Preferences", type="primary", use_container_width=True)
+            reset_prefs = fb2.form_submit_button("Reset to Defaults", use_container_width=True)
+
+            if submitted_prefs:
+                cur_cfg.update({
+                    "default_centre_title": p_centre.strip() or DEFAULT_APP_SETTINGS["default_centre_title"],
+                    "default_enr_heading": p_enr_hdr.strip() or DEFAULT_APP_SETTINGS["default_enr_heading"],
+                    "default_marks_per_q": float(p_mpq),
+                    "default_sensitivity": float(p_sens),
+                    "default_onspot_count": int(p_spot),
+                })
+                save_app_settings(cur_cfg)
+                st.session_state["enr_form_heading"] = cur_cfg["default_enr_heading"]
+                clear_cached_default_widget_keys()
+                st.success("✓ Default Preferences சேமிக்கப்பட்டன!")
+                st.rerun()
+            elif reset_prefs:
+                save_app_settings(dict(DEFAULT_APP_SETTINGS))
+                st.session_state["enr_form_heading"] = DEFAULT_APP_SETTINGS["default_enr_heading"]
+                clear_cached_default_widget_keys()
+                st.success("✓ இயல்புநிலை அமைப்புகள் (Defaults) மீட்டெடுக்கப்பட்டன!")
+                st.rerun()
+
+    with st.expander("Secrets Checklist (Read-Only)", expanded=False):
+        sec_items = [
+            ("GEMINI_API_KEY", bool(g_key_val), "Handwritten student name OCR"),
+            ("GDRIVE_WEBHOOK_URL", bool(gd_u), "Google Apps Script Backup Webhook"),
+            ("DRIVE_FOLDER_ID", bool(gd_f), "Google Drive Backup Folder ID"),
+            ("ENROLLMENT_WEBHOOK_URL", bool(enr_u), "Google Form Enrollment Sync URL"),
+            ("ENROLLMENT_WEBHOOK_TOKEN", bool(enr_t), "Enrollment Sync Security Token"),
+        ]
+        rows_html = []
+        for s_name, s_ok, s_desc in sec_items:
+            b_cls = "sd-badge-on" if s_ok else "sd-badge-warn"
+            b_txt = "✓ Configured" if s_ok else "✕ Missing"
+            rows_html.append(
+                f'<div class="sd-secret-row"><div><b>{s_name}</b> <span style="color:#64748b;">— {s_desc}</span></div>'
+                f'<span class="sd-badge {b_cls}">{b_txt}</span></div>'
+            )
+        st.markdown("".join(rows_html), unsafe_allow_html=True)
+        st.caption("Secrets-ஐ மாற்ற: Local PC-ல் `.streamlit/secrets.toml` கோப்பையும், Streamlit Cloud-ல் **Manage app → Settings → Secrets** பகுதியையும் பயன்படுத்தவும்.")
+
