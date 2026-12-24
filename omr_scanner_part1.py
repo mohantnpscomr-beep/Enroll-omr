@@ -45,7 +45,7 @@ html, body, [class*="css"] {
 
 /* Compact Top Spacing & Clean Light Sidebar */
 .block-container {
-    padding-top: 1.1rem !important;
+    padding-top: 3.2rem !important;
     padding-bottom: 1.5rem !important;
 }
 section[data-testid="stSidebar"] {
