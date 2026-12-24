@@ -2482,10 +2482,16 @@ if st.session_state.app_page == "home":
 else:
     with st.sidebar:
         st.markdown(
-            f'<div style="display:flex;align-items:center;gap:10px;padding:6px 4px 12px 4px;border-bottom:1px solid #e2e8f0;margin-bottom:10px;">'
-            f'<div style="width:36px;height:36px;border-radius:10px;background:#0f294a;display:flex;align-items:center;justify-content:center;flex-shrink:0;">{SVG_ICONS["brand"]}</div>'
-            f'<div><div style="font-size:18px;font-weight:800;color:#0f294a;line-height:1.1;">StudyDesk</div>'
-            f'<div style="font-size:11px;color:#64748b;">Enrollment &amp; OMR</div></div></div>',
+            f'<style>@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@800;900&display=swap");</style>'
+            f'<div style="display:flex;align-items:center;justify-content:center;gap:10px;width:100%;'
+            f'padding:8px 6px 14px 6px;border-bottom:1.5px solid #d8e2ee;margin-bottom:12px;">'
+            f'<div style="width:38px;height:38px;border-radius:11px;background:#0f294a;'
+            f'display:flex;align-items:center;justify-content:center;flex-shrink:0;'
+            f'box-shadow:0 4px 10px rgba(15,41,74,0.20);">{SVG_ICONS["brand"]}</div>'
+            f'<div style="font-family:\'Outfit\',sans-serif;font-size:29px;font-weight:900;'
+            f'letter-spacing:-0.6px;line-height:1;white-space:nowrap;">'
+            f'<span style="color:#0f294a;">Study</span><span style="color:#1d4ed8;">Desk</span>'
+            f'</div></div>',
             unsafe_allow_html=True,
         )
         sb_pages = ["home", "enrollment", "test", "settings"]
