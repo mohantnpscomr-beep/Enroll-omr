@@ -215,15 +215,12 @@ SVG_ICONS = {
 
 def render_brand_header():
     st.markdown(
-        f"""<div class="sd-navbar">
-            <div class="sd-brand-left">
-                <div class="sd-brand-icon">{SVG_ICONS['brand']}</div>
-                <div>
-                    <div class="sd-brand-title">StudyDesk</div>
-                    <div class="sd-brand-sub">Enrollment &amp; OMR Evaluation</div>
-                </div>
-            </div>
-        </div>""",
+        f'<div class="sd-navbar">'
+        f'<div class="sd-brand-left">'
+        f'<div class="sd-brand-icon">{SVG_ICONS["brand"]}</div>'
+        f'<div><div class="sd-brand-title">StudyDesk</div>'
+        f'<div class="sd-brand-sub">Enrollment &amp; OMR Evaluation</div></div>'
+        f'</div></div>',
         unsafe_allow_html=True,
     )
 
@@ -240,7 +237,7 @@ def get_bg_scan_store():
 
 VALID_APP_PAGES = ("home", "enrollment", "test", "settings")
 VALID_TEST_TABS = ("hd_cam", "gallery", "saved", "gen")
-VALID_ENR_TABS = ("list", "id", "a4")
+VALID_ENR_TABS = ("list", "id", "a4", "register")
 
 def _qp_get(key, default=""):
     try:
@@ -477,7 +474,7 @@ def _decode_1d_profile_code128(profile_1d):
     return ""
 
 # ==========================================================
-# Enrollment Webhook, Date Filter, QR ID Card & A4 Form
+# Enrollment Webhook, Base64 Photo Embed, ID Card, A4 Form & Register
 # ==========================================================
 def get_enrollment_webhook_config():
     try:
@@ -538,6 +535,37 @@ def _resolve_photo_src(raw_val):
         return f"https://drive.google.com/thumbnail?id={fid}&sz=w400"
     return s if s.startswith(("http://", "https://")) else ""
 
+@st.cache_data(ttl=3600, show_spinner=False)
+def _fetch_image_as_data_uri(url_str):
+    """Download remote image (Google Drive / QR) and convert to base64 data URI for reliable HTML Print."""
+    s = str(url_str or "").strip()
+    if not s:
+        return ""
+    if s.startswith("data:image/"):
+        return s
+    fid = _extract_gdrive_file_id(s)
+    candidate_urls = (
+        [
+            f"https://drive.google.com/thumbnail?id={fid}&sz=w400",
+            f"https://lh3.googleusercontent.com/d/{fid}=w400",
+            f"https://drive.google.com/uc?export=view&id={fid}",
+        ]
+        if fid else [s]
+    )
+    for u in candidate_urls:
+        try:
+            req = urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=8) as resp:
+                ctype = str(resp.headers.get("Content-Type", "")).split(";")[0].strip().lower()
+                raw = resp.read()
+                if raw and (ctype.startswith("image/") or raw[:3] == b"\xff\xd8\xff" or raw[:4] == b"\x89PNG"):
+                    if not ctype.startswith("image/"):
+                        ctype = "image/png" if raw[:4] == b"\x89PNG" else "image/jpeg"
+                    return f"data:{ctype};base64,{base64.b64encode(raw).decode('ascii')}"
+        except Exception:
+            continue
+    return _resolve_photo_src(s)
+
 def _pick_field(row_dict, keywords, exclude=()):
     for k, v in row_dict.items():
         kl = str(k).strip().lower()
@@ -579,6 +607,25 @@ def _pick_edu_pair(row_dict, level_kws, exclude_kws=()):
 
     return yr_val, med_val
 
+def _has_valid_passing_year(val):
+    return bool(re.search(r"\b(19\d{2}|20\d{2})\b", str(val or "").strip()))
+
+def _get_final_qualification(row_dict):
+    """Return the highest qualification that has a valid 4-digit Year of Passing (19xx/20xx). Ignores Nil/letters."""
+    levels = [
+        ("SSLC", ["sslc", "10th", "10 th", "x std"], ()),
+        ("HSC", ["hsc", "12th", "12 th", "xii", "higher secondary"], ()),
+        ("Graduate", ["graduate", "ug", "u.g", "degree", "b.a", "b.sc", "b.com"], ("post", "pg", "p.g")),
+        ("Post Graduate", ["post graduate", "postgraduate", "pg", "p.g", "m.a", "m.sc", "m.com"], ()),
+        ("Professional", ["professional", "b.e", "b.tech", "mbbs", "ph.d", "diploma", "engineering"], ()),
+    ]
+    final_q = "-"
+    for label, kws, ex_kws in levels:
+        yr_val, _ = _pick_edu_pair(row_dict, kws, exclude_kws=ex_kws)
+        if _has_valid_passing_year(yr_val):
+            final_q = label
+    return final_q
+
 def _calc_age_from_dob(dob_str):
     s = str(dob_str or "").strip()
     for fmt in ("%d/%m/%Y", "%d-%m-%Y", "%Y-%m-%d", "%m/%d/%Y", "%d.%m.%Y"):
@@ -607,7 +654,7 @@ def _get_tn_logo_html():
                 pass
     return '<div class="emblem">தமிழ்நாடு<br>அரசு<br><span style="font-size:6.5px;">வாய்மையே வெல்லும்</span></div>'
 
-def build_trendy_id_card_html(heading: str, reg_no: str, row_dict: dict, theme: str = "navy_classic") -> str:
+def build_trendy_id_card_html(heading: str, reg_no: str, row_dict: dict, theme: str = "navy_classic", embed_images: bool = True) -> str:
     name = _pick_field(
         row_dict,
         ["full name", "candidate name", "student name", "name"],
@@ -624,9 +671,8 @@ def build_trendy_id_card_html(heading: str, reg_no: str, row_dict: dict, theme: 
         ["residential address", "permanent address", "communication address", "address"],
         exclude=["email", "e-mail", "mail"]
     ) or "-"
-    photo_src = _resolve_photo_src(
-        row_dict.get("_photo_b64") or _pick_field(row_dict, ["photo", "passport", "picture", "image"], exclude=["sign"])
-    )
+    raw_photo = row_dict.get("_photo_b64") or _pick_field(row_dict, ["photo", "passport", "picture", "image"], exclude=["sign"])
+    photo_src = _fetch_image_as_data_uri(raw_photo) if embed_images else _resolve_photo_src(raw_photo)
     logo_html = _get_tn_logo_html()
 
     themes = {
@@ -637,34 +683,36 @@ def build_trendy_id_card_html(heading: str, reg_no: str, row_dict: dict, theme: 
     }
     dark, primary, accent, soft = themes.get(theme, themes["navy_classic"])
     photo_el = (
-        f'<img src="{photo_src}" alt="Photo" style="width:100%;height:100%;object-fit:cover;" referrerpolicy="no-referrer"/>'
+        f'<img src="{photo_src}" alt="Photo" style="width:100%;height:100%;object-fit:cover;display:block;"/>'
         if photo_src else
         '<div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:11px;color:#475569;font-weight:700;">PHOTO</div>'
     )
     qr_payload = quote(f"STUDYDESK|{reg_no}|{name}|{mobile}|{course}")
-    qr_url = f"https://api.qrserver.com/v1/create-qr-code/?size=120x120&margin=4&data={qr_payload}"
+    qr_raw_url = f"https://api.qrserver.com/v1/create-qr-code/?size=140x140&margin=4&data={qr_payload}"
+    qr_src = _fetch_image_as_data_uri(qr_raw_url) if embed_images else qr_raw_url
 
     return f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>
       @page {{ size: A4 portrait; margin: 12mm; }}
+      * {{ -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; box-sizing: border-box; }}
       body {{ font-family: "Plus Jakarta Sans", "Nirmala UI", Arial, sans-serif; background: #f4f7fb; margin: 0; padding: 10px; }}
-      .card {{ width: 100%; max-width: 470px; margin: auto; border-radius: 18px; overflow: hidden; background: #fff; box-shadow: 0 14px 32px rgba(15,41,74,.14); border: 1px solid #d8e2ee; }}
-      .top {{ background: linear-gradient(135deg, {dark} 0%, {primary} 55%, {accent} 100%); color: #fff; padding: 14px 18px; display: flex; align-items: center; gap: 12px; }}
+      .card {{ width: 100%; max-width: 500px; margin: 0 auto 14px auto; border-radius: 18px; overflow: hidden; background: #fff; box-shadow: 0 14px 32px rgba(15,41,74,.14); border: 1px solid #d8e2ee; page-break-inside: avoid; break-inside: avoid; }}
+      .top {{ background: linear-gradient(135deg, {dark} 0%, {primary} 55%, {accent} 100%); color: #fff; padding: 13px 16px; display: flex; align-items: center; gap: 12px; }}
       .logo-wrap {{ background: rgba(255,255,255,.96); border-radius: 12px; padding: 4px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }}
       .logo-wrap img {{ width: 42px !important; height: 42px !important; }}
       .org {{ font-size: 13px; font-weight: 800; line-height: 1.3; }}
-      .sub-org {{ font-size: 11px; font-weight: 700; letter-spacing: 0.5px; opacity: 0.92; margin-top: 3px; text-transform: uppercase; }}
-      .body {{ padding: 16px 18px; display: flex; gap: 14px; align-items: flex-start; }}
-      .avatar {{ width: 92px; height: 112px; border-radius: 14px; overflow: hidden; border: 2px solid {primary}; background: {soft}; flex-shrink: 0; }}
+      .sub-org {{ font-size: 10.5px; font-weight: 700; letter-spacing: 0.5px; opacity: 0.92; margin-top: 3px; text-transform: uppercase; }}
+      .body {{ padding: 14px 16px; display: flex; gap: 12px; align-items: center; }}
+      .avatar {{ width: 88px; height: 108px; border-radius: 12px; overflow: hidden; border: 2px solid {primary}; background: {soft}; flex-shrink: 0; }}
       .info {{ flex: 1; min-width: 0; }}
-      .reg {{ display: inline-block; background: {soft}; color: {dark}; font-weight: 800; font-size: 12px; padding: 4px 10px; border-radius: 999px; margin-bottom: 6px; }}
-      .name {{ font-size: 17.5px; font-weight: 800; color: #0f172a; margin: 0 0 4px 0; }}
-      .meta {{ font-size: 12px; color: #475569; line-height: 1.5; word-wrap: break-word; }}
-      .foot {{ background: #f8fafc; border-top: 1px dashed #cbd5e1; padding: 12px 16px; display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; }}
+      .reg {{ display: inline-block; background: {soft}; color: {dark}; font-weight: 800; font-size: 11.5px; padding: 3px 9px; border-radius: 999px; margin-bottom: 5px; }}
+      .name {{ font-size: 16.5px; font-weight: 800; color: #0f172a; margin: 0 0 4px 0; }}
+      .meta {{ font-size: 11.5px; color: #475569; line-height: 1.48; word-wrap: break-word; }}
+      .qr-right {{ text-align: center; flex-shrink: 0; padding-left: 8px; border-left: 1px dashed #cbd5e1; display: flex; flex-direction: column; align-items: center; justify-content: center; }}
+      .qr-img {{ width: 78px; height: 78px; border-radius: 10px; border: 1px solid #cbd5e1; padding: 3px; background: #fff; display: block; }}
+      .qr-lbl {{ font-size: 9.5px; font-weight: 800; color: #0f172a; letter-spacing: 0.5px; margin-top: 4px; }}
+      .foot {{ background: #f8fafc; border-top: 1px dashed #cbd5e1; padding: 10px 16px; display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; }}
       .valid-box {{ font-size: 11px; color: #475569; line-height: 1.45; }}
-      .sign-box {{ text-align: center; font-size: 10.5px; font-weight: 700; color: #0f172a; padding-top: 28px; border-top: 1px solid #94a3b8; min-width: 135px; }}
-      .qr-box {{ text-align: center; flex-shrink: 0; }}
-      .qr-img {{ width: 62px; height: 62px; border-radius: 10px; border: 1px solid #cbd5e1; padding: 2px; background: #fff; display: block; margin: auto; }}
-      .qr-lbl {{ font-size: 9.5px; font-weight: 800; color: #0f172a; letter-spacing: 0.6px; margin-top: 2px; }}
+      .sign-box {{ text-align: center; font-size: 10.5px; font-weight: 700; color: #0f172a; padding-top: 24px; border-top: 1px solid #94a3b8; min-width: 155px; }}
     </style></head><body>
       <div class="card">
         <div class="top">
@@ -685,19 +733,19 @@ def build_trendy_id_card_html(heading: str, reg_no: str, row_dict: dict, theme: 
               <b>Address:</b> {_esc(address)}
             </div>
           </div>
+          <div class="qr-right">
+            <img class="qr-img" src="{qr_src}" alt="QR Code"/>
+            <div class="qr-lbl">{_esc(reg_no)}</div>
+          </div>
         </div>
         <div class="foot">
           <div class="valid-box">Valid for Study Circle<br><b>Issued:</b> {datetime.now().strftime('%d-%m-%Y')}</div>
           <div class="sign-box">Signature of D.E.O / A.D / D.D</div>
-          <div class="qr-box">
-            <img class="qr-img" src="{qr_url}" alt="QR Code" referrerpolicy="no-referrer"/>
-            <div class="qr-lbl">{_esc(reg_no)}</div>
-          </div>
         </div>
       </div>
     </body></html>"""
 
-def build_printable_enrollment_form_html(heading, reg_no, row_dict):
+def build_printable_enrollment_form_html(heading, reg_no, row_dict, embed_images=True):
     course_name = _pick_field(row_dict, ["course", "exam", "coaching", "batch"])
     full_name = _pick_field(row_dict, ["full name", "candidate name", "student name", "name"], exclude=["father", "mother", "parent", "guardian", "course", "centre"])
     gender = _pick_field(row_dict, ["gender", "sex"])
@@ -717,8 +765,10 @@ def build_printable_enrollment_form_html(heading, reg_no, row_dict):
     medium = _pick_field(row_dict, ["medium of study", "exam medium", "medium"], exclude=["sslc", "hsc", "ug", "pg", "grad", "prof"])
     training_mode = _pick_field(row_dict, ["mode of training", "training mode", "mode"])
 
-    photo_src = _resolve_photo_src(row_dict.get("_photo_b64") or _pick_field(row_dict, ["photo", "passport", "picture", "image"], exclude=["sign"]))
-    sign_src = _resolve_photo_src(row_dict.get("_sign_b64") or _pick_field(row_dict, ["signature", "sign"]))
+    raw_photo = row_dict.get("_photo_b64") or _pick_field(row_dict, ["photo", "passport", "picture", "image"], exclude=["sign"])
+    raw_sign = row_dict.get("_sign_b64") or _pick_field(row_dict, ["signature", "sign"])
+    photo_src = _fetch_image_as_data_uri(raw_photo) if embed_images else _resolve_photo_src(raw_photo)
+    sign_src = _fetch_image_as_data_uri(raw_sign) if embed_images else _resolve_photo_src(raw_sign)
 
     sslc_yr, sslc_med = _pick_edu_pair(row_dict, ["sslc", "10th", "10 th", "x std"])
     hsc_yr, hsc_med = _pick_edu_pair(row_dict, ["hsc", "12th", "12 th", "xii", "higher secondary"])
@@ -736,13 +786,13 @@ def build_printable_enrollment_form_html(heading, reg_no, row_dict):
         if (g_low and (g_low == g.lower() or g_low.startswith(g.lower()[0]))) else g
         for g in ["Male", "Female", "Transgender"]
     )
-    photo_html = f'<img src="{photo_src}" alt="Photo" style="width:100%;height:100%;object-fit:cover;display:block;" referrerpolicy="no-referrer"/>' if photo_src else '<div style="font-size:11px;color:#334155;text-align:center;padding:8px;">Paste a recent<br>photograph</div>'
-    sign_html = f'<img src="{sign_src}" alt="Signature" style="max-height:38px;max-width:150px;object-fit:contain;display:block;margin:0 auto 2px auto;" referrerpolicy="no-referrer"/>' if sign_src else '<div style="height:34px;"></div>'
+    photo_html = f'<img src="{photo_src}" alt="Photo" style="width:100%;height:100%;object-fit:cover;display:block;"/>' if photo_src else '<div style="font-size:11px;color:#334155;text-align:center;padding:8px;">Paste a recent<br>photograph</div>'
+    sign_html = f'<img src="{sign_src}" alt="Signature" style="max-height:38px;max-width:150px;object-fit:contain;display:block;margin:0 auto 2px auto;"/>' if sign_src else '<div style="height:34px;"></div>'
     safe_heading = _esc(heading or "DISTRICT EMPLOYMENT AND CAREER GUIDANCE CENTRE, COIMBATORE")
     logo_html = _get_tn_logo_html()
 
     return f"""<!DOCTYPE html><html lang="ta"><head><meta charset="UTF-8"><title>Student Registration Form - {_esc(reg_no)}</title>
-<style>@page{{size:A4 portrait;margin:10mm}}*{{box-sizing:border-box}}body{{font-family:"Nirmala UI",Arial,sans-serif;color:#000;margin:0;padding:10px;background:#fff;font-size:12.5px;line-height:1.45}}.page{{max-width:780px;margin:auto;border:1.8px solid #000;padding:18px 22px;background:#fff}}.hdr{{display:flex;align-items:center;justify-content:center;gap:14px;border-bottom:1.5px solid #000;padding-bottom:8px;margin-bottom:10px}}.emblem{{width:58px;height:58px;border:1.5px solid #000;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:7.5px;font-weight:700;text-align:center;flex-shrink:0}}.hdr-txt{{text-align:center}}.hdr-txt .t1{{font-size:14px;font-weight:800;letter-spacing:.3px}}.hdr-txt .t2{{font-size:13px;font-weight:800;margin-top:2px}}.top-grid{{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}}.top-left{{flex:1}}.photo-box{{width:112px;height:136px;border:1.4px solid #000;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;background:#fafafa}}.row{{margin-bottom:6px}}.lbl{{font-weight:700}}.val{{border-bottom:1px dotted #333;padding:0 6px;display:inline-block;min-width:140px}}table.edu{{width:100%;border-collapse:collapse;margin:6px 0 10px 0;font-size:12px}}table.edu th,table.edu td{{border:1px solid #000;padding:5px 7px;text-align:left}}table.edu th{{background:#f1f5f9;font-weight:700;text-align:center}}.office-box{{border-top:1.5px solid #000;margin-top:12px;padding-top:8px}}.sign-row{{display:flex;justify-content:space-between;align-items:flex-end;margin-top:22px}}.sign-col{{text-align:center;min-width:190px}}</style>
+<style>@page{{size:A4 portrait;margin:10mm}}*{{box-sizing:border-box;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}}body{{font-family:"Nirmala UI",Arial,sans-serif;color:#000;margin:0;padding:10px;background:#fff;font-size:12.5px;line-height:1.45}}.page{{max-width:780px;margin:auto;border:1.8px solid #000;padding:18px 22px;background:#fff}}.hdr{{display:flex;align-items:center;justify-content:center;gap:14px;border-bottom:1.5px solid #000;padding-bottom:8px;margin-bottom:10px}}.emblem{{width:58px;height:58px;border:1.5px solid #000;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:7.5px;font-weight:700;text-align:center;flex-shrink:0}}.hdr-txt{{text-align:center}}.hdr-txt .t1{{font-size:14px;font-weight:800;letter-spacing:.3px}}.hdr-txt .t2{{font-size:13px;font-weight:800;margin-top:2px}}.top-grid{{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}}.top-left{{flex:1}}.photo-box{{width:112px;height:136px;border:1.4px solid #000;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;background:#fafafa}}.row{{margin-bottom:6px}}.lbl{{font-weight:700}}.val{{border-bottom:1px dotted #333;padding:0 6px;display:inline-block;min-width:140px}}table.edu{{width:100%;border-collapse:collapse;margin:6px 0 10px 0;font-size:12px}}table.edu th,table.edu td{{border:1px solid #000;padding:5px 7px;text-align:left}}table.edu th{{background:#f1f5f9;font-weight:700;text-align:center}}.office-box{{border-top:1.5px solid #000;margin-top:12px;padding-top:8px}}.sign-row{{display:flex;justify-content:space-between;align-items:flex-end;margin-top:22px}}.sign-col{{text-align:center;min-width:190px}}</style>
 </head><body><div class="page">
 <div class="hdr">{logo_html}<div class="hdr-txt"><div class="t1">DEPARTMENT OF EMPLOYMENT AND TRAINING</div><div class="t2">{safe_heading}</div></div></div>
 <div class="row" style="text-align:center;margin-bottom:10px;"><span class="lbl">Course Name:</span> <span class="val" style="min-width:260px;">{_esc(course_name)}</span></div>
@@ -775,6 +825,89 @@ def build_printable_enrollment_form_html(heading, reg_no, row_dict):
 <div class="sign-col">{sign_html}<strong>Signature of the Candidate</strong></div></div></div>
 </div></body></html>"""
 
+def build_enrollment_register_html(heading: str, df_rows: pd.DataFrame, embed_images: bool = True) -> str:
+    """A4 Landscape 6-Column Enrollment Register with embedded candidate photos & highest valid-year qualification."""
+    safe_heading = _esc(heading or "DISTRICT EMPLOYMENT AND CAREER GUIDANCE CENTRE, COIMBATORE")
+    logo_html = _get_tn_logo_html()
+    rows_html = []
+    for _, r in df_rows.iterrows():
+        rd = r.to_dict()
+        reg_no = str(rd.get("Study_Circle_Reg_No", "")).strip()
+        full_name = _pick_field(rd, ["full name", "candidate name", "student name", "name"], exclude=["father", "mother", "parent", "guardian", "course", "centre"]) or "-"
+        address = _pick_field(rd, ["residential address", "permanent address", "communication address", "address"], exclude=["email", "e-mail", "mail"])
+        district = _pick_field(rd, ["district"])
+        pincode = _pick_field(rd, ["pin", "pincode", "postal"])
+        addr_parts = [p for p in (address, district, pincode) if p]
+        addr_str = ", ".join(addr_parts) if addr_parts else "-"
+        mobile = _pick_field(rd, ["mobile", "phone", "whatsapp", "contact"], exclude=["parent", "guardian", "father", "mother"]) or "-"
+        qual = _get_final_qualification(rd)
+        course = _pick_field(rd, ["course", "exam", "coaching", "batch"]) or "-"
+        raw_photo = rd.get("_photo_b64") or _pick_field(rd, ["photo", "passport", "picture", "image"], exclude=["sign"])
+        photo_src = _fetch_image_as_data_uri(raw_photo) if embed_images else _resolve_photo_src(raw_photo)
+        photo_cell = (
+            f'<img src="{photo_src}" alt="Photo" class="reg-photo"/>'
+            if photo_src else '<div class="reg-photo-empty">No Photo</div>'
+        )
+        rows_html.append(
+            f"<tr>"
+            f"<td class='col-reg'><b>{_esc(reg_no)}</b></td>"
+            f"<td class='col-name'><b>{_esc(full_name)}</b><div class='addr'>{_esc(addr_str)}</div></td>"
+            f"<td class='col-mob'>{_esc(mobile)}</td>"
+            f"<td class='col-qual'>{_esc(qual)}</td>"
+            f"<td class='col-course'>{_esc(course)}</td>"
+            f"<td class='col-photo'>{photo_cell}</td>"
+            f"</tr>"
+        )
+
+    return f"""<!DOCTYPE html><html lang="ta"><head><meta charset="UTF-8"><title>Student Enrollment Register</title>
+<style>
+  @page {{ size: A4 landscape; margin: 10mm; }}
+  * {{ box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }}
+  body {{ font-family: "Plus Jakarta Sans", "Nirmala UI", Arial, sans-serif; color: #0f172a; margin: 0; padding: 8px; background: #fff; font-size: 12px; }}
+  .hdr {{ display: flex; align-items: center; justify-content: center; gap: 14px; border-bottom: 2px solid #0f294a; padding-bottom: 8px; margin-bottom: 12px; }}
+  .hdr-txt {{ text-align: center; }}
+  .hdr-txt .t1 {{ font-size: 15px; font-weight: 800; color: #0f294a; }}
+  .hdr-txt .t2 {{ font-size: 13px; font-weight: 700; color: #1e3a5f; margin-top: 2px; }}
+  .hdr-txt .t3 {{ font-size: 11px; color: #475569; margin-top: 2px; }}
+  table {{ width: 100%; border-collapse: collapse; table-layout: fixed; }}
+  thead {{ display: table-header-group; }}
+  tr {{ page-break-inside: avoid; break-inside: avoid; }}
+  th, td {{ border: 1px solid #334155; padding: 6px 8px; vertical-align: middle; word-wrap: break-word; }}
+  th {{ background: #0f294a; color: #ffffff; font-weight: 700; text-align: center; font-size: 12px; }}
+  .col-reg {{ width: 13%; text-align: center; }}
+  .col-name {{ width: 31%; text-align: left; }}
+  .col-name .addr {{ font-size: 11px; color: #334155; margin-top: 3px; line-height: 1.35; }}
+  .col-mob {{ width: 13%; text-align: center; }}
+  .col-qual {{ width: 13%; text-align: center; font-weight: 700; }}
+  .col-course {{ width: 18%; text-align: center; }}
+  .col-photo {{ width: 12%; text-align: center; padding: 4px; }}
+  .reg-photo {{ width: 58px; height: 70px; object-fit: cover; border: 1px solid #64748b; border-radius: 4px; display: block; margin: auto; }}
+  .reg-photo-empty {{ width: 58px; height: 70px; border: 1px dashed #94a3b8; border-radius: 4px; display: flex; align-items: center; justify-content: center; margin: auto; font-size: 9.5px; color: #64748b; }}
+</style></head><body>
+  <div class="hdr">
+    {logo_html}
+    <div class="hdr-txt">
+      <div class="t1">{safe_heading}</div>
+      <div class="t2">STUDENT ENROLLMENT REGISTER</div>
+      <div class="t3">Total Students: {len(df_rows)} &nbsp;|&nbsp; Printed: {datetime.now().strftime('%d-%m-%Y %I:%M %p')}</div>
+    </div>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th class="col-reg">Enrollment No</th>
+        <th class="col-name">Full Name &amp; Address</th>
+        <th class="col-mob">Mobile Number</th>
+        <th class="col-qual">Qualification</th>
+        <th class="col-course">Course Name</th>
+        <th class="col-photo">Photo</th>
+      </tr>
+    </thead>
+    <tbody>
+      {"".join(rows_html)}
+    </tbody>
+  </table>
+</body></html>"""
 # ==========================================================
 # Google Drive Full Auto-Backup & Auto-Restore + Gemini OCR
 # ==========================================================
@@ -1095,11 +1228,10 @@ def recognize_handwritten_name_with_gemini(name_strip_img, timeout=18, api_key=N
             except Exception:
                 continue
         if phase == 0:
-            for m in _list_available_gemini_flash_models(api_key):
+            for m in _list_available_gemini_flash_models(key):
                 if m not in tried:
                     models_to_try.append(m)
     return ""
-
 
 # ==========================================================
 # Persistent App Settings (ON/OFF Toggles & Global Defaults)
@@ -2266,8 +2398,7 @@ if hasattr(st, "fragment"):
 else:
     def render_bg_status_live(test_id):
         _draw_bg_status_panel(test_id)
-
-# ==========================================================
+        # ==========================================================
 # Top Brand Navbar + Auto-Restore Index on Wake-up
 # ==========================================================
 _enr_url, _ = get_enrollment_webhook_config()
@@ -2297,7 +2428,7 @@ if _drive_backup_on and not load_tests_index() and not st.session_state.get("_te
 render_brand_header()
 
 # ==========================================================
-# HOME PAGE: CLEAN NAVY MODULE CARDS
+# HOME PAGE: CLEAN NAVY MODULE CARDS (3 Cards + HTML Fix)
 # ==========================================================
 if st.session_state.app_page == "home":
     sync_url_params(page="home")
@@ -2306,7 +2437,7 @@ if st.session_state.app_page == "home":
     enr_badge_html = f'<span class="sd-hc-badge">{len(enr_df_cached)} Students</span>' if len(enr_df_cached) > 0 else ""
     test_badge_html = f'<span class="sd-hc-badge">{saved_tests_cnt} Test(s)</span>' if saved_tests_cnt > 0 else ""
 
-    _, col_enr, col_test, _ = st.columns([0.35, 2.15, 2.15, 0.35], gap="large")
+    col_enr, col_test, col_set = st.columns(3, gap="large")
     with col_enr:
         st.markdown(
             f'<div class="sd-home-card">'
@@ -2315,7 +2446,7 @@ if st.session_state.app_page == "home":
             f'{enr_badge_html}'
             f'</div>'
             f'<div class="sd-hc-title">Student Enrollment</div>'
-            f'<div class="sd-hc-desc">மாணவர் பதிவுப் பட்டியல், QR ID Card, Printable A4 Form மற்றும் OMR Candidate பட்டியல்.</div>'
+            f'<div class="sd-hc-desc">மாணவர் பதிவுப் பட்டியல், QR ID Card, Printable A4 Form மற்றும் Enrollment Register.</div>'
             f'</div>',
             unsafe_allow_html=True,
         )
@@ -2336,8 +2467,24 @@ if st.session_state.app_page == "home":
         )
         if st.button("Open Test & OMR →", type="primary", use_container_width=True, key="home_btn_test"):
             navigate_to_page("test")
+
+    with col_set:
+        st.markdown(
+            f'<div class="sd-home-card">'
+            f'<div class="sd-hc-top">'
+            f'<div class="sd-hc-icon">{SVG_ICONS["settings"]}</div>'
+            f'<span class="sd-hc-badge">Controls</span>'
+            f'</div>'
+            f'<div class="sd-hc-title">App Settings</div>'
+            f'<div class="sd-hc-desc">Gemini OCR, Google Drive Backup, Enrollment Sync நிலை மற்றும் இயல்புநிலை அமைப்புகள்.</div>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
+        if st.button("Open Settings →", type="primary", use_container_width=True, key="home_btn_settings"):
+            navigate_to_page("settings")
+
 # ==========================================================
-# MODULE A: ENROLLMENT (3 Direct Tabs + Split-Screen Preview)
+# MODULE A: ENROLLMENT (Left/Right Split Screen + 4 Tabs)
 # ==========================================================
 elif st.session_state.app_page == "enrollment":
     render_top_nav_bar("Student Enrollment", "enr", icon_key="enroll")
@@ -2387,10 +2534,11 @@ elif st.session_state.app_page == "enrollment":
     if total_enrolled > 0 and "Study_Circle_Reg_No" not in df_enr.columns:
         df_enr.insert(0, "Study_Circle_Reg_No", [f"{reg_prefix}{int(start_num) + i:04d}" for i in range(total_enrolled)])
 
-    def _render_enr_filters(base_df, tab_key, stacked=False):
+    def _render_enr_filters(base_df, tab_key):
         date_col_name, parsed_dates = _detect_enrollment_date_series(base_df)
         filtered = base_df.copy()
-        if stacked:
+        fc1, fc2 = st.columns([1.3, 2.0])
+        with fc1:
             if date_col_name is not None:
                 valid_dates = sorted(d for d in parsed_dates.dropna().unique())
                 df_mode = st.selectbox("Date Filter", ["All Dates", "Specific Date", "Date Range"], key=f"enr_df_{tab_key}")
@@ -2402,33 +2550,14 @@ elif st.session_state.app_page == "enrollment":
                     d_from = dr1.date_input("From Date", value=valid_dates[0], format="DD/MM/YYYY", key=f"enr_fd_{tab_key}")
                     d_to = dr2.date_input("To Date", value=valid_dates[-1], format="DD/MM/YYYY", key=f"enr_td_{tab_key}")
                     filtered = filtered[(parsed_dates >= d_from) & (parsed_dates <= d_to)]
-            q = st.text_input("Search Name / Reg No / Mobile", placeholder="Type & press Enter...", key=f"enr_q_{tab_key}")
+            else:
+                st.caption("Date Filter: Timestamp / Date column காணப்படவில்லை.")
+        with fc2:
+            q = st.text_input("Search by Name / Reg No / Mobile", placeholder="Type student name, reg no, or mobile...", key=f"enr_q_{tab_key}")
             if q.strip():
                 ql = q.strip().lower()
                 mask = filtered.astype(str).apply(lambda col: col.str.lower().str.contains(ql, regex=False, na=False)).any(axis=1)
                 filtered = filtered[mask]
-        else:
-            fc1, fc2 = st.columns([1.4, 2.0])
-            with fc1:
-                if date_col_name is not None:
-                    valid_dates = sorted(d for d in parsed_dates.dropna().unique())
-                    df_mode = st.selectbox("Date Filter", ["All Dates", "Specific Date", "Date Range"], key=f"enr_df_{tab_key}")
-                    if df_mode == "Specific Date" and valid_dates:
-                        picked_d = st.date_input("Select Date", value=valid_dates[-1], format="DD/MM/YYYY", key=f"enr_sd_{tab_key}")
-                        filtered = filtered[parsed_dates == picked_d]
-                    elif df_mode == "Date Range" and valid_dates:
-                        dr1, dr2 = st.columns(2)
-                        d_from = dr1.date_input("From Date", value=valid_dates[0], format="DD/MM/YYYY", key=f"enr_fd_{tab_key}")
-                        d_to = dr2.date_input("To Date", value=valid_dates[-1], format="DD/MM/YYYY", key=f"enr_td_{tab_key}")
-                        filtered = filtered[(parsed_dates >= d_from) & (parsed_dates <= d_to)]
-                else:
-                    st.caption("Date Filter: Timestamp / Date column காணப்படவில்லை.")
-            with fc2:
-                q = st.text_input("Search by Name / Reg No / Mobile (Press Enter)", placeholder="Type student name, reg no, or mobile...", key=f"enr_q_{tab_key}")
-                if q.strip():
-                    ql = q.strip().lower()
-                    mask = filtered.astype(str).apply(lambda col: col.str.lower().str.contains(ql, regex=False, na=False)).any(axis=1)
-                    filtered = filtered[mask]
         return filtered
 
     def _student_label_map(sub_df):
@@ -2444,81 +2573,87 @@ elif st.session_state.app_page == "enrollment":
     if total_enrolled == 0:
         st.info("மேலே உள்ள **Sync Now from Google Form** பட்டனை அழுத்தவும் அல்லது CSV கோப்பை Upload செய்யவும்.")
     else:
-        ENR_TAB_OPTIONS = ["list", "id", "a4"]
+        ENR_TAB_OPTIONS = ["list", "id", "a4", "register"]
         if st.session_state.get("enr_tab") not in ENR_TAB_OPTIONS:
             st.session_state.enr_tab = "list"
-        picked_enr_tab = st.radio(
-            "Enrollment Navigation",
-            options=ENR_TAB_OPTIONS,
-            index=ENR_TAB_OPTIONS.index(st.session_state.enr_tab),
-            format_func=lambda k: {
-                "list": f"Enrolled Students ({total_enrolled})",
-                "id": "QR ID Cards",
-                "a4": "Printable A4 Form"
-            }[k],
-            horizontal=True,
-            label_visibility="collapsed",
-            key="enr_tab_radio"
-        )
-        if picked_enr_tab != st.session_state.enr_tab:
-            push_nav_snapshot()
-            st.session_state.enr_tab = picked_enr_tab
-        sync_url_params(page="enrollment", enr_tab=st.session_state.enr_tab)
-        st.write("")
 
-        if st.session_state.enr_tab == "list":
-            view_list = _render_enr_filters(df_enr, "list", stacked=False)
-            st.caption(f"Showing **{len(view_list)}** of **{total_enrolled}** enrolled students")
-            st.dataframe(view_list, use_container_width=True, height=340)
-            dl_e1, dl_e2 = st.columns(2)
-            dl_e1.download_button(
-                "↓ Download Filtered List (CSV)",
-                view_list.to_csv(index=False).encode("utf-8"),
-                f"enrolled_students_{datetime.now().strftime('%Y%m%d')}.csv",
-                "text/csv",
-                use_container_width=True
-            )
-            if dl_e2.button("→ Send List to Active Test OMR Candidates", use_container_width=True, key="btn_send_to_omr"):
-                avail_tests = load_tests_index()
-                target_tid = st.session_state.get("test_selector", "")
-                if not target_tid or target_tid == "__none__":
-                    target_tid = avail_tests[0]["id"] if avail_tests else ""
-                if not target_tid:
-                    st.warning("முதலில் **Test** பகுதியில் ஒரு புதிய Test-ஐ உருவாக்கவும்.")
-                else:
-                    _, _, _, target_cand_csv, _ = get_test_paths(target_tid)
-                    csv_content = view_list.to_csv(index=False)
-                    with open(target_cand_csv, "w", encoding="utf-8") as cf:
-                        cf.write(csv_content)
-                    if _drive_backup_on:
-                        sync_file_to_gdrive(f"backup_{target_tid}_candidates.csv", csv_content)
-                        st.success("மாணவர் பட்டியல் Active Test-ன் OMR Candidates-ஆக இணைக்கப்பட்டு Google Drive-லும் Backup செய்யப்பட்டது!")
+        left_nav, right_work = st.columns([0.95, 3.05], gap="large")
+
+        with left_nav:
+            with st.container(border=True):
+                st.markdown("**Enrollment Menu**")
+                picked_enr_tab = st.radio(
+                    "Enrollment Navigation",
+                    options=ENR_TAB_OPTIONS,
+                    index=ENR_TAB_OPTIONS.index(st.session_state.enr_tab),
+                    format_func=lambda k: {
+                        "list": f"Enrolled Students ({total_enrolled})",
+                        "id": "QR ID Cards",
+                        "a4": "Printable A4 Form",
+                        "register": "Enrollment Register"
+                    }[k],
+                    horizontal=False,
+                    label_visibility="collapsed",
+                    key="enr_tab_radio"
+                )
+                if picked_enr_tab != st.session_state.enr_tab:
+                    push_nav_snapshot()
+                    st.session_state.enr_tab = picked_enr_tab
+                sync_url_params(page="enrollment", enr_tab=st.session_state.enr_tab)
+
+        with right_work:
+            if st.session_state.enr_tab == "list":
+                view_list = _render_enr_filters(df_enr, "list")
+                st.caption(f"Showing **{len(view_list)}** of **{total_enrolled}** enrolled students")
+                st.dataframe(view_list, use_container_width=True, height=380)
+                dl_e1, dl_e2 = st.columns(2)
+                dl_e1.download_button(
+                    "↓ Download Filtered List (CSV)",
+                    view_list.to_csv(index=False).encode("utf-8"),
+                    f"enrolled_students_{datetime.now().strftime('%Y%m%d')}.csv",
+                    "text/csv",
+                    use_container_width=True
+                )
+                if dl_e2.button("→ Send List to Active Test OMR Candidates", use_container_width=True, key="btn_send_to_omr"):
+                    avail_tests = load_tests_index()
+                    target_tid = st.session_state.get("test_selector", "")
+                    if not target_tid or target_tid == "__none__":
+                        target_tid = avail_tests[0]["id"] if avail_tests else ""
+                    if not target_tid:
+                        st.warning("முதலில் **Test** பகுதியில் ஒரு புதிய Test-ஐ உருவாக்கவும்.")
                     else:
-                        st.success("மாணவர் பட்டியல் Active Test-ன் OMR Candidates-ஆக இணைக்கப்பட்டது!")
+                        _, _, _, target_cand_csv, _ = get_test_paths(target_tid)
+                        csv_content = view_list.to_csv(index=False)
+                        with open(target_cand_csv, "w", encoding="utf-8") as cf:
+                            cf.write(csv_content)
+                        if _drive_backup_on:
+                            sync_file_to_gdrive(f"backup_{target_tid}_candidates.csv", csv_content)
+                            st.success("மாணவர் பட்டியல் Active Test-ன் OMR Candidates-ஆக இணைக்கப்பட்டு Google Drive-லும் Backup செய்யப்பட்டது!")
+                        else:
+                            st.success("மாணவர் பட்டியல் Active Test-ன் OMR Candidates-ஆக இணைக்கப்பட்டது!")
 
-        elif st.session_state.enr_tab == "id":
-            id_left, id_right = st.columns([1.25, 1.75], gap="large")
-            with id_left:
-                view_id = _render_enr_filters(df_enr, "id", stacked=True)
+            elif st.session_state.enr_tab == "id":
+                view_id = _render_enr_filters(df_enr, "id")
                 if view_id.empty:
                     st.warning("தேடிய பெயர் / தேதிக்குப் பொருந்தும் மாணவர் இல்லை.")
-                    sel_reg_id, id_card_html = None, None
                 else:
-                    st.caption(f"Matched **{len(view_id)}** student(s)")
                     lbl_map_id = _student_label_map(view_id)
-                    sel_reg_id = st.selectbox(
+                    c_sel1, c_sel2 = st.columns([2.2, 1.2])
+                    sel_reg_id = c_sel1.selectbox(
                         "Select Student",
                         options=list(lbl_map_id.keys()),
                         format_func=lambda k: lbl_map_id[k],
                         key="enr_sel_reg_id_tab"
                     )
                     theme_labels = {"navy_classic": "Classic Navy Blue", "slate_navy": "Slate Navy", "ocean_navy": "Ocean Navy", "emerald_dark": "Deep Emerald"}
-                    card_theme = st.selectbox("ID Card Theme", list(theme_labels.keys()), format_func=lambda k: theme_labels[k], key="enr_card_theme_tab")
+                    card_theme = c_sel2.selectbox("ID Card Theme", list(theme_labels.keys()), format_func=lambda k: theme_labels[k], key="enr_card_theme_tab")
                     sel_row_id = view_id[view_id["Study_Circle_Reg_No"] == sel_reg_id].iloc[0].to_dict()
-                    id_card_html = build_trendy_id_card_html(form_heading, sel_reg_id, sel_row_id, theme=card_theme)
+                    id_card_html = build_trendy_id_card_html(form_heading, sel_reg_id, sel_row_id, theme=card_theme, embed_images=True)
 
-                    st.download_button(
-                        f"↓ Download QR ID Card ({sel_reg_id})",
+                    components.html(id_card_html, height=340, scrolling=False)
+                    b_id1, b_id2 = st.columns(2)
+                    b_id1.download_button(
+                        f"↓ Download Print-Ready QR ID Card ({sel_reg_id})",
                         id_card_html.encode("utf-8"),
                         f"{sel_reg_id}_QR_ID_Card.html",
                         "text/html",
@@ -2526,29 +2661,22 @@ elif st.session_state.app_page == "enrollment":
                         use_container_width=True
                     )
                     batch_html = "".join(
-                        build_trendy_id_card_html(form_heading, r["Study_Circle_Reg_No"], r.to_dict(), theme=card_theme)
+                        build_trendy_id_card_html(form_heading, r["Study_Circle_Reg_No"], r.to_dict(), theme=card_theme, embed_images=True)
                         for _, r in view_id.head(20).iterrows()
                     )
-                    st.download_button(
+                    b_id2.download_button(
                         f"↓ Download Batch QR ID Cards ({min(20, len(view_id))} Students)",
                         batch_html.encode("utf-8"),
                         "batch_qr_id_cards.html",
                         "text/html",
                         use_container_width=True
                     )
-            with id_right:
-                if id_card_html:
-                    components.html(id_card_html, height=370, scrolling=False)
 
-        elif st.session_state.enr_tab == "a4":
-            a4_left, a4_right = st.columns([1.15, 2.05], gap="large")
-            with a4_left:
-                view_a4 = _render_enr_filters(df_enr, "a4", stacked=True)
+            elif st.session_state.enr_tab == "a4":
+                view_a4 = _render_enr_filters(df_enr, "a4")
                 if view_a4.empty:
                     st.warning("தேடிய பெயர் / தேதிக்குப் பொருந்தும் மாணவர் இல்லை.")
-                    sel_reg_a4, form_html = None, None
                 else:
-                    st.caption(f"Matched **{len(view_a4)}** student(s)")
                     lbl_map_a4 = _student_label_map(view_a4)
                     sel_reg_a4 = st.selectbox(
                         "Select Student",
@@ -2557,7 +2685,7 @@ elif st.session_state.app_page == "enrollment":
                         key="enr_sel_reg_a4_tab"
                     )
                     sel_row_a4 = view_a4[view_a4["Study_Circle_Reg_No"] == sel_reg_a4].iloc[0].to_dict()
-                    form_html = build_printable_enrollment_form_html(form_heading, sel_reg_a4, sel_row_a4)
+                    form_html = build_printable_enrollment_form_html(form_heading, sel_reg_a4, sel_row_a4, embed_images=True)
                     st.download_button(
                         f"↓ Download Printable A4 Form ({sel_reg_a4})",
                         form_html.encode("utf-8"),
@@ -2567,9 +2695,51 @@ elif st.session_state.app_page == "enrollment":
                         use_container_width=True
                     )
                     st.caption("பதிவிறக்கிய HTML கோப்பை Chrome-ல் திறந்து **Ctrl + P** அழுத்தி A4 Print எடுக்கலாம்.")
-            with a4_right:
-                if form_html:
                     components.html(form_html, height=760, scrolling=True)
+
+            elif st.session_state.enr_tab == "register":
+                view_reg = _render_enr_filters(df_enr, "register")
+                if view_reg.empty:
+                    st.warning("தேடிய பெயர் / தேதிக்குப் பொருந்தும் மாணவர் இல்லை.")
+                else:
+                    st.caption(f"A4 Landscape Enrollment Register — **{len(view_reg)}** student(s)")
+                    with st.spinner("Enrollment Register & மாணவர் போட்டோக்கள் தயாராகின்றன..."):
+                        reg_html = build_enrollment_register_html(form_heading, view_reg, embed_images=True)
+
+                    reg_rows_csv = []
+                    for _, r in view_reg.iterrows():
+                        rd = r.to_dict()
+                        addr = ", ".join(p for p in (
+                            _pick_field(rd, ["residential address", "permanent address", "communication address", "address"], exclude=["email", "e-mail", "mail"]),
+                            _pick_field(rd, ["district"]),
+                            _pick_field(rd, ["pin", "pincode", "postal"])
+                        ) if p)
+                        reg_rows_csv.append({
+                            "Enrollment No": str(rd.get("Study_Circle_Reg_No", "")).strip(),
+                            "Full Name": _pick_field(rd, ["full name", "candidate name", "student name", "name"], exclude=["father", "mother", "parent", "guardian", "course", "centre"]),
+                            "Address": addr,
+                            "Mobile Number": _pick_field(rd, ["mobile", "phone", "whatsapp", "contact"], exclude=["parent", "guardian", "father", "mother"]),
+                            "Qualification": _get_final_qualification(rd),
+                            "Course Name": _pick_field(rd, ["course", "exam", "coaching", "batch"]),
+                        })
+                    dl_r1, dl_r2 = st.columns(2)
+                    dl_r1.download_button(
+                        f"↓ Download A4 Landscape Register ({len(view_reg)} Students - HTML)",
+                        reg_html.encode("utf-8"),
+                        f"enrollment_register_{datetime.now().strftime('%Y%m%d')}.html",
+                        "text/html",
+                        type="primary",
+                        use_container_width=True
+                    )
+                    dl_r2.download_button(
+                        "↓ Download Register Summary (CSV)",
+                        pd.DataFrame(reg_rows_csv).to_csv(index=False).encode("utf-8"),
+                        f"enrollment_register_{datetime.now().strftime('%Y%m%d')}.csv",
+                        "text/csv",
+                        use_container_width=True
+                    )
+                    st.caption("பதிவிறக்கிய HTML கோப்பை Chrome-ல் திறந்து **Ctrl + P** அழுத்தினால் A4 Landscape-ல் போட்டோவுடன் Print எடுக்கலாம்.")
+                    components.html(reg_html, height=680, scrolling=True)
 
 # ==========================================================
 # MODULE B: TEST / OMR EVALUATION (Manual Test + Invalid Marks)
@@ -2902,24 +3072,21 @@ elif st.session_state.app_page == "test":
                 cand_rank = next((i + 1 for i, r in enumerate(ranked_sorted) if r["id"] == rec["id"]), None) if ranked_sorted is not None else None
                 rank_badge = f"<span class='sd-stat-chip sd-chip-navy'>Rank #{cand_rank}</span>" if cand_rank is not None else ""
                 st.markdown(
-                    f"""<div class="sd-score-wrap">
-                        <div class="sd-score-top">
-                            <div style="font-size:15px;font-weight:800;color:#0f294a;">{_esc(format_record_title(rec))}</div>
-                            <div style="display:flex;align-items:center;gap:8px;">
-                                {rank_badge}
-                                <span style="font-size:17px;font-weight:800;color:#0f294a;">{rec['Total Marks']} / {max_m} <span style="font-size:12px;color:#64748b;">({pct:.1f}%)</span></span>
-                            </div>
-                        </div>
-                        <div class="sd-score-bar-bg"><div class="sd-score-bar-fill" style="width:{pct:.1f}%;"></div></div>
-                        <div class="sd-stat-row">
-                            <span class="sd-stat-chip sd-chip-green">✓ Correct: {rec['Correct']}/{rec_q}</span>
-                            <span class="sd-stat-chip sd-chip-cyan">★ Grace: {rec.get('Invalid / Grace', 0)}</span>
-                            <span class="sd-stat-chip sd-chip-red">✕ Wrong: {rec['Wrong']}</span>
-                            <span class="sd-stat-chip sd-chip-amber">◎ Double: {rec['Double Shaded']}</span>
-                            <span class="sd-stat-chip sd-chip-slate">E: {rec['Option E']}</span>
-                            <span class="sd-stat-chip sd-chip-slate">Blank: {rec['Unanswered']}</span>
-                        </div>
-                    </div>""",
+                    f'<div class="sd-score-wrap">'
+                    f'<div class="sd-score-top">'
+                    f'<div style="font-size:15px;font-weight:800;color:#0f294a;">{_esc(format_record_title(rec))}</div>'
+                    f'<div style="display:flex;align-items:center;gap:8px;">{rank_badge}'
+                    f'<span style="font-size:17px;font-weight:800;color:#0f294a;">{rec["Total Marks"]} / {max_m} <span style="font-size:12px;color:#64748b;">({pct:.1f}%)</span></span>'
+                    f'</div></div>'
+                    f'<div class="sd-score-bar-bg"><div class="sd-score-bar-fill" style="width:{pct:.1f}%;"></div></div>'
+                    f'<div class="sd-stat-row">'
+                    f'<span class="sd-stat-chip sd-chip-green">✓ Correct: {rec["Correct"]}/{rec_q}</span>'
+                    f'<span class="sd-stat-chip sd-chip-cyan">★ Grace: {rec.get("Invalid / Grace", 0)}</span>'
+                    f'<span class="sd-stat-chip sd-chip-red">✕ Wrong: {rec["Wrong"]}</span>'
+                    f'<span class="sd-stat-chip sd-chip-amber">◎ Double: {rec["Double Shaded"]}</span>'
+                    f'<span class="sd-stat-chip sd-chip-slate">E: {rec["Option E"]}</span>'
+                    f'<span class="sd-stat-chip sd-chip-slate">Blank: {rec["Unanswered"]}</span>'
+                    f'</div></div>',
                     unsafe_allow_html=True,
                 )
                 render_inline_details_editor(rec, f"{state_key_prefix}_card", current_tab_lock)
@@ -3220,7 +3387,6 @@ elif st.session_state.app_page == "settings":
 
     col_s1, col_s2, col_s3 = st.columns(3, gap="medium")
 
-    # 1. Gemini Handwriting OCR Card
     with col_s1:
         g_enabled = bool(cur_cfg.get("enable_gemini_ocr", True))
         if not g_key_val:
@@ -3230,21 +3396,12 @@ elif st.session_state.app_page == "settings":
         else:
             g_badge = '<span class="sd-badge sd-badge-off">○ Disabled (OFF)</span>'
         st.markdown(
-            f"""<div class="sd-set-card">
-                <div class="sd-set-head">
-                    <div class="sd-set-title">Gemini Name OCR</div>
-                    {g_badge}
-                </div>
-                <div class="sd-set-desc">OMR தாளில் கையெழுத்தில் எழுதிய மாணவர் பெயரைத் தானாகப் படித்து நிரப்பும்.</div>
-                <div class="sd-set-meta">API Key: {_esc(mask_secret_preview(g_key_val))}</div>
-            </div>""",
+            f'<div class="sd-set-card"><div class="sd-set-head"><div class="sd-set-title">Gemini Name OCR</div>{g_badge}</div>'
+            f'<div class="sd-set-desc">OMR தாளில் கையெழுத்தில் எழுதிய மாணவர் பெயரைத் தானாகப் படித்து நிரப்பும்.</div>'
+            f'<div class="sd-set-meta">API Key: {_esc(mask_secret_preview(g_key_val))}</div></div>',
             unsafe_allow_html=True,
         )
-        new_g_toggle = st.toggle(
-            "Enable Gemini Handwriting OCR",
-            value=g_enabled,
-            key="set_toggle_gemini_ocr"
-        )
+        new_g_toggle = st.toggle("Enable Gemini Handwriting OCR", value=g_enabled, key="set_toggle_gemini_ocr")
         if new_g_toggle != g_enabled:
             cur_cfg["enable_gemini_ocr"] = new_g_toggle
             save_app_settings(cur_cfg)
@@ -3253,12 +3410,9 @@ elif st.session_state.app_page == "settings":
         if st.button("Test Gemini API Key", use_container_width=True, key="set_btn_test_gemini"):
             with st.spinner("Gemini API Key சோதிக்கப்படுகிறது..."):
                 ok_g, msg_g = test_gemini_api_key()
-            if ok_g:
-                st.success(msg_g)
-            else:
-                st.error(msg_g)
+            if ok_g: st.success(msg_g)
+            else: st.error(msg_g)
 
-    # 2. Google Drive Auto-Backup Card
     with col_s2:
         d_enabled = bool(cur_cfg.get("enable_gdrive_backup", True))
         d_configured = bool(gd_u and gd_f)
@@ -3269,21 +3423,12 @@ elif st.session_state.app_page == "settings":
         else:
             d_badge = '<span class="sd-badge sd-badge-off">○ Auto-Backup OFF</span>'
         st.markdown(
-            f"""<div class="sd-set-card">
-                <div class="sd-set-head">
-                    <div class="sd-set-title">Google Drive Sync</div>
-                    {d_badge}
-                </div>
-                <div class="sd-set-desc">Tests, Answer Keys, Candidates மற்றும் OMR Scans அனைத்தையும் தானாக Backup/Restore செய்யும்.</div>
-                <div class="sd-set-meta">Folder ID: {_esc(mask_secret_preview(gd_f))}</div>
-            </div>""",
+            f'<div class="sd-set-card"><div class="sd-set-head"><div class="sd-set-title">Google Drive Sync</div>{d_badge}</div>'
+            f'<div class="sd-set-desc">Tests, Answer Keys, Candidates மற்றும் OMR Scans அனைத்தையும் தானாக Backup/Restore செய்யும்.</div>'
+            f'<div class="sd-set-meta">Folder ID: {_esc(mask_secret_preview(gd_f))}</div></div>',
             unsafe_allow_html=True,
         )
-        new_d_toggle = st.toggle(
-            "Enable Google Drive Auto-Backup",
-            value=d_enabled,
-            key="set_toggle_gdrive_backup"
-        )
+        new_d_toggle = st.toggle("Enable Google Drive Auto-Backup", value=d_enabled, key="set_toggle_gdrive_backup")
         if new_d_toggle != d_enabled:
             cur_cfg["enable_gdrive_backup"] = new_d_toggle
             save_app_settings(cur_cfg, sync_cloud=new_d_toggle)
@@ -3293,19 +3438,14 @@ elif st.session_state.app_page == "settings":
         if dc_a.button("Test Drive Sync", use_container_width=True, key="set_btn_test_drive"):
             with st.spinner("Google Drive இணைப்பு சோதிக்கப்படுகிறது..."):
                 ok_d, msg_d = test_gdrive_connection()
-            if ok_d:
-                st.success(msg_d)
-            else:
-                st.error(msg_d)
+            if ok_d: st.success(msg_d)
+            else: st.error(msg_d)
         if dc_b.button("Restore Tests", use_container_width=True, key="set_btn_restore_tests", disabled=(not d_configured)):
             with st.spinner("Google Drive-லிருந்து Test பட்டியல் Restore ஆகிறது..."):
                 ok_r, msg_r = restore_tests_index_from_gdrive()
-            if ok_r:
-                st.success(msg_r)
-            else:
-                st.warning(msg_r)
+            if ok_r: st.success(msg_r)
+            else: st.warning(msg_r)
 
-    # 3. Enrollment Google Form Sync Card
     with col_s3:
         e_enabled = bool(cur_cfg.get("enable_enrollment_autosync", True))
         e_configured = bool(enr_u)
@@ -3316,21 +3456,12 @@ elif st.session_state.app_page == "settings":
         else:
             e_badge = '<span class="sd-badge sd-badge-off">○ Auto-Sync OFF</span>'
         st.markdown(
-            f"""<div class="sd-set-card">
-                <div class="sd-set-head">
-                    <div class="sd-set-title">Enrollment Form Sync</div>
-                    {e_badge}
-                </div>
-                <div class="sd-set-desc">Enrollment பக்கம் திறந்தவுடன் Google Form மாணவர் பதிவுகளைத் தானாக Sync செய்யும்.</div>
-                <div class="sd-set-meta">Webhook: {_esc("Configured" if e_configured else "Not configured")} | Token: {_esc(mask_secret_preview(enr_t))}</div>
-            </div>""",
+            f'<div class="sd-set-card"><div class="sd-set-head"><div class="sd-set-title">Enrollment Form Sync</div>{e_badge}</div>'
+            f'<div class="sd-set-desc">Enrollment பக்கம் திறந்தவுடன் Google Form மாணவர் பதிவுகளைத் தானாக Sync செய்யும்.</div>'
+            f'<div class="sd-set-meta">Webhook: {_esc("Configured" if e_configured else "Not configured")} | Token: {_esc(mask_secret_preview(enr_t))}</div></div>',
             unsafe_allow_html=True,
         )
-        new_e_toggle = st.toggle(
-            "Auto-Sync Enrollment on Open",
-            value=e_enabled,
-            key="set_toggle_enr_autosync"
-        )
+        new_e_toggle = st.toggle("Auto-Sync Enrollment on Open", value=e_enabled, key="set_toggle_enr_autosync")
         if new_e_toggle != e_enabled:
             cur_cfg["enable_enrollment_autosync"] = new_e_toggle
             save_app_settings(cur_cfg)
@@ -3339,42 +3470,19 @@ elif st.session_state.app_page == "settings":
         if st.button("Test Enrollment Sync", use_container_width=True, key="set_btn_test_enr"):
             with st.spinner("Google Form Sync சோதிக்கப்படுகிறது..."):
                 ok_e, msg_e = test_enrollment_connection()
-            if ok_e:
-                st.success(msg_e)
-            else:
-                st.error(msg_e)
+            if ok_e: st.success(msg_e)
+            else: st.error(msg_e)
 
     st.divider()
     st.markdown("#### Default Preferences")
     with st.container(border=True):
         with st.form("app_defaults_form"):
-            p_centre = st.text_input(
-                "Default OMR Institution / Centre Heading",
-                value=str(cur_cfg.get("default_centre_title", DEFAULT_APP_SETTINGS["default_centre_title"])),
-            )
-            p_enr_hdr = st.text_input(
-                "Default Printable Enrollment Form & ID Card Heading",
-                value=str(cur_cfg.get("default_enr_heading", DEFAULT_APP_SETTINGS["default_enr_heading"])),
-            )
+            p_centre = st.text_input("Default OMR Institution / Centre Heading", value=str(cur_cfg.get("default_centre_title", DEFAULT_APP_SETTINGS["default_centre_title"])))
+            p_enr_hdr = st.text_input("Default Printable Enrollment Form & ID Card Heading", value=str(cur_cfg.get("default_enr_heading", DEFAULT_APP_SETTINGS["default_enr_heading"])))
             pc1, pc2, pc3 = st.columns(3)
-            p_mpq = pc1.number_input(
-                "Default Marks per Question",
-                min_value=0.5, max_value=5.0,
-                value=float(cur_cfg.get("default_marks_per_q", 1.5)),
-                step=0.5,
-            )
-            p_sens = pc2.slider(
-                "Default Shading Sensitivity",
-                0.25, 0.75,
-                float(cur_cfg.get("default_sensitivity", 0.45)),
-                0.05,
-            )
-            p_spot = int(pc3.number_input(
-                "Default On-Spot OMR Sheet Count",
-                min_value=1, max_value=1000,
-                value=int(cur_cfg.get("default_onspot_count", 1)),
-                step=1,
-            ))
+            p_mpq = pc1.number_input("Default Marks per Question", min_value=0.5, max_value=5.0, value=float(cur_cfg.get("default_marks_per_q", 1.5)), step=0.5)
+            p_sens = pc2.slider("Default Shading Sensitivity", 0.25, 0.75, float(cur_cfg.get("default_sensitivity", 0.45)), 0.05)
+            p_spot = int(pc3.number_input("Default On-Spot OMR Sheet Count", min_value=1, max_value=1000, value=int(cur_cfg.get("default_onspot_count", 1)), step=1))
             fb1, fb2 = st.columns([2, 1])
             submitted_prefs = fb1.form_submit_button("Save Default Preferences", type="primary", use_container_width=True)
             reset_prefs = fb2.form_submit_button("Reset to Defaults", use_container_width=True)
