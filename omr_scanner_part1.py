@@ -2309,14 +2309,14 @@ if st.session_state.app_page == "home":
     _, col_enr, col_test, _ = st.columns([0.35, 2.15, 2.15, 0.35], gap="large")
     with col_enr:
         st.markdown(
-            f"""<div class="sd-home-card">
-                <div class="sd-hc-top">
-                    <div class="sd-hc-icon">{SVG_ICONS['enroll']}</div>
-                    {enr_badge_html}
-                </div>
-                <div class="sd-hc-title">Student Enrollment</div>
-                <div class="sd-hc-desc">மாணவர் பதிவுப் பட்டியல், QR ID Card, Printable A4 Form மற்றும் OMR Candidate பட்டியல்.</div>
-            </div>""",
+            f'<div class="sd-home-card">'
+            f'<div class="sd-hc-top">'
+            f'<div class="sd-hc-icon">{SVG_ICONS["enroll"]}</div>'
+            f'{enr_badge_html}'
+            f'</div>'
+            f'<div class="sd-hc-title">Student Enrollment</div>'
+            f'<div class="sd-hc-desc">மாணவர் பதிவுப் பட்டியல், QR ID Card, Printable A4 Form மற்றும் OMR Candidate பட்டியல்.</div>'
+            f'</div>',
             unsafe_allow_html=True,
         )
         if st.button("Open Enrollment →", type="primary", use_container_width=True, key="home_btn_enrollment"):
@@ -2324,25 +2324,18 @@ if st.session_state.app_page == "home":
 
     with col_test:
         st.markdown(
-            f"""<div class="sd-home-card">
-                <div class="sd-hc-top">
-                    <div class="sd-hc-icon">{SVG_ICONS['test']}</div>
-                    {test_badge_html}
-                </div>
-                <div class="sd-hc-title">Test &amp; OMR Evaluation</div>
-                <div class="sd-hc-desc">OMR விடைத்தாள் மதிப்பீடு, Rank List, WhatsApp முடிவுகள் அனுப்புதல் மற்றும் Custom OMR உருவாக்கம்.</div>
-            </div>""",
+            f'<div class="sd-home-card">'
+            f'<div class="sd-hc-top">'
+            f'<div class="sd-hc-icon">{SVG_ICONS["test"]}</div>'
+            f'{test_badge_html}'
+            f'</div>'
+            f'<div class="sd-hc-title">Test &amp; OMR Evaluation</div>'
+            f'<div class="sd-hc-desc">OMR விடைத்தாள் மதிப்பீடு, Rank List, WhatsApp முடிவுகள் அனுப்புதல் மற்றும் Custom OMR உருவாக்கம்.</div>'
+            f'</div>',
             unsafe_allow_html=True,
         )
         if st.button("Open Test & OMR →", type="primary", use_container_width=True, key="home_btn_test"):
             navigate_to_page("test")
-
-    st.write("")
-    _, col_set_btn, _ = st.columns([1.8, 1.4, 1.8])
-    with col_set_btn:
-        if st.button("⚙ App Settings", use_container_width=True, key="home_btn_settings"):
-            navigate_to_page("settings")
-
 # ==========================================================
 # MODULE A: ENROLLMENT (3 Direct Tabs + Split-Screen Preview)
 # ==========================================================
@@ -3424,4 +3417,3 @@ elif st.session_state.app_page == "settings":
             )
         st.markdown("".join(rows_html), unsafe_allow_html=True)
         st.caption("Secrets-ஐ மாற்ற: Local PC-ல் `.streamlit/secrets.toml` கோப்பையும், Streamlit Cloud-ல் **Manage app → Settings → Secrets** பகுதியையும் பயன்படுத்தவும்.")
-
