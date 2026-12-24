@@ -3091,91 +3091,154 @@ elif st.session_state.app_page == "test":
             render_bg_status_live(active_test_id)
 
         def render_inline_details_editor(rec, key_prefix, current_tab_lock):
-            col_img, col_form = st.columns([1.2, 2.8])
-            with col_img:
-                sp = os.path.join(TEST_DIR, rec.get("strip_file", ""))
-                if rec.get("strip_file") and os.path.exists(sp): st.image(sp, caption="Candidate Box", use_container_width=True)
-            with col_form:
-                reg_val = rec.get("Reg No", "").strip()
-                if reg_val: st.caption(f"✓ ID: **{reg_val}** (தேவைப்பட்டால் கீழே எடிட் செய்யலாம்)")
-                else: st.caption("⚠ Barcode தெளிவாகப் படிக்கப்படவில்லை — கீழே Reg / Spot ID-ஐ உள்ளிடவும்.")
-                r1, r2 = st.columns([1.2, 2.8])
-                in_reg = r1.text_input("Reg / Spot ID", value=reg_val, key=f"{key_prefix}_reg_{active_test_id}_{rec['id']}")
-                in_name = r2.text_input("Candidate Name", value=rec.get("Candidate Name", ""), key=f"{key_prefix}_name_{active_test_id}_{rec['id']}")
-                f1, f2, f3, f4, f5 = st.columns([1.7, 1.7, 1.2, 1.1, 1.0])
-                in_mobile = f1.text_input("Mobile No", value=rec.get("Mobile No", ""), key=f"{key_prefix}_mob_{active_test_id}_{rec['id']}")
-                in_dob = f2.text_input("DOB (DD/MM/YYYY)", value=rec.get("Date of Birth", ""), key=f"{key_prefix}_dob_{active_test_id}_{rec['id']}")
-                cur_gen = rec.get("Gender", ""); gen_opts = GENDER_LIST if cur_gen in GENDER_LIST else [cur_gen] + GENDER_LIST
-                in_gender = f3.selectbox("Gender", options=gen_opts, index=gen_opts.index(cur_gen), key=f"{key_prefix}_gen_{active_test_id}_{rec['id']}")
-                cur_comm = rec.get("Community", ""); comm_opts = COMMUNITY_LIST if cur_comm in COMMUNITY_LIST else [cur_comm] + COMMUNITY_LIST
-                in_comm = f4.selectbox("Community", options=comm_opts, index=comm_opts.index(cur_comm), key=f"{key_prefix}_comm_{active_test_id}_{rec['id']}")
-                cur_pstm = rec.get("PSTM", ""); pstm_opts = PSTM_LIST if cur_pstm in PSTM_LIST else [cur_pstm] + PSTM_LIST
-                in_pstm = f5.selectbox("PSTM", options=pstm_opts, index=pstm_opts.index(cur_pstm), key=f"{key_prefix}_pstm_{active_test_id}_{rec['id']}")
-                if st.button("Save Candidate Details", type="primary", key=f"{key_prefix}_save_{active_test_id}_{rec['id']}", use_container_width=True):
-                    st.session_state.current_tab = current_tab_lock
-                    update_candidate_info(HISTORY_FILE, rec["id"], in_reg, in_name, in_mobile, in_dob, in_gender, in_comm, in_pstm, test_id=active_test_id, test_name=active_test_name, exam_date=active_test_date)
-                    st.toast(f"'{in_name.strip() or in_reg.strip()}' விவரங்கள் சேமிக்கப்பட்டன!"); st.rerun()
+            st.markdown("##### Candidate Details Editor")
+            sp = os.path.join(TEST_DIR, rec.get("strip_file", ""))
+            if rec.get("strip_file") and os.path.exists(sp):
+                st.image(sp, width=260)
+            reg_val = rec.get("Reg No", "").strip()
+            if not reg_val:
+                st.caption("⚠ Barcode தெளிவாகப் படிக்கப்படவில்லை — கீழே Reg / Spot ID-ஐ உள்ளிடவும்.")
+            r1, r2 = st.columns(2)
+            in_reg = r1.text_input("Reg / Spot ID", value=reg_val, key=f"{key_prefix}_reg_{active_test_id}_{rec['id']}")
+            in_name = r2.text_input("Candidate Name", value=rec.get("Candidate Name", ""), key=f"{key_prefix}_name_{active_test_id}_{rec['id']}")
+
+            m1, m2 = st.columns(2)
+            in_mobile = m1.text_input("Mobile No", value=rec.get("Mobile No", ""), key=f"{key_prefix}_mob_{active_test_id}_{rec['id']}")
+            in_dob = m2.text_input("DOB (DD/MM/YYYY)", value=rec.get("Date of Birth", ""), key=f"{key_prefix}_dob_{active_test_id}_{rec['id']}")
+
+            g1, g2, g3 = st.columns(3)
+            cur_gen = rec.get("Gender", "")
+            gen_opts = GENDER_LIST if cur_gen in GENDER_LIST else [cur_gen] + GENDER_LIST
+            in_gender = g1.selectbox("Gender", options=gen_opts, index=gen_opts.index(cur_gen), key=f"{key_prefix}_gen_{active_test_id}_{rec['id']}")
+            cur_comm = rec.get("Community", "")
+            comm_opts = COMMUNITY_LIST if cur_comm in COMMUNITY_LIST else [cur_comm] + COMMUNITY_LIST
+            in_comm = g2.selectbox("Community", options=comm_opts, index=comm_opts.index(cur_comm), key=f"{key_prefix}_comm_{active_test_id}_{rec['id']}")
+            cur_pstm = rec.get("PSTM", "")
+            pstm_opts = PSTM_LIST if cur_pstm in PSTM_LIST else [cur_pstm] + PSTM_LIST
+            in_pstm = g3.selectbox("PSTM", options=pstm_opts, index=pstm_opts.index(cur_pstm), key=f"{key_prefix}_pstm_{active_test_id}_{rec['id']}")
+
+            if st.button("💾 Save Candidate Details", type="primary", key=f"{key_prefix}_save_{active_test_id}_{rec['id']}", use_container_width=True):
+                st.session_state.current_tab = current_tab_lock
+                update_candidate_info(
+                    HISTORY_FILE, rec["id"], in_reg, in_name, in_mobile, in_dob, in_gender, in_comm, in_pstm,
+                    test_id=active_test_id, test_name=active_test_name, exam_date=active_test_date
+                )
+                st.toast(f"'{in_name.strip() or in_reg.strip()}' விவரங்கள் சேமிக்கப்பட்டன!")
+                st.rerun()
 
         def render_swipeable_result_carousel(records_list, state_key_prefix, current_tab_lock, ranked_sorted=None, extra_note="", allow_delete=False, dup_lookup=None):
             total = len(records_list)
-            if total == 0: return
+            if total == 0:
+                return
             idx_key = f"{state_key_prefix}_idx_{active_test_id}"
             st.session_state[idx_key] = max(0, min(total - 1, st.session_state.get(idx_key, 0)))
             cur_idx = st.session_state[idx_key]
             rec = records_list[cur_idx]
             rec_q = int(rec.get("Total Questions") or eval_q_count)
-            max_m = max(round(rec_q * marks_per_q, 2), 0.1)
-            pct = min(100.0, max(0.0, (float(rec.get("Total Marks", 0)) / max_m) * 100.0))
+            grace_cnt = int(rec.get("Invalid / Grace", 0) or 0)
+            grace_marks = round(grace_cnt * marks_per_q, 2)
+            grace_display = f"{grace_cnt} (+{grace_marks})" if grace_cnt > 0 else "0"
 
-            nav_prev, nav_mid, nav_next = st.columns([1.1, 2.8, 1.1])
-            if nav_prev.button("← Previous", key=f"{state_key_prefix}_prev_{active_test_id}_{cur_idx}", disabled=(cur_idx <= 0), use_container_width=True):
-                st.session_state.current_tab = current_tab_lock; st.session_state[idx_key] = cur_idx - 1; st.rerun()
-            sel_idx = nav_mid.selectbox("Candidate Result Selector", options=list(range(total)), index=cur_idx, format_func=lambda i: f"{i+1}/{total} — {format_record_title(records_list[i])} ({records_list[i]['Total Marks']} Marks)", label_visibility="collapsed", key=f"{state_key_prefix}_jump_{active_test_id}_{cur_idx}")
-            if sel_idx != cur_idx:
-                st.session_state.current_tab = current_tab_lock; st.session_state[idx_key] = sel_idx; st.rerun()
-            if nav_next.button("Next →", type="primary", key=f"{state_key_prefix}_next_{active_test_id}_{cur_idx}", disabled=(cur_idx >= total - 1), use_container_width=True):
-                st.session_state.current_tab = current_tab_lock; st.session_state[idx_key] = cur_idx + 1; st.rerun()
-
-            render_swipe_gesture_pad(cur_idx, total, f"{format_record_title(rec)}  |  Marks: {rec['Total Marks']} ({rec['Correct']}/{rec_q})")
             with st.container(border=True):
-                if dup_lookup and dup_lookup.get(rec["id"]): st.warning(format_duplicate_alert_text(dup_lookup[rec["id"]], rec["Total Marks"]))
+                # Top Bar: Selector on Left, Previous / Next on Right
+                nav_sel, nav_gap, nav_prev, nav_next = st.columns([2.6, 1.0, 0.9, 0.9])
+                sel_idx = nav_sel.selectbox(
+                    "Candidate Result Selector",
+                    options=list(range(total)),
+                    index=cur_idx,
+                    format_func=lambda i: f"{i + 1} / {total} — {format_record_title(records_list[i])} ({records_list[i]['Total Marks']} Marks)",
+                    label_visibility="collapsed",
+                    key=f"{state_key_prefix}_jump_{active_test_id}_{cur_idx}"
+                )
+                if sel_idx != cur_idx:
+                    st.session_state.current_tab = current_tab_lock
+                    st.session_state[idx_key] = sel_idx
+                    st.rerun()
+                if nav_prev.button("← Previous", key=f"{state_key_prefix}_prev_{active_test_id}_{cur_idx}", disabled=(cur_idx <= 0), use_container_width=True):
+                    st.session_state.current_tab = current_tab_lock
+                    st.session_state[idx_key] = cur_idx - 1
+                    st.rerun()
+                if nav_next.button("Next →", type="primary", key=f"{state_key_prefix}_next_{active_test_id}_{cur_idx}", disabled=(cur_idx >= total - 1), use_container_width=True):
+                    st.session_state.current_tab = current_tab_lock
+                    st.session_state[idx_key] = cur_idx + 1
+                    st.rerun()
+
+                render_swipe_gesture_pad(cur_idx, total, f"{format_record_title(rec)}  |  Marks: {rec['Total Marks']}")
+
+                if dup_lookup and dup_lookup.get(rec["id"]):
+                    st.warning(format_duplicate_alert_text(dup_lookup[rec["id"]], rec["Total Marks"]))
+
+                # 7 Metric Cards in a Single Row
                 cand_rank = next((i + 1 for i, r in enumerate(ranked_sorted) if r["id"] == rec["id"]), None) if ranked_sorted is not None else None
-                rank_badge = f"<span class='sd-stat-chip sd-chip-navy'>Rank #{cand_rank}</span>" if cand_rank is not None else ""
+                rank_tag = f" &bull; Rank #{cand_rank}" if cand_rank is not None else ""
                 st.markdown(
-                    f'<div class="sd-score-wrap">'
-                    f'<div class="sd-score-top">'
-                    f'<div style="font-size:15px;font-weight:800;color:#0f294a;">{_esc(format_record_title(rec))}</div>'
-                    f'<div style="display:flex;align-items:center;gap:8px;">{rank_badge}'
-                    f'<span style="font-size:17px;font-weight:800;color:#0f294a;">{rec["Total Marks"]} / {max_m} <span style="font-size:12px;color:#64748b;">({pct:.1f}%)</span></span>'
-                    f'</div></div>'
-                    f'<div class="sd-score-bar-bg"><div class="sd-score-bar-fill" style="width:{pct:.1f}%;"></div></div>'
-                    f'<div class="sd-stat-row">'
-                    f'<span class="sd-stat-chip sd-chip-green">✓ Correct: {rec["Correct"]}/{rec_q}</span>'
-                    f'<span class="sd-stat-chip sd-chip-cyan">★ Grace: {rec.get("Invalid / Grace", 0)}</span>'
-                    f'<span class="sd-stat-chip sd-chip-red">✕ Wrong: {rec["Wrong"]}</span>'
-                    f'<span class="sd-stat-chip sd-chip-amber">◎ Double: {rec["Double Shaded"]}</span>'
-                    f'<span class="sd-stat-chip sd-chip-slate">E: {rec["Option E"]}</span>'
-                    f'<span class="sd-stat-chip sd-chip-slate">Blank: {rec["Unanswered"]}</span>'
-                    f'</div></div>',
+                    f'<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin:10px 0 16px 0;">'
+                    f'<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 6px;text-align:center;">'
+                    f'<div style="font-size:11px;font-weight:600;color:#64748b;">Correct</div>'
+                    f'<div style="font-size:18px;font-weight:800;color:#15803d;margin-top:2px;">{rec["Correct"]}/{rec_q}</div></div>'
+                    f'<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 6px;text-align:center;">'
+                    f'<div style="font-size:11px;font-weight:600;color:#64748b;">Wrong</div>'
+                    f'<div style="font-size:18px;font-weight:800;color:#dc2626;margin-top:2px;">{rec["Wrong"]}</div></div>'
+                    f'<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 6px;text-align:center;">'
+                    f'<div style="font-size:11px;font-weight:600;color:#64748b;">Double Shaded</div>'
+                    f'<div style="font-size:18px;font-weight:800;color:#0f172a;margin-top:2px;">{rec["Double Shaded"]}</div></div>'
+                    f'<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 6px;text-align:center;">'
+                    f'<div style="font-size:11px;font-weight:600;color:#64748b;">Option E</div>'
+                    f'<div style="font-size:18px;font-weight:800;color:#0f172a;margin-top:2px;">{rec["Option E"]}</div></div>'
+                    f'<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 6px;text-align:center;">'
+                    f'<div style="font-size:11px;font-weight:600;color:#64748b;">Unanswered</div>'
+                    f'<div style="font-size:18px;font-weight:800;color:#0f172a;margin-top:2px;">{rec["Unanswered"]}</div></div>'
+                    f'<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 6px;text-align:center;">'
+                    f'<div style="font-size:11px;font-weight:600;color:#64748b;">Invalid (Grace)</div>'
+                    f'<div style="font-size:18px;font-weight:800;color:#7c3aed;margin-top:2px;">{grace_display}</div></div>'
+                    f'<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:10px 6px;text-align:center;">'
+                    f'<div style="font-size:11px;font-weight:700;color:#1e40af;">Total Marks{rank_tag}</div>'
+                    f'<div style="font-size:18px;font-weight:800;color:#1d4ed8;margin-top:2px;">{rec["Total Marks"]}</div></div>'
+                    f'</div>',
                     unsafe_allow_html=True,
                 )
-                render_inline_details_editor(rec, f"{state_key_prefix}_card", current_tab_lock)
-                if ranked_sorted is not None:
-                    render_single_persistent_whatsapp_button(active_test_id, rec, build_whatsapp_result_url(rec, active_test_name, exam_date=active_test_date, rank=cand_rank, total_q=rec_q, marks_per_q=marks_per_q, extra_note=extra_note))
-                if st.checkbox("Show Annotated OMR Sheet", value=True, key=f"{state_key_prefix}_show_img_{active_test_id}_{rec['id']}"):
-                    img_path = os.path.join(TEST_DIR, rec.get("img_file", ""))
-                    if os.path.exists(img_path): st.image(img_path, caption="Green: Correct | Cyan: Invalid/Grace | Red: Wrong | Orange: Double-Shaded | Blue: Actual Key | Grey: Option E", use_container_width=True)
-                if allow_delete:
-                    safe_tf = "".join(c if c.isalnum() or c in ("-", "_") else "_" for c in active_test_name)
-                    c_dl, c_del = st.columns(2)
-                    ap = os.path.join(TEST_DIR, rec.get("audit_file", ""))
-                    if os.path.exists(ap):
-                        with open(ap, "rb") as af:
-                            c_dl.download_button(f"↓ Download {rec_q}-Q Audit CSV", af.read(), f"{safe_tf}_audit_{rec.get('Reg No', rec['id'])}.csv", "text/csv", key=f"{state_key_prefix}_dl_{active_test_id}_{rec['id']}", use_container_width=True)
-                    if c_del.button("Delete This Scan", key=f"{state_key_prefix}_del_{active_test_id}_{rec['id']}", use_container_width=True):
-                        st.session_state.current_tab = current_tab_lock
-                        delete_scan_record(TEST_DIR, HISTORY_FILE, rec["id"], test_id=active_test_id, test_name=active_test_name, exam_date=active_test_date)
-                        st.toast("பதிவு நீக்கப்பட்டது!"); st.rerun()
+
+                # 2-Column Split: Left = Candidate Details Editor + Actions, Right = Annotated OMR Sheet
+                col_left, col_right = st.columns([1.05, 1.0], gap="large")
+                with col_left:
+                    render_inline_details_editor(rec, f"{state_key_prefix}_card", current_tab_lock)
+                    if ranked_sorted is not None:
+                        render_single_persistent_whatsapp_button(
+                            active_test_id, rec,
+                            build_whatsapp_result_url(
+                                rec, active_test_name, exam_date=active_test_date,
+                                rank=cand_rank, total_q=rec_q, marks_per_q=marks_per_q, extra_note=extra_note
+                            )
+                        )
+                    if allow_delete:
+                        safe_tf = "".join(c if c.isalnum() or c in ("-", "_") else "_" for c in active_test_name)
+                        ap = os.path.join(TEST_DIR, rec.get("audit_file", ""))
+                        if os.path.exists(ap):
+                            with open(ap, "rb") as af:
+                                st.download_button(
+                                    f"↓ Download {rec_q}-Q Audit CSV",
+                                    af.read(),
+                                    f"{safe_tf}_audit_{rec.get('Reg No', rec['id'])}.csv",
+                                    "text/csv",
+                                    key=f"{state_key_prefix}_dl_{active_test_id}_{rec['id']}",
+                                    use_container_width=True
+                                )
+                        if st.button("🗑 Delete This Scan", key=f"{state_key_prefix}_del_{active_test_id}_{rec['id']}", use_container_width=True):
+                            st.session_state.current_tab = current_tab_lock
+                            delete_scan_record(TEST_DIR, HISTORY_FILE, rec["id"], test_id=active_test_id, test_name=active_test_name, exam_date=active_test_date)
+                            st.toast("பதிவு நீக்கப்பட்டது!")
+                            st.rerun()
+
+                with col_right:
+                    if st.checkbox("Show Annotated OMR Sheet", value=True, key=f"{state_key_prefix}_show_img_{active_test_id}_{rec['id']}"):
+                        img_path = os.path.join(TEST_DIR, rec.get("img_file", ""))
+                        if os.path.exists(img_path):
+                            with st.container(border=True):
+                                st.image(
+                                    img_path,
+                                    caption="Green: Correct | Cyan: Invalid/Grace | Red: Wrong | Orange: Double-Shaded | Blue: Actual Key | Grey: Option E",
+                                    use_container_width=True
+                                )
 
         def run_batch_scanner_pipeline(uploaded_files, cache_key_prefix, order_state_key, carousel_prefix, current_tab_lock):
             store = get_bg_scan_store()
