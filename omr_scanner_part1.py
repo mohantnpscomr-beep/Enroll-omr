@@ -3143,7 +3143,7 @@ elif st.session_state.app_page == "test":
                         st.session_state[f"cand_hash_{active_test_id}"] = cand_hash
                         st.success("Candidates புதுப்பிக்கப்பட்டது!")
 
-            with st.expander("⚙ Scanner & Marks Settings", expanded=False):
+        with st.expander("⚙ Scanner & Marks Settings", expanded=False):
                 default_q_count = min(MAX_LAYOUT_Q, max(answer_key.keys())) if answer_key else MAX_LAYOUT_Q
                 eval_q_count = int(st.number_input(f"Questions (Max: {MAX_LAYOUT_Q})", min_value=1, max_value=MAX_LAYOUT_Q, value=int(default_q_count), step=1, key=f"eval_q_{active_test_id}_{MAX_LAYOUT_Q}_{key_hash}"))
                 marks_per_q = st.number_input("Marks per Question", min_value=0.5, max_value=5.0, value=float(APP_CFG.get("default_marks_per_q", 1.5)), step=0.5, key=f"mpq_{active_test_id}")
