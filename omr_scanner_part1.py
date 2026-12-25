@@ -3072,13 +3072,40 @@ elif st.session_state.app_page == "test":
                 answer_key = None
                 key_parse_err = f"Answer Key CSV படிப்பதில் பிழை: {e}"
 
-        with st.sidebar:
-            with st.expander("🔑 Answer Key & Candidates", expanded=(answer_key is None)):
-                uploaded_key = st.file_uploader("Upload Answer Key CSV", type=["csv"], key=f"key_uploader_{active_test_id}")
-                if uploaded_key is not None:
-                    new_key_bytes = uploaded_key.getvalue()
-                    new_key_hash = hashlib.md5(new_key_bytes).hexdigest()[:8]
-                    if new_key_hash != key_hash:
+        with st.expander("🔑 Answer Key & Candidates", expanded=(answer_key is None)):
+                chg_flag_key = f"show_chg_key_{active_test_id}"
+                up_ver_key = f"key_up_ver_{active_test_id}"
+                st.session_state.setdefault(chg_flag_key, False)
+                st.session_state.setdefault(up_ver_key, 0)
+
+                if st.session_state.pop(f"key_saved_toast_{active_test_id}", False):
+                    st.success("✓ புதிய Answer Key சேமிக்கப்பட்டு Replace செய்யப்பட்டது!")
+
+                if key_parse_err:
+                    st.error(key_parse_err)
+                elif answer_key:
+                    st.info(f"✓ Active Key: {len(answer_key)} Qs")
+                    if not st.session_state[chg_flag_key]:
+                        if st.button("🔄 Change Answer Key", use_container_width=True, key=f"btn_chg_key_{active_test_id}"):
+                            st.session_state[chg_flag_key] = True
+                            st.session_state[up_ver_key] += 1
+                            st.rerun()
+                else:
+                    st.warning("Answer Key Upload செய்யவில்லை.")
+
+                if (answer_key is None) or st.session_state[chg_flag_key]:
+                    uploaded_key = st.file_uploader(
+                        "Upload New Answer Key CSV",
+                        type=["csv"],
+                        key=f"key_uploader_{active_test_id}_{st.session_state[up_ver_key]}"
+                    )
+                    if st.session_state[chg_flag_key]:
+                        if st.button("Cancel", use_container_width=True, key=f"btn_cancel_chg_{active_test_id}"):
+                            st.session_state[chg_flag_key] = False
+                            st.rerun()
+
+                    if uploaded_key is not None:
+                        new_key_bytes = uploaded_key.getvalue()
                         with open(SAVED_KEY_FILE, "wb") as kf:
                             kf.write(new_key_bytes)
                         if _drive_backup_on:
@@ -3090,18 +3117,13 @@ elif st.session_state.app_page == "test":
                                 )
                             except Exception:
                                 pass
+                        st.session_state[chg_flag_key] = False
+                        st.session_state[up_ver_key] += 1
                         st.session_state[f"key_saved_toast_{active_test_id}"] = True
                         st.session_state[f"pending_auto_reeval_{active_test_id}"] = True
                         st.rerun()
-                if st.session_state.pop(f"key_saved_toast_{active_test_id}", False):
-                    st.success("Answer Key சேமிக்கப்பட்டது!")
-                if key_parse_err:
-                    st.error(key_parse_err)
-                elif answer_key:
-                    st.info(f"✓ Active Key: {len(answer_key)} Qs")
-                else:
-                    st.warning("Answer Key Upload செய்யவில்லை.")
 
+                st.divider()
                 uploaded_cands = st.file_uploader("Candidates CSV (Optional)", type=["csv"], key=f"cand_uploader_{active_test_id}")
                 if uploaded_cands is not None:
                     cand_bytes = uploaded_cands.getvalue()
