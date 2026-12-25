@@ -775,11 +775,17 @@ def build_printable_enrollment_form_html(heading, reg_no, row_dict, embed_images
     photo_src = _fetch_image_as_data_uri(raw_photo) if embed_images else _resolve_photo_src(raw_photo)
     sign_src = _fetch_image_as_data_uri(raw_sign) if embed_images else _resolve_photo_src(raw_sign)
 
-    sslc_yr, sslc_med = _pick_edu_pair(row_dict, ["sslc", "10th", "10 th", "x std"])
-    hsc_yr, hsc_med = _pick_edu_pair(row_dict, ["hsc", "12th", "12 th", "xii", "higher secondary"])
-    ug_yr, ug_med = _pick_edu_pair(row_dict, ["graduate", "ug", "u.g", "degree", "b.a", "b.sc", "b.com"], exclude_kws=["post", "pg", "p.g"])
-    pg_yr, pg_med = _pick_edu_pair(row_dict, ["post graduate", "postgraduate", "pg", "p.g", "m.a", "m.sc", "m.com"])
-    prof_yr, prof_med = _pick_edu_pair(row_dict, ["professional", "b.e", "b.tech", "mbbs", "ph.d", "diploma", "engineering"])
+    sslc_sel, sslc_yr, sslc_med = _pick_edu_details(row_dict, ["sslc", "iti", "10th", "10 th", "x std"])
+    hsc_sel, hsc_yr, hsc_med = _pick_edu_details(row_dict, ["hsc", "diploma", "12th", "12 th", "xii", "higher secondary"])
+    ug_sel, ug_yr, ug_med = _pick_edu_details(row_dict, ["graduate", "ug", "u.g", "b.a", "b.sc", "b.com"], exclude_kws=["post", "pg", "p.g"])
+    pg_sel, pg_yr, pg_med = _pick_edu_details(row_dict, ["post graduate", "postgraduate", "pg", "p.g", "m.a", "m.sc", "m.com"])
+    prof_sel, prof_yr, prof_med = _pick_edu_details(row_dict, ["professional", "b.e", "b.tech", "mbbs", "ph.d", "engineering"])
+
+    sslc_lbl = sslc_sel or "SSLC / ITI"
+    hsc_lbl = hsc_sel or "HSC / Diploma"
+    ug_lbl = f"Graduate ({ug_sel})" if ug_sel else "Graduate"
+    pg_lbl = f"Post Graduate ({pg_sel})" if pg_sel else "Post Graduate"
+    prof_lbl = f"Professional ({prof_sel})" if prof_sel else "Professional"
 
     comm_html = "".join(
         f"<span style='margin-right:12px;'>{'&#9745;' if community == c else '&#9744;'} {c}</span>"
