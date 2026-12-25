@@ -3255,13 +3255,13 @@ elif st.session_state.app_page == "test":
                             st.rerun()
 
                 with col_right:
-                if st.checkbox("Show Annotated OMR Sheet", value=True, key=f"{state_key_prefix}_show_img_{active_test_id}_{rec['id']}"):
-                    img_path = os.path.join(TEST_DIR, rec.get("img_file", ""))
-                    if rec.get("img_file") and os.path.isfile(img_path):
-                        st.image(
-                            img_path,
-                            caption="Green: Correct | Cyan: Invalid/Grace | Red: Wrong | Orange: Double-Shaded | Blue: Actual key | Grey: Option E",
-                            use_container_width=True,
+                    if st.checkbox("Show Annotated OMR Sheet", value=True, key=f"{state_key_prefix}_show_img_{active_test_id}_{rec['id']}"):
+                        img_path = os.path.join(TEST_DIR, rec.get("img_file", ""))
+                        if rec.get("img_file") and os.path.isfile(img_path):
+                            st.image(
+                                img_path,
+                                caption="Green: Correct | Cyan: Invalid/Grace | Red: Wrong | Orange: Double-Shaded | Blue: Actual key | Grey: Option E",
+                                use_container_width=True,
                         )
                     else:
                         st.info("💻 Online CBT Mock Test — OMR Sheet படம் இல்லை.")
