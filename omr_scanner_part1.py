@@ -3238,7 +3238,7 @@ elif st.session_state.app_page == "test":
                         safe_tf = "".join(c if c.isalnum() or c in ("-", "_") else "_" for c in active_test_name)
                         c_dl, c_del = st.columns(2)
                         ap = os.path.join(TEST_DIR, rec.get("audit_file", ""))
-                        if os.path.exists(ap):
+                        if rec.get("audit_file") and os.path.isfile(ap):
                             with open(ap, "rb") as af:
                                 c_dl.download_button(
                                     f"↓ {rec_q}-Q Audit CSV",
