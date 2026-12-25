@@ -3257,13 +3257,14 @@ elif st.session_state.app_page == "test":
                 with col_right:
                     if st.checkbox("Show Annotated OMR Sheet", value=True, key=f"{state_key_prefix}_show_img_{active_test_id}_{rec['id']}"):
                         img_path = os.path.join(TEST_DIR, rec.get("img_file", ""))
-                        if os.path.exists(img_path):
-                            with st.container(height=470, border=True):
-                                st.image(
-                                    img_path,
-                                    caption="Green: Correct | Cyan: Invalid/Grace | Red: Wrong | Orange: Double-Shaded | Blue: Actual Key | Grey: Option E",
-                                    use_container_width=True
-                                )
+                        if rec.get("img_file") and os.path.isfile(img_path):
+    st.image(
+        img_path,
+        caption="Green: Correct | Cyan: Invalid/Grace | ...",
+        use_container_width=True,
+    )
+else:
+    st.info("💻 Online CBT Mock Test — OMR Sheet படம் இல்லை.")
 
         def run_batch_scanner_pipeline(uploaded_files, cache_key_prefix, order_state_key, carousel_prefix, current_tab_lock):
             store = get_bg_scan_store()
