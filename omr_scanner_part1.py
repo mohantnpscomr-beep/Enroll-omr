@@ -2494,7 +2494,7 @@ else:
             f'</div></div>',
             unsafe_allow_html=True,
         )
-        sb_pages = ["home", "enrollment", "test", "settings"]
+        sb_pages = ["home", "enrollment", "test", "online test", "settings"]
         sb_labels = {
             "home": "⌂ Home Dashboard",
             "enrollment": "👤 Student Enrollment",
