@@ -3189,7 +3189,7 @@ elif st.session_state.app_page == "test":
                         else:
                             st.warning(msg_r)
 
-            with st.expander("🗂 Test Manager (New / Date / Delete)", expanded=False):
+        with st.expander("🗂 Test Manager (New / Date / Delete)", expanded=False):
                 new_t_name = st.text_input("புதிய Test பெயர்", placeholder="எ.கா: Mock Test 2")
                 new_t_date = st.date_input("Exam Date", value=datetime.now().date(), format="DD/MM/YYYY", key="new_test_exam_date_input")
                 if st.button("+ Create New Test", type="primary", use_container_width=True):
