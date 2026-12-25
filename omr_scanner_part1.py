@@ -583,52 +583,52 @@ def _pick_field(row_dict, keywords, exclude=()):
                 return val
     return ""
 
-def _pick_edu_pair(row_dict, level_kws, exclude_kws=()):
-    yr_val, med_val, combined_val = "", "", ""
+def _clean_edu_val(val):
+    s = str(val or "").strip()
+    if s.lower() in ("", "nan", "nil", "n/a", "na", "none", "not applicable", "-"):
+        return ""
+    return s
+
+def _pick_edu_details(row_dict, level_kws, exclude_kws=()):
+    sel_val, yr_val, med_val = "", "", ""
     for k, v in row_dict.items():
         kl = str(k).strip().lower()
-        val = str(v or "").strip()
-        if not val or val.lower() == "nan":
-            continue
         if any(ex in kl for ex in exclude_kws):
             continue
         if any(lw in kl for lw in level_kws):
+            val = _clean_edu_val(v)
+            if not val:
+                continue
             if any(yk in kl for yk in ("year", "passing", "yop", "passed")):
-                if not yr_val: yr_val = val
+                if not yr_val:
+                    yr_val = val
             elif any(mk in kl for mk in ("medium", "med", "lang")):
-                if not med_val: med_val = val
+                if not med_val:
+                    med_val = val
             else:
-                if not combined_val: combined_val = val
-
-    if combined_val and (not yr_val or not med_val):
-        m_yr = re.search(r"\b(19\d{2}|20\d{2})\b", combined_val)
-        if m_yr and not yr_val:
-            yr_val = m_yr.group(1)
-            rem = re.sub(r"\b(19\d{2}|20\d{2})\b", "", combined_val).strip(" -/,|:")
-            if rem and not med_val: med_val = rem
-        elif not med_val and any(w in combined_val.lower() for w in ("tamil", "english", "தமிழ்")):
-            med_val = combined_val
-        elif not yr_val:
-            yr_val = combined_val
-
-    return yr_val, med_val
+                if not sel_val:
+                    sel_val = val
+    return sel_val, yr_val, med_val
 
 def _has_valid_passing_year(val):
     return bool(re.search(r"\b(19\d{2}|20\d{2})\b", str(val or "").strip()))
 
 def _get_final_qualification(row_dict):
     levels = [
-        ("SSLC", ["sslc", "10th", "10 th", "x std"], ()),
-        ("HSC", ["hsc", "12th", "12 th", "xii", "higher secondary"], ()),
-        ("Graduate", ["graduate", "ug", "u.g", "degree", "b.a", "b.sc", "b.com"], ("post", "pg", "p.g")),
-        ("Post Graduate", ["post graduate", "postgraduate", "pg", "p.g", "m.a", "m.sc", "m.com"], ()),
-        ("Professional", ["professional", "b.e", "b.tech", "mbbs", "ph.d", "diploma", "engineering"], ()),
+        ("SSLC", False, ["sslc", "iti", "10th", "10 th", "x std"], ()),
+        ("HSC", False, ["hsc", "diploma", "12th", "12 th", "xii", "higher secondary"], ()),
+        ("Graduate", True, ["graduate", "ug", "u.g", "b.a", "b.sc", "b.com"], ("post", "pg", "p.g")),
+        ("Post Graduate", True, ["post graduate", "postgraduate", "pg", "p.g", "m.a", "m.sc", "m.com"], ()),
+        ("Professional", True, ["professional", "b.e", "b.tech", "mbbs", "ph.d", "engineering"], ()),
     ]
     final_q = "-"
-    for label, kws, ex_kws in levels:
-        yr_val, _ = _pick_edu_pair(row_dict, kws, exclude_kws=ex_kws)
-        if _has_valid_passing_year(yr_val):
-            final_q = label
+    for base_lbl, use_brackets, kws, ex_kws in levels:
+        sel_val, yr_val, _ = _pick_edu_details(row_dict, kws, exclude_kws=ex_kws)
+        if sel_val or _has_valid_passing_year(yr_val):
+            if use_brackets:
+                final_q = f"{base_lbl} ({sel_val})" if sel_val else base_lbl
+            else:
+                final_q = sel_val or base_lbl
     return final_q
 
 def _calc_age_from_dob(dob_str):
