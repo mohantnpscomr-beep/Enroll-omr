@@ -849,11 +849,11 @@ def build_printable_enrollment_form_html(heading, reg_no, row_dict, embed_images
   <div class="row"><span class="lbl">11) Parent / Guardian Name &amp; Mobile Number:</span> <span class="val" style="min-width:340px;">{_esc(parent_info)}</span></div>
   <div class="row" style="margin-bottom:4px;"><span class="lbl">12) Educational Details:</span></div>
   <table class="edu"><thead><tr><th style="width:8%;">S.No</th><th style="width:46%;">Qualification</th><th style="width:23%;">Year of Passing</th><th style="width:23%;">Medium</th></tr></thead><tbody>
-  <tr><td style="text-align:center;">1</td><td>SSLC</td><td>{_esc(sslc_yr)}</td><td>{_esc(sslc_med)}</td></tr>
-  <tr><td style="text-align:center;">2</td><td>HSC</td><td>{_esc(hsc_yr)}</td><td>{_esc(hsc_med)}</td></tr>
-  <tr><td style="text-align:center;">3</td><td>Graduate (B.A / B.Sc / B.Com / Others)</td><td>{_esc(ug_yr)}</td><td>{_esc(ug_med)}</td></tr>
-  <tr><td style="text-align:center;">4</td><td>Post Graduate (M.A / M.Sc / M.Com / Others)</td><td>{_esc(pg_yr)}</td><td>{_esc(pg_med)}</td></tr>
-  <tr><td style="text-align:center;">5</td><td>Professional (B.E / B.Tech / MBBS / MD / Ph.D / Others)</td><td>{_esc(prof_yr)}</td><td>{_esc(prof_med)}</td></tr>
+  <tr><td style="text-align:center;">1</td><td>{_esc(sslc_lbl)}</td><td>{_esc(sslc_yr)}</td><td>{_esc(sslc_med)}</td></tr>
+  <tr><td style="text-align:center;">2</td><td>{_esc(hsc_lbl)}</td><td>{_esc(hsc_yr)}</td><td>{_esc(hsc_med)}</td></tr>
+  <tr><td style="text-align:center;">3</td><td>{_esc(ug_lbl)}</td><td>{_esc(ug_yr)}</td><td>{_esc(ug_med)}</td></tr>
+  <tr><td style="text-align:center;">4</td><td>{_esc(pg_lbl)}</td><td>{_esc(pg_yr)}</td><td>{_esc(pg_med)}</td></tr>
+  <tr><td style="text-align:center;">5</td><td>{_esc(prof_lbl)}</td><td>{_esc(prof_yr)}</td><td>{_esc(prof_med)}</td></tr>
   </tbody></table>
   <div class="row"><span class="lbl">13) Prelims / Tier 1 / Tier 2 / Mains Registration Number:</span> <span class="val" style="min-width:240px;">{_esc(prelims_reg)}</span></div>
   <div class="row"><span class="lbl">14) Medium:</span> <span class="val" style="min-width:150px;">{_esc(medium or 'Tamil / English')}</span> &nbsp;&nbsp;<span class="lbl">15) Mode of Training:</span> <span class="val" style="min-width:150px;">{_esc(training_mode or 'Offline / Online')}</span></div>
