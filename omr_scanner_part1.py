@@ -3869,23 +3869,45 @@ elif st.session_state.app_page == "online_cbt":
             with col_pal:
                 with st.container(border=True):
                     st.markdown("**Question Palette**")
-                    st.caption("🟩 Answered  🟥 Not Answered  🟪 Review")
+                    st.markdown(
+                        '<div style="font-size:11px;display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">'
+                        '<span style="background:#16a34a;color:#fff;padding:2px 6px;border-radius:4px;">Answered</span>'
+                        '<span style="background:#dc2626;color:#fff;padding:2px 6px;border-radius:4px;">Not Answered</span>'
+                        '<span style="background:#7c3aed;color:#fff;padding:2px 6px;border-radius:4px;">Review</span>'
+                        '<span style="background:#e2e8f0;color:#0f172a;padding:2px 6px;border-radius:4px;">Not Visited</span>'
+                        '</div>',
+                        unsafe_allow_html=True,
+                    )
+
                     ans_map = st.session_state[f"{sess_prefix}_answers"]
                     rev_set = st.session_state[f"{sess_prefix}_review"]
                     vis_set = st.session_state[f"{sess_prefix}_visited"]
 
-                    p_cols = st.columns(5)
+                    # Emoji இல்லாமல் ஒவ்வொரு பட்டனுக்கும் நேரடி நிறம் (CSS)
+                    pal_css = []
+                    for q in questions:
+                        qn = q["q_no"]
+                        cls = f"st-key-{sess_prefix}_pal_{qn}"
+                        if qn in rev_set:
+                            bg, fg = "#7c3aed", "#ffffff"
+                        elif qn in ans_map:
+                            bg, fg = "#16a34a", "#ffffff"
+                        elif qn in vis_set:
+                            bg, fg = "#dc2626", "#ffffff"
+                        else:
+                            bg, fg = "#e2e8f0", "#0f172a"
+                        ring = "box-shadow:0 0 0 2.5px #0f294a;" if qn == cur_q["q_no"] else ""
+                        pal_css.append(
+                            f".{cls} button {{background:{bg} !important;color:{fg} !important;"
+                            f"border:none !important;padding:4px 0 !important;font-weight:700 !important;{ring}}}"
+                        )
+                    st.markdown("<style>" + "".join(pal_css) + "</style>", unsafe_allow_html=True)
+
+                    # 4 columns-ல் எண்கள் மட்டும் தெளிவாகத் தெரியும்
+                    p_cols = st.columns(4)
                     for i, q in enumerate(questions):
                         qn = q["q_no"]
-                        if qn in rev_set:
-                            badge = "🟪"
-                        elif qn in ans_map:
-                            badge = "🟩"
-                        elif qn in vis_set:
-                            badge = "🟥"
-                        else:
-                            badge = "⬜"
-                        if p_cols[i % 5].button(f"{badge}{qn}", key=f"{sess_prefix}_pal_{qn}", use_container_width=True):
+                        if p_cols[i % 4].button(str(qn), key=f"{sess_prefix}_pal_{qn}", use_container_width=True):
                             st.session_state[f"{sess_prefix}_idx"] = i
                             st.rerun()
 # ==========================================================
