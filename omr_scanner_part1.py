@@ -2047,8 +2047,7 @@ def reevaluate_saved_scans_from_audit(test_dir, history_file, answer_key, marks_
 # Camera Capture & WhatsApp Desk
 # ==========================================================
 def sync_uploader_capture_attribute(enable_camera):
-    components.html(f"""<!DOCTYPE html><html><body><script>const u={'true' if enable_camera else 'false'};function a(){{try{{for(const i of window.parent.document.querySelectorAll('input[type="file"]')){{if(u){{i.setAttribute("accept","image/*");i.setAttribute("capture","environment")}}else{{i.setAttribute("accept","image/jpeg,image/png,image/jpg,application/pdf,.pdf");i.removeAttribute("capture")}}}}}}catch(e){{}}}}a();try{{new MutationObserver(a).observe(window.parent.document.body,{{childList:true,subtree:true}})}}catch(e){{}}</script></body></html>""", height=0, scrolling=False)
-
+    components.html(f"""<!DOCTYPE html><html><body><script>const u={'true' if enable_camera else 'false'};function a(){{try{{for(const i of window.parent.document.querySelectorAll('input[type="file"]')){{if(i.closest('section[data-testid="stSidebar"]'))continue;if(u){{i.setAttribute("accept","image/*");i.setAttribute("capture","environment")}}else{{i.setAttribute("accept","image/jpeg,image/png,image/jpg,application/pdf,.pdf");i.removeAttribute("capture")}}}}}}catch(e){{}}}}a();try{{new MutationObserver(a).observe(window.parent.document.body,{{childList:true,subtree:true}})}}catch(e){{}}</script></body></html>""", height=0, scrolling=False)
 def normalize_indian_phone(raw_mob):
     ten = clean_10_digit_mobile(raw_mob)
     return f"91{ten}" if ten else ""
