@@ -2943,6 +2943,7 @@ elif st.session_state.app_page == "enrollment":
                         "Full Name": _pick_field(rd, ["full name", "candidate name", "student name", "name"], exclude=["father", "mother", "parent", "guardian", "course", "centre"]),
                         "Address": addr,
                         "Mobile Number": _pick_field(rd, ["mobile", "phone", "whatsapp", "contact"], exclude=["parent", "guardian", "father", "mother"]),
+                        "Community": _pick_field(rd, ["community", "caste", "category"]).upper(),
                         "Qualification": _get_final_qualification(rd),
                         "Course Name": _pick_field(rd, ["course", "exam", "coaching", "batch"]),
                     })
