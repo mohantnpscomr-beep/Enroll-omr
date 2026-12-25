@@ -717,7 +717,7 @@ def build_trendy_id_card_html(heading: str, reg_no: str, row_dict: dict, theme: 
       .qr-lbl {{ font-size: 9.5px; font-weight: 800; color: #0f172a; letter-spacing: 0.5px; margin-top: 4px; }}
       .foot {{ background: #f8fafc; border-top: 1px dashed #cbd5e1; padding: 10px 16px; display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; }}
       .valid-box {{ font-size: 11px; color: #475569; line-height: 1.45; }}
-      .sign-box {{ text-align: center; font-size: 10.5px; font-weight: 700; color: #0f172a; padding-top: 24px; border-top: 1px solid #94a3b8; min-width: 155px; }}
+      .sign-box {{ text-align: center; font-size: 10.5px; font-weight: 700; color: #0f172a; padding-top: 24px; min-width: 155px; }}
     </style></head><body>
       <div class="card">
         <div class="top">
