@@ -932,6 +932,7 @@ def build_enrollment_register_html(heading: str, df_rows: pd.DataFrame, embed_im
         <th class="col-reg">Enrollment No</th>
         <th class="col-name">Full Name &amp; Address</th>
         <th class="col-mob">Mobile Number</th>
+        <th class="col-mob">Community</th>
         <th class="col-qual">Qualification</th>
         <th class="col-course">Course Name</th>
         <th class="col-photo">Photo</th>
