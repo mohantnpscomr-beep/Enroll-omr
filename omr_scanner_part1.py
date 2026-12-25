@@ -3532,7 +3532,364 @@ elif st.session_state.app_page == "test":
                     components.html(gen_bundle["preview_html"], height=680, scrolling=True)
 
 # ==========================================================
-# MODULE C: APP SETTINGS (Live Status, ON/OFF Toggles & Defaults)
+# MODULE D: TCS iON STYLE ONLINE CBT MOCK TEST
+# (Supports Sections, LaTeX Formulas, Images, Palette, Timer, Negative Marking)
+# ==========================================================
+elif st.session_state.app_page == "online_cbt":
+    import time
+    sync_url_params(page="online_cbt")
+
+    tests_list = load_tests_index()
+    test_ids = [t["id"] for t in tests_list]
+    id_to_name = {t["id"]: t["name"] for t in tests_list}
+
+    if not test_ids:
+        st.info("முதலில் **Test & OMR Evaluation** பகுதியில் ஒரு Test-ஐ உருவாக்கவும்.")
+        st.stop()
+
+    with st.sidebar:
+        st.markdown("**CBT Exam Setup**")
+        cbt_tid = st.selectbox(
+            "Select Exam",
+            options=test_ids,
+            format_func=lambda tid: id_to_name[tid],
+            key="cbt_test_selector",
+        )
+        cbt_mode = st.radio(
+            "Mode",
+            ["Student Exam View", "Admin: Upload Questions"],
+            key="cbt_mode_radio",
+        )
+
+    cbt_test_name = id_to_name[cbt_tid]
+    TEST_DIR, HISTORY_FILE, _, SAVED_CAND_CSV, _ = get_test_paths(cbt_tid)
+    CBT_Q_FILE = os.path.join(TEST_DIR, "cbt_questions.json")
+    CBT_IMG_DIR = os.path.join(TEST_DIR, "cbt_images")
+    os.makedirs(CBT_IMG_DIR, exist_ok=True)
+
+    # ---- Helper: Load / Save Question Bank ----
+    def _load_cbt_questions():
+        if os.path.exists(CBT_Q_FILE):
+            try:
+                with open(CBT_Q_FILE, "r", encoding="utf-8") as f:
+                    return json.load(f)
+            except Exception:
+                return {"duration_min": 60, "questions": []}
+        return {"duration_min": 60, "questions": []}
+
+    cbt_data = _load_cbt_questions()
+    questions = cbt_data.get("questions", [])
+
+    # ======================================================
+    # 1. ADMIN: Upload Questions CSV + Optional Diagrams
+    # ======================================================
+    if cbt_mode == "Admin: Upload Questions":
+        st.markdown(f"### 💻 CBT Question Bank — {cbt_test_name}")
+        st.caption(
+            "CSV Columns: `q_no, section, question, image_file, opt_a, opt_b, opt_c, opt_d, answer, marks, neg_marks` "
+            "(`question` மற்றும் options-ல் `$x^2$` போன்ற LaTeX formulas பயன்படுத்தலாம்.)"
+        )
+
+        dur_min = int(
+            st.number_input(
+                "Exam Duration (Minutes)",
+                min_value=5,
+                max_value=240,
+                value=int(cbt_data.get("duration_min", 60)),
+                step=5,
+            )
+        )
+        q_csv = st.file_uploader("Upload Questions CSV", type=["csv"], key=f"cbt_csv_{cbt_tid}")
+        q_imgs = st.file_uploader(
+            "Upload Question Images/Diagrams (Optional, Multiple PNG/JPG)",
+            type=["png", "jpg", "jpeg"],
+            accept_multiple_files=True,
+            key=f"cbt_imgs_{cbt_tid}",
+        )
+
+        if st.button("💾 Save Question Bank", type="primary", use_container_width=True):
+            if q_imgs:
+                for img_f in q_imgs:
+                    with open(os.path.join(CBT_IMG_DIR, img_f.name), "wb") as out_f:
+                        out_f.write(img_f.getvalue())
+            if q_csv is not None:
+                df_q = pd.read_csv(q_csv).fillna("")
+                parsed_qs = []
+                for idx, row in df_q.iterrows():
+                    parsed_qs.append({
+                        "q_no": int(row.get("q_no", idx + 1)),
+                        "section": str(row.get("section", "General")).strip() or "General",
+                        "question": str(row.get("question", "")).strip(),
+                        "image_file": str(row.get("image_file", "")).strip(),
+                        "options": {
+                            "A": str(row.get("opt_a", "")).strip(),
+                            "B": str(row.get("opt_b", "")).strip(),
+                            "C": str(row.get("opt_c", "")).strip(),
+                            "D": str(row.get("opt_d", "")).strip(),
+                        },
+                        "answer": str(row.get("answer", "")).strip().upper(),
+                        "marks": float(row.get("marks", 1.0) or 1.0),
+                        "neg_marks": float(row.get("neg_marks", 0.25) or 0.25),
+                    })
+                cbt_data = {"duration_min": dur_min, "questions": parsed_qs}
+                with open(CBT_Q_FILE, "w", encoding="utf-8") as f:
+                    json.dump(cbt_data, f, indent=2, ensure_ascii=False)
+                st.success(f"✓ {len(parsed_qs)} கேள்விகள் சேமிக்கப்பட்டன! Duration: {dur_min} mins.")
+                st.rerun()
+            else:
+                cbt_data["duration_min"] = dur_min
+                with open(CBT_Q_FILE, "w", encoding="utf-8") as f:
+                    json.dump(cbt_data, f, indent=2, ensure_ascii=False)
+                st.success("Duration & Images புதுப்பிக்கப்பட்டன!")
+
+        if questions:
+            st.info(f"தற்போது **{len(questions)}** கேள்விகள் உள்ளன | நேரம்: **{cbt_data.get('duration_min', 60)} min**")
+            st.dataframe(
+                pd.DataFrame([
+                    {
+                        "Q": q["q_no"],
+                        "Section": q["section"],
+                        "Question": q["question"][:60],
+                        "Image": q["image_file"],
+                        "Ans": q["answer"],
+                        "Marks": q["marks"],
+                        "Neg": q["neg_marks"],
+                    }
+                    for q in questions
+                ]),
+                use_container_width=True,
+                height=260,
+            )
+
+    # ======================================================
+    # 2. STUDENT: TCS iON CBT EXAM INTERFACE
+    # ======================================================
+    else:
+        if not questions:
+            st.warning("இந்த Test-க்கு இன்னும் Questions CSV Upload செய்யப்படவில்லை.")
+            st.stop()
+
+        sess_prefix = f"cbt_{cbt_tid}"
+        st.session_state.setdefault(f"{sess_prefix}_started", False)
+        st.session_state.setdefault(f"{sess_prefix}_submitted", False)
+        st.session_state.setdefault(f"{sess_prefix}_idx", 0)
+        st.session_state.setdefault(f"{sess_prefix}_answers", {})   # {q_no: "A"/"B"/"C"/"D"}
+        st.session_state.setdefault(f"{sess_prefix}_review", set())   # {q_no}
+        st.session_state.setdefault(f"{sess_prefix}_visited", set())  # {q_no}
+        st.session_state.setdefault(f"{sess_prefix}_end_ts", 0.0)
+        st.session_state.setdefault(f"{sess_prefix}_student", {"reg": "", "name": "", "mobile": ""})
+
+        # ---- Step A: Student Login Screen ----
+        if not st.session_state[f"{sess_prefix}_started"]:
+            st.markdown(f"## {cbt_test_name} — Online CBT Mock Test")
+            with st.container(border=True):
+                c1, c2 = st.columns(2)
+                st_reg = c1.text_input("Registration No / Roll No", placeholder="எ.கா: CBD20270001")
+                st_mob = c2.text_input("Mobile Number", placeholder="10 digit mobile number")
+                st_name = st.text_input("Candidate Name", placeholder="உங்கள் முழுப் பெயர்")
+                st.caption(
+                    f"Total Questions: **{len(questions)}** | Duration: **{cbt_data.get('duration_min', 60)} Minutes** | "
+                    "Question Palette: 🟩 Answered · 🟥 Not Answered · 🟪 Marked for Review"
+                )
+                if st.button("Start Exam ▶", type="primary", use_container_width=True):
+                    if not st_reg.strip() or not st_name.strip():
+                        st.error("தயவுசெய்து Reg No மற்றும் பெயரை உள்ளிடவும்.")
+                    else:
+                        st.session_state[f"{sess_prefix}_student"] = {
+                            "reg": st_reg.strip(),
+                            "name": st_name.strip(),
+                            "mobile": st_mob.strip(),
+                        }
+                        st.session_state[f"{sess_prefix}_started"] = True
+                        st.session_state[f"{sess_prefix}_submitted"] = False
+                        st.session_state[f"{sess_prefix}_answers"] = {}
+                        st.session_state[f"{sess_prefix}_review"] = set()
+                        st.session_state[f"{sess_prefix}_visited"] = {questions[0]["q_no"]}
+                        st.session_state[f"{sess_prefix}_idx"] = 0
+                        st.session_state[f"{sess_prefix}_end_ts"] = time.time() + int(cbt_data.get("duration_min", 60)) * 60
+                        st.rerun()
+
+        # ---- Step B: Result Summary After Submit ----
+        elif st.session_state[f"{sess_prefix}_submitted"]:
+            answers = st.session_state[f"{sess_prefix}_answers"]
+            correct = wrong = unans = 0
+            total_marks = 0.0
+            for q in questions:
+                sel = answers.get(q["q_no"], "")
+                if not sel:
+                    unans += 1
+                elif sel == q["answer"]:
+                    correct += 1
+                    total_marks += float(q.get("marks", 1.0))
+                else:
+                    wrong += 1
+                    total_marks -= float(q.get("neg_marks", 0.25))
+            total_marks = round(total_marks, 2)
+
+            stu = st.session_state[f"{sess_prefix}_student"]
+            st.success(f"✓ தேர்வு சமர்ப்பிக்கப்பட்டது! ({stu['name']} — {stu['reg']})")
+            m1, m2, m3, m4 = st.columns(4)
+            m1.metric("Correct", f"{correct}/{len(questions)}")
+            m2.metric("Wrong", wrong)
+            m3.metric("Unanswered", unans)
+            m4.metric("Final Score", total_marks)
+
+            # Save into StudyDesk history once
+            saved_flag = f"{sess_prefix}_saved_to_hist"
+            if not st.session_state.get(saved_flag):
+                hist = load_history(HISTORY_FILE)
+                hist.insert(0, {
+                    "id": f"cbt_{int(time.time())}",
+                    "Reg No": stu["reg"],
+                    "Candidate Name": stu["name"],
+                    "Mobile No": stu["mobile"],
+                    "Date of Birth": "",
+                    "Gender": "",
+                    "Community": "",
+                    "PSTM": "",
+                    "Total Questions": len(questions),
+                    "Correct": correct,
+                    "Invalid / Grace": 0,
+                    "Wrong": wrong,
+                    "Double Shaded": 0,
+                    "Total Incorrect": wrong,
+                    "Option E": 0,
+                    "Unanswered": unans,
+                    "Total Marks": total_marks,
+                    "Scanned Time": datetime.now().strftime("%d-%m-%Y %H:%M:%S"),
+                    "img_file": "",
+                    "strip_file": "",
+                    "audit_file": "",
+                })
+                save_history(HISTORY_FILE, hist, test_id=cbt_tid, test_name=cbt_test_name, exam_date="")
+                st.session_state[saved_flag] = True
+
+            if st.button("Take Another Attempt", use_container_width=True):
+                for k in list(st.session_state.keys()):
+                    if k.startswith(sess_prefix):
+                        del st.session_state[k]
+                st.rerun()
+
+        # ---- Step C: Live TCS iON Exam Screen ----
+        else:
+            rem_sec = max(0, int(st.session_state[f"{sess_prefix}_end_ts"] - time.time()))
+            mins, secs = divmod(rem_sec, 60)
+            hrs, mins = divmod(mins, 60)
+            if rem_sec <= 0:
+                st.session_state[f"{sess_prefix}_submitted"] = True
+                st.rerun()
+
+            stu = st.session_state[f"{sess_prefix}_student"]
+            # Top Exam Header Bar
+            st.markdown(
+                f'<div style="display:flex;justify-content:space-between;align-items:center;'
+                f'background:#0f294a;color:#fff;padding:10px 16px;border-radius:10px;margin-bottom:10px;">'
+                f'<div><b>{_esc(cbt_test_name)}</b> &nbsp;|&nbsp; {_esc(stu["name"])} ({_esc(stu["reg"])})</div>'
+                f'<div style="font-size:16px;font-weight:800;color:#fde047;">⏱ Time Left: {hrs:02d}:{mins:02d}:{secs:02d}</div>'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
+
+            # Section Tabs
+            sections = list(dict.fromkeys(q["section"] for q in questions))
+            cur_idx = st.session_state[f"{sess_prefix}_idx"]
+            cur_q = questions[cur_idx]
+            st.session_state[f"{sess_prefix}_visited"].add(cur_q["q_no"])
+
+            sec_cols = st.columns(len(sections))
+            for s_i, sec_name in enumerate(sections):
+                is_active_sec = (cur_q["section"] == sec_name)
+                if sec_cols[s_i].button(
+                    sec_name,
+                    type="primary" if is_active_sec else "secondary",
+                    use_container_width=True,
+                    key=f"{sess_prefix}_sec_{sec_name}",
+                ):
+                    first_i = next(i for i, q in enumerate(questions) if q["section"] == sec_name)
+                    st.session_state[f"{sess_prefix}_idx"] = first_i
+                    st.rerun()
+
+            # Main 2-Column Layout: Left = Question Area, Right = Question Palette
+            col_q, col_pal = st.columns([2.6, 1.1], gap="large")
+
+            with col_q:
+                with st.container(border=True):
+                    st.markdown(
+                        f"**Question No. {cur_q['q_no']}** &nbsp;·&nbsp; "
+                        f"<span style='color:#15803d;'>+{cur_q['marks']}</span> / "
+                        f"<span style='color:#dc2626;'>-{cur_q['neg_marks']}</span>",
+                        unsafe_allow_html=True,
+                    )
+                    st.divider()
+                    # Renders plain text + LaTeX math ($...$) seamlessly
+                    st.markdown(cur_q["question"])
+
+                    if cur_q.get("image_file"):
+                        img_p = os.path.join(CBT_IMG_DIR, cur_q["image_file"])
+                        if os.path.exists(img_p):
+                            st.image(img_p, use_container_width=True)
+
+                    opt_keys = ["A", "B", "C", "D"]
+                    prev_ans = st.session_state[f"{sess_prefix}_answers"].get(cur_q["q_no"])
+                    picked = st.radio(
+                        "Select your answer:",
+                        options=opt_keys,
+                        index=opt_keys.index(prev_ans) if prev_ans in opt_keys else None,
+                        format_func=lambda k: f"{k})  {cur_q['options'].get(k, '')}",
+                        key=f"{sess_prefix}_opt_{cur_q['q_no']}",
+                    )
+
+                # Bottom TCS iON Action Buttons
+                b1, b2, b3, b4 = st.columns([1.4, 1.1, 1.4, 1.0])
+                if b1.button("Mark for Review & Next", use_container_width=True):
+                    if picked:
+                        st.session_state[f"{sess_prefix}_answers"][cur_q["q_no"]] = picked
+                    st.session_state[f"{sess_prefix}_review"].add(cur_q["q_no"])
+                    st.session_state[f"{sess_prefix}_idx"] = min(len(questions) - 1, cur_idx + 1)
+                    st.rerun()
+
+                if b2.button("Clear Response", use_container_width=True):
+                    st.session_state[f"{sess_prefix}_answers"].pop(cur_q["q_no"], None)
+                    st.session_state[f"{sess_prefix}_review"].discard(cur_q["q_no"])
+                    st.rerun()
+
+                if b3.button("Save & Next →", type="primary", use_container_width=True):
+                    if picked:
+                        st.session_state[f"{sess_prefix}_answers"][cur_q["q_no"]] = picked
+                    st.session_state[f"{sess_prefix}_review"].discard(cur_q["q_no"])
+                    st.session_state[f"{sess_prefix}_idx"] = min(len(questions) - 1, cur_idx + 1)
+                    st.rerun()
+
+                if b4.button("Submit Test", use_container_width=True):
+                    if picked:
+                        st.session_state[f"{sess_prefix}_answers"][cur_q["q_no"]] = picked
+                    st.session_state[f"{sess_prefix}_submitted"] = True
+                    st.rerun()
+
+            with col_pal:
+                with st.container(border=True):
+                    st.markdown("**Question Palette**")
+                    st.caption("🟩 Answered  🟥 Not Answered  🟪 Review")
+                    ans_map = st.session_state[f"{sess_prefix}_answers"]
+                    rev_set = st.session_state[f"{sess_prefix}_review"]
+                    vis_set = st.session_state[f"{sess_prefix}_visited"]
+
+                    p_cols = st.columns(5)
+                    for i, q in enumerate(questions):
+                        qn = q["q_no"]
+                        if qn in rev_set:
+                            badge = "🟪"
+                        elif qn in ans_map:
+                            badge = "🟩"
+                        elif qn in vis_set:
+                            badge = "🟥"
+                        else:
+                            badge = "⬜"
+                        if p_cols[i % 5].button(f"{badge}{qn}", key=f"{sess_prefix}_pal_{qn}", use_container_width=True):
+                            st.session_state[f"{sess_prefix}_idx"] = i
+                            st.rerun()
+# ==========================================================
+# MODULE D: APP SETTINGS (Live Status, ON/OFF Toggles & Defaults)
 # ==========================================================
 elif st.session_state.app_page == "settings":
     sync_url_params(page="settings")
