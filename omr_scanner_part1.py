@@ -3,7 +3,7 @@ import streamlit.components.v1 as components
 import cv2
 import numpy as np
 import pandas as pd
-import json, os, re, math, base64, shutil, hashlib, urllib.request, urllib.error, threading
+import json, os, re, math, base64, shutil, hashlib, urllib.request, urllib.error, threading, time
 from datetime import datetime
 from itertools import combinations
 from urllib.parse import quote, urlencode
@@ -29,6 +29,11 @@ os.makedirs(TESTS_ROOT, exist_ok=True)
 TESTS_INDEX_FILE = os.path.join(TESTS_ROOT, "tests_index.json")
 APP_SETTINGS_FILE = os.path.join(TESTS_ROOT, "app_settings.json")
 
+# 100% Separate Storage for Online CBT Mock Tests
+CBT_ROOT = "saved_cbt_exams"
+os.makedirs(CBT_ROOT, exist_ok=True)
+CBT_INDEX_FILE = os.path.join(CBT_ROOT, "cbt_index.json")
+
 # ==========================================================
 # Clean StudyDesk Theme (Official Navy Blue — Minimal & Calm)
 # ==========================================================
@@ -51,7 +56,6 @@ html, body, [class*="css"] {
 section[data-testid="stSidebar"] {
     background: #ffffff !important;
     border-right: 1px solid #d8e2ee !important;
-}
 }
 
 /* Clean Official Navy Blue Top Navbar */
@@ -211,6 +215,7 @@ SVG_ICONS = {
     "brand": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="m9 9.5 2 2 4-4"/></svg>',
     "enroll": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/></svg>',
     "test": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg>',
+    "cbt": '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>',
     "exam": '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>',
     "scan": '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="m9 12 2 2 4-4"/></svg>',
     "pending": '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
@@ -223,7 +228,7 @@ def render_brand_header():
         f'<div class="sd-brand-left">'
         f'<div class="sd-brand-icon">{SVG_ICONS["brand"]}</div>'
         f'<div><div class="sd-brand-title">StudyDesk</div>'
-        f'<div class="sd-brand-sub">Enrollment &amp; OMR Evaluation</div></div>'
+        f'<div class="sd-brand-sub">Enrollment, OMR Evaluation &amp; Online CBT</div></div>'
         f'</div></div>',
         unsafe_allow_html=True,
     )
@@ -239,7 +244,7 @@ def get_bg_scan_store():
         "jobs": {},
     }
 
-VALID_APP_PAGES = ("home", "enrollment", "test", "settings")
+VALID_APP_PAGES = ("home", "enrollment", "test", "online_cbt", "settings")
 VALID_TEST_TABS = ("hd_cam", "gallery", "saved", "gen")
 VALID_ENR_TABS = ("list", "id", "a4", "register")
 
@@ -252,7 +257,7 @@ def _qp_get(key, default=""):
     except Exception:
         return default
 
-def sync_url_params(page=None, test_id=None, tab=None, enr_tab=None):
+def sync_url_params(page=None, test_id=None, tab=None, enr_tab=None, cbt_id=None):
     try:
         cur_page = page if page is not None else st.session_state.get("app_page", "home")
         if cur_page == "home":
@@ -261,6 +266,7 @@ def sync_url_params(page=None, test_id=None, tab=None, enr_tab=None):
         st.query_params["page"] = cur_page
         if cur_page == "test":
             st.query_params.pop("enr_tab", None)
+            st.query_params.pop("cbt", None)
             tid = test_id if test_id is not None else st.session_state.get("test_selector", "__none__")
             if tid and tid != "__none__":
                 st.query_params["test"] = tid
@@ -272,13 +278,22 @@ def sync_url_params(page=None, test_id=None, tab=None, enr_tab=None):
         elif cur_page == "enrollment":
             st.query_params.pop("test", None)
             st.query_params.pop("tab", None)
+            st.query_params.pop("cbt", None)
             e_tab = enr_tab if enr_tab is not None else st.session_state.get("enr_tab", "list")
             if e_tab in VALID_ENR_TABS:
                 st.query_params["enr_tab"] = e_tab
+        elif cur_page == "online_cbt":
+            st.query_params.pop("test", None)
+            st.query_params.pop("tab", None)
+            st.query_params.pop("enr_tab", None)
+            cid = cbt_id if cbt_id is not None else st.session_state.get("cbt_exam_selector", "")
+            if cid and cid != "__none__":
+                st.query_params["cbt"] = cid
         elif cur_page == "settings":
             st.query_params.pop("test", None)
             st.query_params.pop("tab", None)
             st.query_params.pop("enr_tab", None)
+            st.query_params.pop("cbt", None)
     except Exception:
         pass
 
@@ -298,6 +313,11 @@ if "test_selector" not in st.session_state and "pending_test_id" not in st.sessi
     qp_test = _qp_get("test", "")
     if qp_test:
         st.session_state.pending_test_id = qp_test
+
+if "cbt_exam_selector" not in st.session_state and "pending_cbt_id" not in st.session_state:
+    qp_cbt = _qp_get("cbt", "")
+    if qp_cbt:
+        st.session_state.pending_cbt_id = qp_cbt
 
 st.session_state.setdefault("nav_history", [])
 
@@ -337,6 +357,8 @@ def go_back_step():
             st.session_state.enr_tab = prev.get("enr_tab", "list")
             st.session_state.pop("enr_tab_radio", None)
             sync_url_params(page="enrollment", enr_tab=st.session_state.enr_tab)
+        elif prev.get("app_page") == "online_cbt":
+            sync_url_params(page="online_cbt")
         elif prev.get("app_page") == "settings":
             sync_url_params(page="settings")
         else:
@@ -351,25 +373,6 @@ def go_home_permanent():
     st.session_state.app_page = "home"
     sync_url_params(page="home")
     st.rerun()
-
-def render_top_nav_bar(title_text, key_prefix, icon_key="test", show_settings_btn=True):
-    if show_settings_btn:
-        c_back, c_home, c_title, c_set = st.columns([0.85, 0.85, 3.40, 1.00])
-    else:
-        c_back, c_home, c_title = st.columns([0.85, 0.85, 4.40])
-        c_set = None
-    if c_back.button("← Back", key=f"{key_prefix}_btn_back", use_container_width=True):
-        go_back_step()
-    if c_home.button("⌂ Home", key=f"{key_prefix}_btn_home", use_container_width=True):
-        go_home_permanent()
-    ico_svg = SVG_ICONS.get(icon_key, SVG_ICONS["test"])
-    c_title.markdown(
-        f'<div class="sd-sec-hdr"><span class="sd-sec-ico">{ico_svg}</span><h3 class="sd-sec-title">{title_text}</h3></div>',
-        unsafe_allow_html=True,
-    )
-    if c_set is not None:
-        if c_set.button("⚙ Settings", key=f"{key_prefix}_btn_settings", use_container_width=True):
-            navigate_to_page("settings")
 
 # ==========================================================
 # Pure-Python Code 128 Encoder & Decoder (for OMR)
@@ -541,7 +544,6 @@ def _resolve_photo_src(raw_val):
 
 @st.cache_data(ttl=3600, show_spinner=False)
 def _fetch_image_as_data_uri(url_str):
-    """Download remote image (Google Drive / QR) and convert to base64 data URI for reliable HTML Print."""
     s = str(url_str or "").strip()
     if not s:
         return ""
@@ -615,7 +617,6 @@ def _has_valid_passing_year(val):
     return bool(re.search(r"\b(19\d{2}|20\d{2})\b", str(val or "").strip()))
 
 def _get_final_qualification(row_dict):
-    """Return the highest qualification that has a valid 4-digit Year of Passing (19xx/20xx). Ignores Nil/letters."""
     levels = [
         ("SSLC", ["sslc", "10th", "10 th", "x std"], ()),
         ("HSC", ["hsc", "12th", "12 th", "xii", "higher secondary"], ()),
@@ -800,18 +801,7 @@ def build_printable_enrollment_form_html(heading, reg_no, row_dict, embed_images
   @page {{ size: A4 portrait; margin: 10mm; }}
   * {{ box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }}
   body {{ font-family: "Nirmala UI", Arial, sans-serif; color: #000; margin: 0; padding: 8px; background: #fff; font-size: 13.5px; line-height: 1.55; }}
-  .page {{
-    width: 100%;
-    max-width: 190mm;
-    min-height: 274mm;
-    margin: auto;
-    border: 1.8px solid #000;
-    padding: 20px 24px 22px 24px;
-    background: #fff;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-  }}
+  .page {{ width: 100%; max-width: 190mm; min-height: 274mm; margin: auto; border: 1.8px solid #000; padding: 20px 24px 22px 24px; background: #fff; display: flex; flex-direction: column; justify-content: space-between; }}
   .content-body {{ flex: 1; display: flex; flex-direction: column; justify-content: space-between; }}
   .hdr {{ display: flex; align-items: center; justify-content: center; gap: 16px; border-bottom: 1.8px solid #000; padding-bottom: 10px; margin-bottom: 12px; }}
   .emblem {{ width: 62px; height: 62px; border: 1.5px solid #000; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 7.5px; font-weight: 700; text-align: center; flex-shrink: 0; }}
@@ -830,10 +820,7 @@ def build_printable_enrollment_form_html(heading, reg_no, row_dict, embed_images
   .office-box {{ border-top: 1.8px solid #000; margin-top: 16px; padding-top: 14px; }}
   .sign-row {{ display: flex; justify-content: space-between; align-items: flex-end; margin-top: 46px; }}
   .sign-col {{ text-align: center; min-width: 210px; }}
-  @media print {{
-    body {{ padding: 0; margin: 0; }}
-    .page {{ min-height: 275mm; max-width: 100%; }}
-  }}
+  @media print {{ body {{ padding: 0; margin: 0; }} .page {{ min-height: 275mm; max-width: 100%; }} }}
 </style>
 </head><body><div class="page">
 <div>
@@ -872,8 +859,8 @@ def build_printable_enrollment_form_html(heading, reg_no, row_dict, embed_images
   <div class="sign-col">{sign_html}<strong>Signature of the Candidate</strong></div></div>
 </div>
 </div></body></html>"""
+
 def build_enrollment_register_html(heading: str, df_rows: pd.DataFrame, embed_images: bool = True) -> str:
-    """A4 Landscape 6-Column Enrollment Register with embedded candidate photos & highest valid-year qualification."""
     safe_heading = _esc(heading or "DISTRICT EMPLOYMENT AND CAREER GUIDANCE CENTRE, COIMBATORE")
     logo_html = _get_tn_logo_html()
     rows_html = []
@@ -957,6 +944,7 @@ def build_enrollment_register_html(heading: str, df_rows: pd.DataFrame, embed_im
 </body></html>"""
 # ==========================================================
 # Google Drive Full Auto-Backup & Auto-Restore + Gemini OCR
+# (With Cloud-First Merge Overwrite Protection)
 # ==========================================================
 def get_gdrive_webhook_config():
     try:
@@ -1025,42 +1013,48 @@ def restore_file_from_gdrive(filename, dest_path, timeout=20):
     except Exception as e:
         return False, f"{type(e).__name__}: {e}"
 
-def restore_tests_index_from_gdrive(timeout=20):
-    webhook_url, folder_id, cfg_err = get_gdrive_webhook_config()
+def fetch_remote_tests_index_list(timeout=15):
+    webhook_url, folder_id, _ = get_gdrive_webhook_config()
     if not webhook_url or not folder_id:
-        return False, cfg_err or "Webhook not configured"
+        return None
     restore_url = f"{webhook_url}{'&' if '?' in webhook_url else '?'}{urlencode({'action': 'restore_index', 'folder_id': folder_id})}"
     try:
         with urllib.request.urlopen(urllib.request.Request(restore_url, method="GET"), timeout=timeout) as resp:
             parsed = json.loads(resp.read().decode("utf-8", errors="replace").strip())
         if isinstance(parsed, dict) and parsed.get("ok") and isinstance(parsed.get("tests"), list):
-            remote_tests = [t for t in parsed["tests"] if isinstance(t, dict) and t.get("id")]
-            if not remote_tests:
-                return False, "Google Drive-ல் சேமிக்கப்பட்ட Test பட்டியல் எதுவும் இல்லை."
-            lock = get_bg_scan_store()["file_lock"]
-            with lock:
+            return [t for t in parsed["tests"] if isinstance(t, dict) and t.get("id")]
+    except Exception:
+        pass
+    return None
+
+def restore_tests_index_from_gdrive(timeout=20):
+    webhook_url, folder_id, cfg_err = get_gdrive_webhook_config()
+    if not webhook_url or not folder_id:
+        return False, cfg_err or "Webhook not configured"
+    remote_tests = fetch_remote_tests_index_list(timeout=timeout)
+    if not remote_tests:
+        return False, "Google Drive-ல் சேமிக்கப்பட்ட Test பட்டியல் எதுவும் இல்லை."
+    lock = get_bg_scan_store()["file_lock"]
+    with lock:
+        local_tests = []
+        if os.path.exists(TESTS_INDEX_FILE):
+            try:
+                with open(TESTS_INDEX_FILE, "r", encoding="utf-8") as f:
+                    lt = json.load(f)
+                if isinstance(lt, list):
+                    local_tests = lt
+            except Exception:
                 local_tests = []
-                if os.path.exists(TESTS_INDEX_FILE):
-                    try:
-                        with open(TESTS_INDEX_FILE, "r", encoding="utf-8") as f:
-                            lt = json.load(f)
-                        if isinstance(lt, list):
-                            local_tests = lt
-                    except Exception:
-                        local_tests = []
-                merged = {t["id"]: t for t in remote_tests}
-                for t in local_tests:
-                    if isinstance(t, dict) and t.get("id"):
-                        merged[t["id"]] = t
-                final_list = list(merged.values())
-                for t in final_list:
-                    os.makedirs(os.path.join(TESTS_ROOT, t["id"]), exist_ok=True)
-                with open(TESTS_INDEX_FILE, "w", encoding="utf-8") as f:
-                    json.dump(final_list, f, indent=2, ensure_ascii=False)
-            return True, f"Google Drive-லிருந்து {len(final_list)} Test(s) Restore செய்யப்பட்டன."
-        return False, str(parsed.get("error") if isinstance(parsed, dict) else "Test பட்டியல் Restore ஆகவில்லை.")
-    except Exception as e:
-        return False, f"Index Restore பிழை: {type(e).__name__}: {e}"
+        merged = {t["id"]: t for t in remote_tests}
+        for t in local_tests:
+            if isinstance(t, dict) and t.get("id"):
+                merged[t["id"]] = t
+        final_list = list(merged.values())
+        for t in final_list:
+            os.makedirs(os.path.join(TESTS_ROOT, t["id"]), exist_ok=True)
+        with open(TESTS_INDEX_FILE, "w", encoding="utf-8") as f:
+            json.dump(final_list, f, indent=2, ensure_ascii=False)
+    return True, f"Google Drive-லிருந்து {len(final_list)} Test(s) Restore செய்யப்பட்டன."
 
 def sync_test_to_gdrive(test_id, test_name, exam_date, records, webhook_url=None, folder_id=None, allow_empty_history=False, include_extra_files=False, test_dir=""):
     if webhook_url is None or folder_id is None:
@@ -1622,7 +1616,7 @@ def get_active_layout(test_dir):
     return default_layout
 
 # ==========================================================
-# Multi-Test, Candidates & History Storage (Thread-Safe)
+# OMR Multi-Test Storage (Cloud-First Merge — Never Overwrites Old Tests)
 # ==========================================================
 def load_tests_index():
     lock = get_bg_scan_store()["file_lock"]
@@ -1655,8 +1649,24 @@ def save_tests_index(tests, sync_cloud=True, allow_empty=False):
             pass
 
 def create_new_test(test_name, exam_date=""):
-    tests, clean_name = load_tests_index(), test_name.strip()
-    if not clean_name: return None
+    clean_name = test_name.strip()
+    if not clean_name:
+        return None
+    # Cloud-First Merge: pull existing tests from Drive first so old tests are NEVER overwritten
+    if is_gdrive_backup_enabled():
+        remote_tests = fetch_remote_tests_index_list(timeout=12)
+        if remote_tests:
+            local_tests = load_tests_index()
+            merged = {t["id"]: t for t in remote_tests}
+            for t in local_tests:
+                if isinstance(t, dict) and t.get("id"):
+                    merged[t["id"]] = t
+            tests = list(merged.values())
+        else:
+            tests = load_tests_index()
+    else:
+        tests = load_tests_index()
+
     test_id = f"test_{datetime.now().strftime('%Y%m%d_%H%M%S_%f')[:18]}"
     os.makedirs(os.path.join(TESTS_ROOT, test_id), exist_ok=True)
     tests.append({"id": test_id, "name": clean_name, "exam_date": str(exam_date or "").strip()})
@@ -1680,6 +1690,104 @@ def get_test_paths(test_id):
     os.makedirs(d, exist_ok=True)
     return d, os.path.join(d, "history.json"), os.path.join(d, "answer_key.csv"), os.path.join(d, "candidates.csv"), os.path.join(d, "layout.json")
 
+# ==========================================================
+# 100% SEPARATE Online CBT Storage (Cloud-First Merge)
+# ==========================================================
+def load_cbt_index():
+    lock = get_bg_scan_store()["file_lock"]
+    with lock:
+        if os.path.exists(CBT_INDEX_FILE):
+            try:
+                with open(CBT_INDEX_FILE, "r", encoding="utf-8") as f:
+                    items = json.load(f)
+                if isinstance(items, list):
+                    return items
+            except Exception:
+                pass
+        return []
+
+def save_cbt_index(items, sync_cloud=True):
+    raw = json.dumps(items, indent=2, ensure_ascii=False)
+    lock = get_bg_scan_store()["file_lock"]
+    with lock:
+        with open(CBT_INDEX_FILE, "w", encoding="utf-8") as f:
+            f.write(raw)
+    if sync_cloud and is_gdrive_backup_enabled():
+        try:
+            sync_file_to_gdrive("cbt_backup_index.json", raw, timeout=12)
+        except Exception:
+            pass
+
+def restore_cbt_index_from_gdrive(timeout=15):
+    ok, msg = restore_file_from_gdrive("cbt_backup_index.json", CBT_INDEX_FILE, timeout=timeout)
+    if ok:
+        for item in load_cbt_index():
+            if isinstance(item, dict) and item.get("id"):
+                os.makedirs(os.path.join(CBT_ROOT, item["id"]), exist_ok=True)
+    return ok, msg
+
+def create_new_cbt_exam(exam_name, exam_date=""):
+    clean_name = exam_name.strip()
+    if not clean_name:
+        return None
+    if is_gdrive_backup_enabled() and not load_cbt_index():
+        restore_cbt_index_from_gdrive(timeout=12)
+    items = load_cbt_index()
+    cbt_id = f"cbt_{datetime.now().strftime('%Y%m%d_%H%M%S_%f')[:18]}"
+    os.makedirs(os.path.join(CBT_ROOT, cbt_id), exist_ok=True)
+    items.append({"id": cbt_id, "name": clean_name, "exam_date": str(exam_date or "").strip()})
+    save_cbt_index(items, sync_cloud=True)
+    return cbt_id
+
+def delete_cbt_exam(cbt_id):
+    remaining = [t for t in load_cbt_index() if t["id"] != cbt_id]
+    shutil.rmtree(os.path.join(CBT_ROOT, cbt_id), ignore_errors=True)
+    save_cbt_index(remaining, sync_cloud=True)
+    return remaining[0]["id"] if remaining else "__none__"
+
+def get_cbt_paths(cbt_id):
+    d = os.path.join(CBT_ROOT, cbt_id)
+    img_d = os.path.join(d, "cbt_images")
+    os.makedirs(img_d, exist_ok=True)
+    return d, os.path.join(d, "cbt_questions.json"), os.path.join(d, "cbt_results.json"), img_d
+
+def load_cbt_results(results_file):
+    lock = get_bg_scan_store()["file_lock"]
+    with lock:
+        if os.path.exists(results_file):
+            try:
+                with open(results_file, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                if isinstance(data, list):
+                    return data
+            except Exception:
+                pass
+        return []
+
+def save_cbt_results(results_file, records, cbt_id="", sync_cloud=True):
+    raw = json.dumps(records, indent=2, ensure_ascii=False)
+    lock = get_bg_scan_store()["file_lock"]
+    with lock:
+        with open(results_file, "w", encoding="utf-8") as f:
+            f.write(raw)
+    if cbt_id and sync_cloud and is_gdrive_backup_enabled():
+        try:
+            sync_file_to_gdrive(f"cbt_backup_{cbt_id}_results.json", raw, timeout=12)
+        except Exception:
+            pass
+
+def restore_full_cbt_from_gdrive(cbt_id, q_file, res_file, force=False):
+    restored = []
+    if force or not os.path.exists(q_file):
+        ok_q, _ = restore_file_from_gdrive(f"cbt_backup_{cbt_id}_questions.json", q_file)
+        if ok_q: restored.append("Questions")
+    if force or not load_cbt_results(res_file):
+        ok_r, _ = restore_file_from_gdrive(f"cbt_backup_{cbt_id}_results.json", res_file)
+        if ok_r: restored.append("Results")
+    return (True, "CBT Restore ஆனவை: " + ", ".join(restored)) if restored else (False, "புதிய CBT Backup இல்லை.")
+    # ==========================================================
+# Candidates, OMR History & Auto Re-evaluate Engine
+# ==========================================================
 def parse_invalid_questions_text(raw_text):
     nums = set()
     for tok in re.split(r"[,;\s]+", str(raw_text or "").strip()):
@@ -1835,7 +1943,7 @@ def delete_scan_record(test_dir, history_file, scan_id, test_id="", test_name=""
             if rec["id"] == scan_id:
                 for k in ("img_file", "strip_file", "audit_file"):
                     fp = os.path.join(test_dir, rec.get(k, ""))
-                    if os.path.exists(fp): os.remove(fp)
+                    if rec.get(k) and os.path.isfile(fp): os.remove(fp)
             else:
                 remaining.append(rec)
         save_history(history_file, remaining, sync_cloud=False)
@@ -1850,14 +1958,93 @@ def clear_test_history(test_dir, history_file, test_id="", test_name="", exam_da
         for rec in load_history(history_file):
             for k in ("img_file", "strip_file", "audit_file"):
                 fp = os.path.join(test_dir, rec.get(k, ""))
-                if os.path.exists(fp): os.remove(fp)
+                if rec.get(k) and os.path.isfile(fp): os.remove(fp)
         save_history(history_file, [], sync_cloud=False)
     if test_id and is_gdrive_backup_enabled():
         try: sync_test_to_gdrive(test_id, test_name or test_id, exam_date, [], allow_empty_history=True)
         except Exception: pass
 
+def reevaluate_saved_scans_from_audit(test_dir, history_file, answer_key, marks_per_q=1.5, invalid_questions=None, test_id="", test_name="", exam_date=""):
+    """Re-evaluate all saved OMR scans from their audit CSV files when Answer Key / Marks / Grace Qs change."""
+    if not answer_key:
+        return 0
+    inv_set = set(invalid_questions or [])
+    lock = get_bg_scan_store()["file_lock"]
+    updated_cnt = 0
+    records_snapshot = None
+
+    with lock:
+        records = load_history(history_file)
+        if not records:
+            return 0
+        for rec in records:
+            audit_fname = str(rec.get("audit_file", "")).strip()
+            ap = os.path.join(test_dir, audit_fname) if audit_fname else ""
+            if not audit_fname or not os.path.isfile(ap):
+                continue
+            try:
+                df_a = pd.read_csv(ap).fillna("")
+                if "Question" not in df_a.columns or "Marked" not in df_a.columns:
+                    continue
+                correct_cnt = invalid_cnt = wrong_cnt = double_cnt = opt_e_cnt = unanswered_cnt = 0
+                new_keys, new_statuses = [], []
+                for _, row in df_a.iterrows():
+                    q_num = int(float(row["Question"]))
+                    marked = str(row["Marked"]).strip()
+                    correct_ans = answer_key.get(q_num, "")
+                    is_invalid_q = (q_num in inv_set) or (correct_ans in ("INVALID", "*", "GRACE", "ALL", "CANCELLED"))
+
+                    if is_invalid_q:
+                        invalid_cnt += 1
+                        status = "Invalid (Grace Mark)"
+                    elif marked in ("", "None", "nan"):
+                        unanswered_cnt += 1
+                        status = "Unanswered"
+                    elif "," in marked:
+                        double_cnt += 1
+                        status = "Double-Shaded (Wrong)"
+                    elif marked == "E":
+                        opt_e_cnt += 1
+                        status = "Option E"
+                    elif marked == correct_ans:
+                        correct_cnt += 1
+                        status = "Correct"
+                    else:
+                        wrong_cnt += 1
+                        status = "Wrong"
+
+                    new_keys.append("INVALID" if is_invalid_q else correct_ans)
+                    new_statuses.append(status)
+
+                df_a["Answer_Key"] = new_keys
+                df_a["Status"] = new_statuses
+                df_a.to_csv(ap, index=False)
+
+                rec["Correct"] = correct_cnt
+                rec["Invalid / Grace"] = invalid_cnt
+                rec["Wrong"] = wrong_cnt
+                rec["Double Shaded"] = double_cnt
+                rec["Total Incorrect"] = wrong_cnt + double_cnt
+                rec["Option E"] = opt_e_cnt
+                rec["Unanswered"] = unanswered_cnt
+                rec["Total Marks"] = round((correct_cnt + invalid_cnt) * float(marks_per_q), 2)
+                updated_cnt += 1
+            except Exception:
+                continue
+
+        if updated_cnt > 0:
+            save_history(history_file, records, sync_cloud=False)
+            records_snapshot = list(records)
+
+    if updated_cnt > 0 and test_id and is_gdrive_backup_enabled() and records_snapshot is not None:
+        try:
+            sync_test_to_gdrive(test_id, test_name or test_id, exam_date, records_snapshot)
+        except Exception:
+            pass
+    return updated_cnt
+
 # ==========================================================
-# Camera Capture, WhatsApp Desk & Swipe Pad
+# Camera Capture & WhatsApp Desk
 # ==========================================================
 def sync_uploader_capture_attribute(enable_camera):
     components.html(f"""<!DOCTYPE html><html><body><script>const u={'true' if enable_camera else 'false'};function a(){{try{{for(const i of window.parent.document.querySelectorAll('input[type="file"]')){{if(u){{i.setAttribute("accept","image/*");i.setAttribute("capture","environment")}}else{{i.setAttribute("accept","image/jpeg,image/png,image/jpg,application/pdf,.pdf");i.removeAttribute("capture")}}}}}}catch(e){{}}}}a();try{{new MutationObserver(a).observe(window.parent.document.body,{{childList:true,subtree:true}})}}catch(e){{}}</script></body></html>""", height=0, scrolling=False)
@@ -1978,12 +2165,8 @@ for idx, item in enumerate(CANDIDATES, 1):
 print("முடிந்தது!")
 '''
 
-def render_swipe_gesture_pad(current_idx, total_count, current_title):
-    if total_count <= 1: return
-    components.html(f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{{margin:0;padding:0;font-family:system-ui,Arial,sans-serif;user-select:none}}.z{{background:#eaf0f7;border:1.5px dashed #1b3b6f;border-radius:12px;padding:10px 14px;text-align:center;color:#0f294a;cursor:grab;touch-action:pan-y}}.m{{font-size:13.5px;font-weight:700}}.s{{font-size:11.5px;color:#334155;margin-top:2px}}</style></head><body><div id="b" class="z"><div id="t" class="m">👈 Swipe Right-to-Left for Next Result ({current_idx+1} / {total_count}) 👉</div><div class="s">{_esc(current_title)}</div></div><script>const b=document.getElementById("b"),t=document.getElementById("t");let sx=null,sy=null;function clk(l){{try{{for(const x of window.parent.document.querySelectorAll("button"))if(x.offsetParent!==null&&x.innerText&&x.innerText.includes(l)&&!x.disabled){{x.click();return}}}}catch(e){{}}}}function end(ex,ey){{if(sx===null)return;const dx=sx-ex,dy=Math.abs((sy||0)-ey);sx=sy=null;if(Math.abs(dx)>42&&Math.abs(dx)>dy){{if(dx>0){{t.innerText="⏭️ அடுத்த மாணவரின் Result...";b.style.background="#dcfce7";clk("Next →")}}else{{t.innerText="⏮️ முந்தைய மாணவரின் Result...";b.style.background="#fef3c7";clk("← Previous")}}}}}}b.addEventListener("touchstart",e=>{{if(e.touches.length===1){{sx=e.touches[0].clientX;sy=e.touches[0].clientY}}}},{{passive:true}});b.addEventListener("touchend",e=>{{if(e.changedTouches.length===1)end(e.changedTouches[0].clientX,e.changedTouches[0].clientY)}},{{passive:true}});b.addEventListener("mousedown",e=>{{sx=e.clientX;sy=e.clientY}});b.addEventListener("mouseup",e=>end(e.clientX,e.clientY));</script></body></html>""", height=62, scrolling=False)
-
 # ==========================================================
-# OpenCV OMR Detection & Evaluation Engine (With Invalid/Grace Marks)
+# OpenCV OMR Detection & Evaluation Engine
 # ==========================================================
 def decode_candidate_barcode(warped, active_layout, candidates_lookup):
     gray_warped = cv2.cvtColor(warped, cv2.COLOR_BGR2GRAY)
@@ -2193,16 +2376,12 @@ def _bg_scan_worker(store, job_key):
     while True:
         with store["jobs_lock"]:
             job = store["jobs"].get(job_key)
-            if not job:
-                return
+            if not job: return
             cfg = job["cfg"]
             if job.get("cancel_requested"):
-                job["pending_uploads"].clear()
-                job["pending_images"].clear()
-                job["is_running"] = False
-                job["status"] = "cancelled"
-                job["current_file"] = ""
-                job["ui_refreshed_after_done"] = False
+                job["pending_uploads"].clear(); job["pending_images"].clear()
+                job["is_running"] = False; job["status"] = "cancelled"
+                job["current_file"] = ""; job["ui_refreshed_after_done"] = False
                 return
             upload_item = job["pending_uploads"].pop(0) if job["pending_uploads"] else None
 
@@ -2225,8 +2404,7 @@ def _bg_scan_worker(store, job_key):
                         for p_idx in range(total_p):
                             with store["jobs_lock"]:
                                 cancelled = bool(store["jobs"].get(job_key, {}).get("cancel_requested"))
-                            if cancelled:
-                                break
+                            if cancelled: break
                             png_b = doc.load_page(p_idx).get_pixmap(matrix=mat, alpha=False).tobytes("png")
                             new_imgs.append((f"{fname} (Page {p_idx + 1}/{total_p})", png_b))
                         doc.close()
@@ -2247,8 +2425,7 @@ def _bg_scan_worker(store, job_key):
 
         with store["jobs_lock"]:
             job = store["jobs"].get(job_key)
-            if not job:
-                return
+            if not job: return
             cfg = job["cfg"]
             img_item = job["pending_images"].pop(0) if job["pending_images"] else None
             if img_item is not None:
@@ -2264,18 +2441,14 @@ def _bg_scan_worker(store, job_key):
                             webhook_url=cfg["wh_url"], folder_id=cfg["wh_fid"],
                             include_extra_files=True, test_dir=cfg["test_dir"]
                         )
-                except Exception:
-                    pass
+                except Exception: pass
             with store["jobs_lock"]:
                 job = store["jobs"].get(job_key)
-                if not job:
-                    return
-                if job["pending_uploads"] or job["pending_images"]:
-                    continue
+                if not job: return
+                if job["pending_uploads"] or job["pending_images"]: continue
                 job["is_running"] = False
                 job["status"] = "cancelled" if job.get("cancel_requested") else "completed"
-                job["current_file"] = ""
-                job["ui_refreshed_after_done"] = False
+                job["current_file"] = ""; job["ui_refreshed_after_done"] = False
                 return
 
         label_name, raw_b = img_item
@@ -2305,28 +2478,21 @@ def _bg_scan_worker(store, job_key):
                 if job:
                     job["processed"] += 1
                     if rec_new:
-                        sid = rec_new["id"]
-                        job["done"] += 1
-                        if sid in job["ordered_ids"]:
-                            job["ordered_ids"].remove(sid)
+                        sid = rec_new["id"]; job["done"] += 1
+                        if sid in job["ordered_ids"]: job["ordered_ids"].remove(sid)
                         job["ordered_ids"].append(sid)
                         if dup_info is not None:
                             job["dup_lookup"][sid] = dup_info
                             job["dup_summaries"].append(f"**Mobile: {dup_info['mobile']}** — {dup_info['name']} ({dup_info['prev_marks']} Marks)")
-                        if job["done"] % 5 == 0:
-                            should_mid_sync = True
+                        if job["done"] % 5 == 0: should_mid_sync = True
                     else:
                         job["failed_names"].append(label_name)
 
             if should_mid_sync and cfg["wh_url"] and cfg["wh_fid"]:
                 try:
                     latest_recs = load_history(cfg["history_file"])
-                    sync_test_to_gdrive(
-                        cfg["test_id"], cfg["test_name"], cfg["exam_date"], latest_recs,
-                        webhook_url=cfg["wh_url"], folder_id=cfg["wh_fid"]
-                    )
-                except Exception:
-                    pass
+                    sync_test_to_gdrive(cfg["test_id"], cfg["test_name"], cfg["exam_date"], latest_recs, webhook_url=cfg["wh_url"], folder_id=cfg["wh_fid"])
+                except Exception: pass
         except Exception as exc:
             with store["jobs_lock"]:
                 job = store["jobs"].get(job_key)
@@ -2338,30 +2504,16 @@ def enqueue_background_scan(test_id, mode, uploaded_files, cfg):
     store = get_bg_scan_store()
     job_key = (test_id, mode)
     raw_uploads = [(f.name, f.getvalue()) for f in uploaded_files]
-    added_any = False
-    start_thread = False
+    added_any, start_thread = False, False
 
     with store["jobs_lock"]:
         job = store["jobs"].get(job_key)
         if job is None:
             job = {
-                "is_running": False,
-                "status": "idle",
-                "cancel_requested": False,
-                "ui_refreshed_after_done": True,
-                "cfg": cfg,
-                "total": 0,
-                "processed": 0,
-                "done": 0,
-                "current_file": "",
-                "seen_uploads": set(),
-                "pending_uploads": [],
-                "pending_images": [],
-                "ordered_ids": [],
-                "failed_names": [],
-                "pdf_errors": [],
-                "dup_lookup": {},
-                "dup_summaries": [],
+                "is_running": False, "status": "idle", "cancel_requested": False, "ui_refreshed_after_done": True,
+                "cfg": cfg, "total": 0, "processed": 0, "done": 0, "current_file": "",
+                "seen_uploads": set(), "pending_uploads": [], "pending_images": [], "ordered_ids": [],
+                "failed_names": [], "pdf_errors": [], "dup_lookup": {}, "dup_summaries": [],
             }
             store["jobs"][job_key] = job
         else:
@@ -2375,25 +2527,19 @@ def enqueue_background_scan(test_id, mode, uploaded_files, cfg):
                 added_any = True
 
         if added_any:
-            job["cancel_requested"] = False
-            job["status"] = "running"
-            job["ui_refreshed_after_done"] = False
+            job["cancel_requested"] = False; job["status"] = "running"; job["ui_refreshed_after_done"] = False
             if not job["is_running"]:
-                job["is_running"] = True
-                job["current_file"] = "தொடங்குகிறது..."
-                start_thread = True
+                job["is_running"] = True; job["current_file"] = "தொடங்குகிறது..."; start_thread = True
 
     if start_thread:
-        t = threading.Thread(target=_bg_scan_worker, args=(store, job_key), daemon=True)
-        t.start()
+        threading.Thread(target=_bg_scan_worker, args=(store, job_key), daemon=True).start()
     return added_any
 
 def has_active_or_finishing_bg_job(test_id):
     store = get_bg_scan_store()
     with store["jobs_lock"]:
         for (tid, _), job in store["jobs"].items():
-            if tid != test_id:
-                continue
+            if tid != test_id: continue
             if job.get("is_running") or (job.get("status") in ("completed", "cancelled") and not job.get("ui_refreshed_after_done")):
                 return True
     return False
@@ -2403,39 +2549,30 @@ def _draw_bg_status_panel(test_id):
     running_snaps, just_finished = [], False
     with store["jobs_lock"]:
         for (tid, mode), job in store["jobs"].items():
-            if tid != test_id:
-                continue
-            if job.get("is_running"):
-                running_snaps.append((mode, dict(job)))
+            if tid != test_id: continue
+            if job.get("is_running"): running_snaps.append((mode, dict(job)))
             elif job.get("status") in ("completed", "cancelled") and not job.get("ui_refreshed_after_done"):
-                job["ui_refreshed_after_done"] = True
-                just_finished = True
+                job["ui_refreshed_after_done"] = True; just_finished = True
 
     if just_finished:
-        try:
-            st.rerun(scope="app")
-        except TypeError:
-            st.rerun()
+        try: st.rerun(scope="app")
+        except TypeError: st.rerun()
 
     for mode, snap in running_snaps:
         total = max(snap.get("total", 0), 1)
-        proc = snap.get("processed", 0)
-        done = snap.get("done", 0)
+        proc, done = snap.get("processed", 0), snap.get("done", 0)
         cur_f = snap.get("current_file", "தயாராகிறது...")
         m_lbl = "📸 HD Camera" if mode == "hdcam" else "📁 Gallery / PDF"
-        st.info(f"⏳ **{m_lbl} பின்னணியில் Scan ஆகிக்கொண்டிருக்கிறது:** {proc} / {snap.get('total', 0)} (சேமிக்கப்பட்டது: {done}) — `{cur_f}` — நீங்கள் தாராளமாக **Saved Scans** அல்லது வேறு பக்கத்திற்குச் செல்லலாம்.")
+        st.info(f"⏳ **{m_lbl} பின்னணியில் Scan ஆகிக்கொண்டிருக்கிறது:** {proc} / {snap.get('total', 0)} (சேமிக்கப்பட்டது: {done}) — `{cur_f}`")
         st.progress(min(1.0, proc / float(total)))
         c_ref, c_stop = st.columns(2)
         if c_ref.button("🔄 Refresh Progress & Count", key=f"bg_ref_{test_id}_{mode}", use_container_width=True):
-            try:
-                st.rerun(scope="app")
-            except TypeError:
-                st.rerun()
+            try: st.rerun(scope="app")
+            except TypeError: st.rerun()
         if c_stop.button("⏹️ Stop Remaining Scan", key=f"bg_stop_{test_id}_{mode}", use_container_width=True):
             with store["jobs_lock"]:
                 j_obj = store["jobs"].get((test_id, mode))
-                if j_obj:
-                    j_obj["cancel_requested"] = True
+                if j_obj: j_obj["cancel_requested"] = True
             st.toast("பாக்கி ஸ்கேன் நிறுத்தப்படுகிறது...")
 
 if hasattr(st, "fragment"):
@@ -2445,8 +2582,9 @@ if hasattr(st, "fragment"):
 else:
     def render_bg_status_live(test_id):
         _draw_bg_status_panel(test_id)
+
 # ==========================================================
-# Top Brand Navbar + Auto-Restore Index on Wake-up
+# Top Brand Navbar + Auto-Restore Indexes on Wake-up
 # ==========================================================
 _enr_url, _ = get_enrollment_webhook_config()
 _gd_url, _gd_fid, _ = get_gdrive_webhook_config()
@@ -2454,10 +2592,8 @@ _has_drive = bool(_gd_url and _gd_fid)
 _has_gemini = bool(get_gemini_api_key())
 
 if _has_drive and not os.path.exists(APP_SETTINGS_FILE) and not st.session_state.get("_app_settings_auto_restored"):
-    try:
-        restore_file_from_gdrive("backup_app_settings.json", APP_SETTINGS_FILE, timeout=12)
-    except Exception:
-        pass
+    try: restore_file_from_gdrive("backup_app_settings.json", APP_SETTINGS_FILE, timeout=12)
+    except Exception: pass
     st.session_state["_app_settings_auto_restored"] = True
 
 APP_CFG = load_app_settings()
@@ -2466,13 +2602,17 @@ _gemini_ocr_on = bool(_has_gemini and APP_CFG.get("enable_gemini_ocr", True))
 _enr_autosync_on = bool(_enr_url and APP_CFG.get("enable_enrollment_autosync", True))
 
 if _drive_backup_on and not load_tests_index() and not st.session_state.get("_tests_index_auto_restored"):
-    with st.spinner("Google Drive-லிருந்து Test பட்டியல் Auto-Restore ஆகிறது..."):
+    with st.spinner("Google Drive-லிருந்து OMR Test பட்டியல் Auto-Restore ஆகிறது..."):
         ok_idx, msg_idx = restore_tests_index_from_gdrive()
         if ok_idx:
             st.toast(f"☁️ {msg_idx}")
-    st.session_state["_tests_index_auto_restored"] = True
+            st.session_state["_tests_index_auto_restored"] = True
 
-# Hide Sidebar ONLY on Home Page; show Sidebar on all inner modules
+if _drive_backup_on and not load_cbt_index() and not st.session_state.get("_cbt_index_auto_restored"):
+    ok_ci, _ = restore_cbt_index_from_gdrive(timeout=12)
+    if ok_ci:
+        st.session_state["_cbt_index_auto_restored"] = True
+
 if st.session_state.app_page == "home":
     st.markdown(
         "<style>section[data-testid='stSidebar'], [data-testid='collapsedControl'] { display: none !important; }</style>",
@@ -2515,56 +2655,54 @@ else:
         st.divider()
 
 # ==========================================================
-# HOME PAGE: CLEAN NAVY MODULE CARDS (3 Cards, No Sidebar)
+# HOME PAGE: CLEAN NAVY MODULE CARDS (4 Cards, No Sidebar)
 # ==========================================================
 if st.session_state.app_page == "home":
     sync_url_params(page="home")
     saved_tests_cnt = len(load_tests_index())
+    saved_cbt_cnt = len(load_cbt_index())
     enr_df_cached = st.session_state.get("enrolled_df", pd.DataFrame())
     enr_badge_html = f'<span class="sd-hc-badge">{len(enr_df_cached)} Students</span>' if len(enr_df_cached) > 0 else ""
-    test_badge_html = f'<span class="sd-hc-badge">{saved_tests_cnt} Test(s)</span>' if saved_tests_cnt > 0 else ""
+    test_badge_html = f'<span class="sd-hc-badge">{saved_tests_cnt} OMR Test(s)</span>' if saved_tests_cnt > 0 else ""
+    cbt_badge_html = f'<span class="sd-hc-badge">{saved_cbt_cnt} CBT Exam(s)</span>' if saved_cbt_cnt > 0 else ""
 
-    col_enr, col_test, col_set = st.columns(3, gap="large")
-    with col_enr:
+    c_r1_1, c_r1_2 = st.columns(2, gap="large")
+    with c_r1_1:
         st.markdown(
-            f'<div class="sd-home-card">'
-            f'<div class="sd-hc-top">'
-            f'<div class="sd-hc-icon">{SVG_ICONS["enroll"]}</div>'
-            f'{enr_badge_html}'
-            f'</div>'
+            f'<div class="sd-home-card"><div class="sd-hc-top"><div class="sd-hc-icon">{SVG_ICONS["enroll"]}</div>{enr_badge_html}</div>'
             f'<div class="sd-hc-title">Student Enrollment</div>'
-            f'<div class="sd-hc-desc">மாணவர் பதிவுப் பட்டியல், QR ID Card, Printable A4 Form மற்றும் Enrollment Register.</div>'
-            f'</div>',
+            f'<div class="sd-hc-desc">மாணவர் பதிவுப் பட்டியல், QR ID Card, Printable A4 Form மற்றும் Enrollment Register.</div></div>',
             unsafe_allow_html=True,
         )
         if st.button("Open Enrollment →", type="primary", use_container_width=True, key="home_btn_enrollment"):
             navigate_to_page("enrollment")
 
-    with col_test:
+    with c_r1_2:
         st.markdown(
-            f'<div class="sd-home-card">'
-            f'<div class="sd-hc-top">'
-            f'<div class="sd-hc-icon">{SVG_ICONS["test"]}</div>'
-            f'{test_badge_html}'
-            f'</div>'
+            f'<div class="sd-home-card"><div class="sd-hc-top"><div class="sd-hc-icon">{SVG_ICONS["test"]}</div>{test_badge_html}</div>'
             f'<div class="sd-hc-title">Test &amp; OMR Evaluation</div>'
-            f'<div class="sd-hc-desc">OMR விடைத்தாள் மதிப்பீடு, Rank List, WhatsApp முடிவுகள் அனுப்புதல் மற்றும் Custom OMR உருவாக்கம்.</div>'
-            f'</div>',
+            f'<div class="sd-hc-desc">OMR விடைத்தாள் மதிப்பீடு, Auto Re-evaluate, Rank List, WhatsApp மற்றும் Custom OMR உருவாக்கம்.</div></div>',
             unsafe_allow_html=True,
         )
         if st.button("Open Test & OMR →", type="primary", use_container_width=True, key="home_btn_test"):
             navigate_to_page("test")
 
-    with col_set:
+    c_r2_1, c_r2_2 = st.columns(2, gap="large")
+    with c_r2_1:
         st.markdown(
-            f'<div class="sd-home-card">'
-            f'<div class="sd-hc-top">'
-            f'<div class="sd-hc-icon">{SVG_ICONS["settings"]}</div>'
-            f'<span class="sd-hc-badge">Controls</span>'
-            f'</div>'
+            f'<div class="sd-home-card"><div class="sd-hc-top"><div class="sd-hc-icon">{SVG_ICONS["cbt"]}</div>{cbt_badge_html}</div>'
+            f'<div class="sd-hc-title">Online CBT Mock Test</div>'
+            f'<div class="sd-hc-desc">TCS iON பாணி ஆன்லைன் தேர்வு (SSC / Railway / Bank), Live Timer, Strict Login மற்றும் தனி Rank List.</div></div>',
+            unsafe_allow_html=True,
+        )
+        if st.button("Open Online CBT →", type="primary", use_container_width=True, key="home_btn_cbt"):
+            navigate_to_page("online_cbt")
+
+    with c_r2_2:
+        st.markdown(
+            f'<div class="sd-home-card"><div class="sd-hc-top"><div class="sd-hc-icon">{SVG_ICONS["settings"]}</div><span class="sd-hc-badge">Controls</span></div>'
             f'<div class="sd-hc-title">App Settings</div>'
-            f'<div class="sd-hc-desc">Gemini OCR, Google Drive Backup, Enrollment Sync நிலை மற்றும் இயல்புநிலை அமைப்புகள்.</div>'
-            f'</div>',
+            f'<div class="sd-hc-desc">Gemini OCR, Google Drive Backup, Enrollment Sync நிலை மற்றும் இயல்புநிலை அமைப்புகள்.</div></div>',
             unsafe_allow_html=True,
         )
         if st.button("Open Settings →", type="primary", use_container_width=True, key="home_btn_settings"):
@@ -2749,42 +2887,25 @@ elif st.session_state.app_page == "enrollment":
 
                 nav_p, nav_s, nav_n = st.columns([1.0, 2.8, 1.0])
                 if nav_p.button("← Previous", key=f"enr_id_prev_{cur_id_idx}", disabled=(cur_id_idx <= 0), use_container_width=True):
-                    st.session_state["enr_id_idx"] = cur_id_idx - 1
-                    st.rerun()
-                picked_id_idx = nav_s.selectbox(
-                    "Select Student",
-                    options=list(range(total_id)),
-                    index=cur_id_idx,
-                    format_func=lambda i: f"{i + 1}/{total_id} — {lbl_map_id[reg_list_id[i]]}",
-                    label_visibility="collapsed",
-                    key=f"enr_id_jump_{cur_id_idx}_{total_id}"
-                )
+                    st.session_state["enr_id_idx"] = cur_id_idx - 1; st.rerun()
+                picked_id_idx = nav_s.selectbox("Select Student", options=list(range(total_id)), index=cur_id_idx, format_func=lambda i: f"{i + 1}/{total_id} — {lbl_map_id[reg_list_id[i]]}", label_visibility="collapsed", key=f"enr_id_jump_{cur_id_idx}_{total_id}")
                 if picked_id_idx != cur_id_idx:
-                    st.session_state["enr_id_idx"] = picked_id_idx
-                    st.rerun()
+                    st.session_state["enr_id_idx"] = picked_id_idx; st.rerun()
                 if nav_n.button("Next →", type="primary", key=f"enr_id_next_{cur_id_idx}", disabled=(cur_id_idx >= total_id - 1), use_container_width=True):
-                    st.session_state["enr_id_idx"] = cur_id_idx + 1
-                    st.rerun()
+                    st.session_state["enr_id_idx"] = cur_id_idx + 1; st.rerun()
 
                 sel_reg_id = reg_list_id[cur_id_idx]
                 sel_row_id = view_id[view_id["Study_Circle_Reg_No"] == sel_reg_id].iloc[0].to_dict()
                 id_card_html = build_trendy_id_card_html(form_heading, sel_reg_id, sel_row_id, theme="navy_classic", embed_images=True)
-                id_card_print_html = _inject_inapp_print_bar(id_card_html, f"🖨️ Print / Save as PDF ({sel_reg_id})")
-
-                components.html(id_card_print_html, height=400, scrolling=False)
+                components.html(_inject_inapp_print_bar(id_card_html, f"🖨️ Print / Save as PDF ({sel_reg_id})"), height=400, scrolling=False)
                 with st.expander(f"🖨️ Batch Print / Save as PDF ({min(20, total_id)} ID Cards)", expanded=False):
                     batch_cards = []
                     for _, r in view_id.head(20).iterrows():
                         card_doc = build_trendy_id_card_html(form_heading, r["Study_Circle_Reg_No"], r.to_dict(), theme="navy_classic", embed_images=True)
                         m_body = re.search(r"<body>(.*?)</body>", card_doc, re.S)
-                        if m_body:
-                            batch_cards.append(m_body.group(1))
+                        if m_body: batch_cards.append(m_body.group(1))
                     first_head = id_card_html.split("<body>")[0]
-                    batch_full_html = _inject_inapp_print_bar(
-                        first_head + "<body>" + "".join(batch_cards) + "</body></html>",
-                        f"🖨️ Print / Save All {min(20, total_id)} ID Cards as PDF"
-                    )
-                    components.html(batch_full_html, height=520, scrolling=True)
+                    components.html(_inject_inapp_print_bar(first_head + "<body>" + "".join(batch_cards) + "</body></html>", f"🖨️ Print / Save All {min(20, total_id)} ID Cards as PDF"), height=520, scrolling=True)
 
         elif st.session_state.enr_tab == "a4":
             view_a4 = _render_enr_filters(df_enr, "a4")
@@ -2799,28 +2920,17 @@ elif st.session_state.app_page == "enrollment":
 
                 nav_p, nav_s, nav_n = st.columns([1.0, 2.8, 1.0])
                 if nav_p.button("← Previous", key=f"enr_a4_prev_{cur_a4_idx}", disabled=(cur_a4_idx <= 0), use_container_width=True):
-                    st.session_state["enr_a4_idx"] = cur_a4_idx - 1
-                    st.rerun()
-                picked_a4_idx = nav_s.selectbox(
-                    "Select Student",
-                    options=list(range(total_a4)),
-                    index=cur_a4_idx,
-                    format_func=lambda i: f"{i + 1}/{total_a4} — {lbl_map_a4[reg_list_a4[i]]}",
-                    label_visibility="collapsed",
-                    key=f"enr_a4_jump_{cur_a4_idx}_{total_a4}"
-                )
+                    st.session_state["enr_a4_idx"] = cur_a4_idx - 1; st.rerun()
+                picked_a4_idx = nav_s.selectbox("Select Student", options=list(range(total_a4)), index=cur_a4_idx, format_func=lambda i: f"{i + 1}/{total_a4} — {lbl_map_a4[reg_list_a4[i]]}", label_visibility="collapsed", key=f"enr_a4_jump_{cur_a4_idx}_{total_a4}")
                 if picked_a4_idx != cur_a4_idx:
-                    st.session_state["enr_a4_idx"] = picked_a4_idx
-                    st.rerun()
+                    st.session_state["enr_a4_idx"] = picked_a4_idx; st.rerun()
                 if nav_n.button("Next →", type="primary", key=f"enr_a4_next_{cur_a4_idx}", disabled=(cur_a4_idx >= total_a4 - 1), use_container_width=True):
-                    st.session_state["enr_a4_idx"] = cur_a4_idx + 1
-                    st.rerun()
+                    st.session_state["enr_a4_idx"] = cur_a4_idx + 1; st.rerun()
 
                 sel_reg_a4 = reg_list_a4[cur_a4_idx]
                 sel_row_a4 = view_a4[view_a4["Study_Circle_Reg_No"] == sel_reg_a4].iloc[0].to_dict()
                 form_html = build_printable_enrollment_form_html(form_heading, sel_reg_a4, sel_row_a4, embed_images=True)
-                form_print_html = _inject_inapp_print_bar(form_html, f"🖨️ Print / Save A4 Form as PDF ({sel_reg_a4})")
-                components.html(form_print_html, height=820, scrolling=True)
+                components.html(_inject_inapp_print_bar(form_html, f"🖨️ Print / Save A4 Form as PDF ({sel_reg_a4})"), height=820, scrolling=True)
 
         elif st.session_state.enr_tab == "register":
             view_reg = _render_enr_filters(df_enr, "register")
@@ -2848,17 +2958,10 @@ elif st.session_state.app_page == "enrollment":
                         "Qualification": _get_final_qualification(rd),
                         "Course Name": _pick_field(rd, ["course", "exam", "coaching", "batch"]),
                     })
-                st.download_button(
-                    "↓ Download Register Summary (CSV)",
-                    pd.DataFrame(reg_rows_csv).to_csv(index=False).encode("utf-8"),
-                    f"enrollment_register_{datetime.now().strftime('%Y%m%d')}.csv",
-                    "text/csv",
-                    use_container_width=True
-                )
+                st.download_button("↓ Download Register Summary (CSV)", pd.DataFrame(reg_rows_csv).to_csv(index=False).encode("utf-8"), f"enrollment_register_{datetime.now().strftime('%Y%m%d')}.csv", "text/csv", use_container_width=True)
                 components.html(reg_print_html, height=720, scrolling=True)
-
-# ==========================================================
-# MODULE B: TEST / OMR EVALUATION (Sidebar Controls + Compact Main)
+                # ==========================================================
+# MODULE B: TEST / OMR EVALUATION (100% Isolated + Auto Re-evaluate)
 # ==========================================================
 elif st.session_state.app_page == "test":
     tests_list = load_tests_index()
@@ -2874,7 +2977,7 @@ elif st.session_state.app_page == "test":
         st.session_state.test_selector = "__none__"
 
     with st.sidebar:
-        st.markdown("**Active Test**")
+        st.markdown("**Active OMR Test**")
         active_test_id = st.selectbox(
             "Active Test தேர்ந்தெடுக்கவும்",
             options=select_options,
@@ -2898,7 +3001,7 @@ elif st.session_state.app_page == "test":
             f'<h3 class="sd-sec-title">Exams &amp; OMR Evaluation</h3></div>',
             unsafe_allow_html=True,
         )
-        st.info("இடது பக்க Sidebar-ல் ஒரு Test-ஐத் தேர்ந்தெடுக்கவும் அல்லது கீழே புதிய Test-ஐ உருவாக்கவும்.")
+        st.info("இடது பக்க Sidebar-ல் ஒரு OMR Test-ஐத் தேர்ந்தெடுக்கவும் அல்லது கீழே புதிய Test-ஐ உருவாக்கவும்.")
         if wh_url and wh_fid:
             if st.button("↻ Restore Test List from Google Drive", use_container_width=True, key="btn_restore_index_empty"):
                 with st.spinner("Google Drive-லிருந்து Test பட்டியல் Restore ஆகிறது..."):
@@ -2909,7 +3012,7 @@ elif st.session_state.app_page == "test":
                 else:
                     st.warning(msg_ri)
         with st.container(border=True):
-            st.markdown("#### + புதிய Test உருவாக்க")
+            st.markdown("#### + புதிய OMR Test உருவாக்க")
             nt_c1, nt_c2 = st.columns([2, 1])
             new_t_name = nt_c1.text_input("புதிய Test பெயர்", placeholder="எ.கா: State Level Mock Test 1", key="empty_new_t_name")
             new_t_date = nt_c2.date_input("Date of Examination", value=datetime.now().date(), format="DD/MM/YYYY", key="empty_new_t_date")
@@ -2970,7 +3073,6 @@ elif st.session_state.app_page == "test":
                 answer_key = None
                 key_parse_err = f"Answer Key CSV படிப்பதில் பிழை: {e}"
 
-        # All Test Manager, Answer Key & Scanner Controls neatly inside Left Sidebar
         with st.sidebar:
             with st.expander("🔑 Answer Key & Candidates", expanded=(answer_key is None)):
                 uploaded_key = st.file_uploader("Upload Answer Key CSV", type=["csv"], key=f"key_uploader_{active_test_id}")
@@ -2990,6 +3092,7 @@ elif st.session_state.app_page == "test":
                             except Exception:
                                 pass
                         st.session_state[f"key_saved_toast_{active_test_id}"] = True
+                        st.session_state[f"pending_auto_reeval_{active_test_id}"] = True
                         st.rerun()
                 if st.session_state.pop(f"key_saved_toast_{active_test_id}", False):
                     st.success("Answer Key சேமிக்கப்பட்டது!")
@@ -3024,16 +3127,35 @@ elif st.session_state.app_page == "test":
                 eval_q_count = int(st.number_input(f"Questions (Max: {MAX_LAYOUT_Q})", min_value=1, max_value=MAX_LAYOUT_Q, value=int(default_q_count), step=1, key=f"eval_q_{active_test_id}_{MAX_LAYOUT_Q}_{key_hash}"))
                 marks_per_q = st.number_input("Marks per Question", min_value=0.5, max_value=5.0, value=float(APP_CFG.get("default_marks_per_q", 1.5)), step=0.5, key=f"mpq_{active_test_id}")
                 sensitivity = st.slider("Shading Sensitivity", 0.25, 0.75, float(APP_CFG.get("default_sensitivity", 0.45)), 0.05, key=f"sens_{active_test_id}")
-                invalid_q_raw = st.text_input(
-                    "Invalid / Grace Questions",
-                    placeholder="எ.கா: 12, 45, 88",
-                    key=f"invalid_qs_{active_test_id}"
-                )
+                invalid_q_raw = st.text_input("Invalid / Grace Questions", placeholder="எ.கா: 12, 45, 88", key=f"invalid_qs_{active_test_id}")
                 invalid_q_set = parse_invalid_questions_text(invalid_q_raw)
                 if invalid_q_set:
                     st.caption(f"✓ Grace Qs ({len(invalid_q_set)}): {', '.join(str(x) for x in sorted(invalid_q_set))}")
                 mode_choice = st.radio("OMR Print Mode", ["Color Print (Pink/Magenta OMR)", "Black & White / Photocopy"], key=f"pmode_{active_test_id}")
                 print_mode = "color" if "Color" in mode_choice else "bw"
+
+                # Auto Re-evaluate when a new Answer Key is uploaded
+                if st.session_state.pop(f"pending_auto_reeval_{active_test_id}", False) and answer_key:
+                    re_cnt = reevaluate_saved_scans_from_audit(
+                        TEST_DIR, HISTORY_FILE, answer_key,
+                        marks_per_q=marks_per_q, invalid_questions=invalid_q_set,
+                        test_id=active_test_id, test_name=active_test_name, exam_date=active_test_date
+                    )
+                    if re_cnt > 0:
+                        st.toast(f"✓ புதிய Answer Key-க்கு {re_cnt} OMR தாள்கள் தானாக Re-evaluate செய்யப்பட்டன!")
+
+                if answer_key and st.button("🔄 Re-evaluate All Saved OMR Scans", use_container_width=True, key=f"btn_reeval_{active_test_id}"):
+                    re_cnt = reevaluate_saved_scans_from_audit(
+                        TEST_DIR, HISTORY_FILE, answer_key,
+                        marks_per_q=marks_per_q, invalid_questions=invalid_q_set,
+                        test_id=active_test_id, test_name=active_test_name, exam_date=active_test_date
+                    )
+                    if re_cnt > 0:
+                        st.success(f"✓ {re_cnt} OMR தாள்களின் Marks & Rank List புதுப்பிக்கப்பட்டன!")
+                        st.rerun()
+                    else:
+                        st.info("Re-evaluate செய்ய saved OMR audit files எதுவும் இல்லை.")
+
                 if wh_url and wh_fid:
                     if st.button("↓ Restore Test Backup from Drive", use_container_width=True, key=f"btn_restore_full_{active_test_id}"):
                         with st.spinner("Restore ஆகிறது..."):
@@ -3076,7 +3198,6 @@ elif st.session_state.app_page == "test":
         saved_records = load_history(HISTORY_FILE)
         pending_count = sum(1 for r in saved_records if not r.get("Candidate Name", "").strip())
 
-        # Single Compact Top Strip (Exam Title + Scanned + Pending)
         st.markdown(
             f'<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;'
             f'background:#ffffff;border:1px solid #d8e2ee;border-left:4px solid #0f294a;border-radius:12px;'
@@ -3119,7 +3240,7 @@ elif st.session_state.app_page == "test":
         def render_inline_details_editor(rec, key_prefix, current_tab_lock):
             st.markdown("##### Candidate Details Editor")
             sp = os.path.join(TEST_DIR, rec.get("strip_file", ""))
-            if rec.get("strip_file") and os.path.exists(sp):
+            if rec.get("strip_file") and os.path.isfile(sp):
                 st.image(sp, width=250)
             reg_val = rec.get("Reg No", "").strip()
             if not reg_val:
@@ -3166,7 +3287,6 @@ elif st.session_state.app_page == "test":
             grace_display = f"{grace_cnt} (+{grace_marks})" if grace_cnt > 0 else "0"
 
             with st.container(border=True):
-                # Top Bar: Selector on Left, Previous / Next on Right (No Swipe Bar)
                 nav_sel, nav_gap, nav_prev, nav_next = st.columns([2.8, 0.8, 0.9, 0.9])
                 sel_idx = nav_sel.selectbox(
                     "Candidate Result Selector",
@@ -3192,7 +3312,6 @@ elif st.session_state.app_page == "test":
                 if dup_lookup and dup_lookup.get(rec["id"]):
                     st.warning(format_duplicate_alert_text(dup_lookup[rec["id"]], rec["Total Marks"]))
 
-                # 7 Metric Cards in a Single Row
                 cand_rank = next((i + 1 for i, r in enumerate(ranked_sorted) if r["id"] == rec["id"]), None) if ranked_sorted is not None else None
                 rank_tag = f" &bull; Rank #{cand_rank}" if cand_rank is not None else ""
                 st.markdown(
@@ -3222,7 +3341,6 @@ elif st.session_state.app_page == "test":
                     unsafe_allow_html=True,
                 )
 
-                # 2-Column Split: Left = Candidate Details Editor, Right = Scrollable Annotated OMR Box
                 col_left, col_right = st.columns([1.05, 1.0], gap="large")
                 with col_left:
                     render_inline_details_editor(rec, f"{state_key_prefix}_card", current_tab_lock)
@@ -3262,9 +3380,9 @@ elif st.session_state.app_page == "test":
                                 img_path,
                                 caption="Green: Correct | Cyan: Invalid/Grace | Red: Wrong | Orange: Double-Shaded | Blue: Actual key | Grey: Option E",
                                 use_container_width=True,
-                        )
-                    else:
-                        st.info("💻 Online CBT Mock Test — OMR Sheet படம் இல்லை.")
+                            )
+                        else:
+                            st.info("OMR Sheet படம் Local-ல் இல்லை (Google Drive-லிருந்து Restore செய்யப்பட்ட பதிவு).")
 
         def run_batch_scanner_pipeline(uploaded_files, cache_key_prefix, order_state_key, carousel_prefix, current_tab_lock):
             store = get_bg_scan_store()
@@ -3272,20 +3390,12 @@ elif st.session_state.app_page == "test":
 
             if uploaded_files:
                 cfg = {
-                    "test_dir": TEST_DIR,
-                    "history_file": HISTORY_FILE,
-                    "test_id": active_test_id,
-                    "test_name": active_test_name,
-                    "exam_date": active_test_date,
-                    "answer_key": dict(answer_key),
-                    "active_layout": dict(ACTIVE_LAYOUT),
-                    "candidates_lookup": dict(candidates_lookup),
-                    "eval_q_count": eval_q_count,
-                    "print_mode": print_mode,
-                    "sensitivity": sensitivity,
-                    "marks_per_q": marks_per_q,
-                    "invalid_q_set": set(invalid_q_set),
-                    "settings_sig": settings_sig,
+                    "test_dir": TEST_DIR, "history_file": HISTORY_FILE,
+                    "test_id": active_test_id, "test_name": active_test_name, "exam_date": active_test_date,
+                    "answer_key": dict(answer_key), "active_layout": dict(ACTIVE_LAYOUT),
+                    "candidates_lookup": dict(candidates_lookup), "eval_q_count": eval_q_count,
+                    "print_mode": print_mode, "sensitivity": sensitivity, "marks_per_q": marks_per_q,
+                    "invalid_q_set": set(invalid_q_set), "settings_sig": settings_sig,
                     "gemini_api_key": get_gemini_api_key() if _gemini_ocr_on else "",
                     "wh_url": wh_url if _drive_backup_on else "",
                     "wh_fid": wh_fid if _drive_backup_on else "",
@@ -3382,7 +3492,6 @@ elif st.session_state.app_page == "test":
                     r.setdefault("Invalid / Grace", 0)
                 safe_tf = "".join(c if c.isalnum() or c in ("-", "_") else "_" for c in active_test_name)
 
-                # Compact Single-Row Toolbar (Filter, Sort, WhatsApp, Rank List & OCR)
                 tb1, tb2, tb3, tb4 = st.columns([1.2, 1.3, 1.1, 1.2])
                 view_filter = tb1.selectbox("Filter", ["All Scans", f"Pending Name ({pending_count})"], label_visibility="collapsed", key=f"sv_filt_{active_test_id}")
                 sort_mode = tb2.selectbox("Order", ["Scan Order (Latest First)", "Rank List (Highest Marks First)"], label_visibility="collapsed", key=f"sv_sort_{active_test_id}")
@@ -3430,7 +3539,7 @@ elif st.session_state.app_page == "test":
                             found_nm = lookup_name_by_mobile(rec_p.get("Mobile No", ""), candidates_lookup)
                             if not found_nm and g_key and rec_p.get("strip_file"):
                                 sp_path = os.path.join(TEST_DIR, rec_p["strip_file"])
-                                if os.path.exists(sp_path):
+                                if os.path.isfile(sp_path):
                                     s_img = cv2.imread(sp_path)
                                     if s_img is not None:
                                         found_nm = recognize_handwritten_name_with_gemini(s_img, api_key=g_key)
@@ -3477,13 +3586,8 @@ elif st.session_state.app_page == "test":
                         cf.write(gc_bytes)
                     if _drive_backup_on:
                         try:
-                            sync_file_to_gdrive(
-                                f"backup_{active_test_id}_candidates.csv",
-                                gc_bytes.decode("utf-8", errors="replace"),
-                                webhook_url=wh_url, folder_id=wh_fid
-                            )
-                        except Exception:
-                            pass
+                            sync_file_to_gdrive(f"backup_{active_test_id}_candidates.csv", gc_bytes.decode("utf-8", errors="replace"), webhook_url=wh_url, folder_id=wh_fid)
+                        except Exception: pass
                 accent_hex, alt_hex = ("#E00070", "#FCE8F0") if "Pink" in gen_color_choice else ("#000000", "#F1F5F9")
                 new_layout, base_svg_str = build_omr_base_layout_and_svg(gen_total_q, gen_centre_title.strip() or "District Employment and Career Guidance Centre, Coimbatore - 29", gen_exam_subtitle.strip() or default_omr_subtitle, accent_hex, alt_hex)
                 all_reg_cands = parse_candidates_csv_file(SAVED_CAND_CSV, start_reg_no=gen_start_reg)
@@ -3502,17 +3606,11 @@ elif st.session_state.app_page == "test":
                 try:
                     with open(GLOBAL_LAYOUT_FILE, "w", encoding="utf-8") as gf:
                         gf.write(layout_json_str)
-                except Exception:
-                    pass
+                except Exception: pass
                 if _drive_backup_on:
                     try:
-                        sync_file_to_gdrive(
-                            f"backup_{active_test_id}_layout.json",
-                            layout_json_str,
-                            webhook_url=wh_url, folder_id=wh_fid
-                        )
-                    except Exception:
-                        pass
+                        sync_file_to_gdrive(f"backup_{active_test_id}_layout.json", layout_json_str, webhook_url=wh_url, folder_id=wh_fid)
+                    except Exception: pass
                 reg_html_str = _render_omr_html_document(reg_to_print, base_svg_str, f"{active_test_name} ({gen_total_q}Q Registered OMR)", accent_hex, False) if reg_to_print else ""
                 onspot_html_str = _render_omr_html_document(onspot_cands, base_svg_str, f"{active_test_name} ({gen_total_q}Q On-Spot OMR)", accent_hex, True)
                 st.session_state[f"gen_bundle_{active_test_id}"] = {"total_q": gen_total_q, "reg_count": len(reg_to_print), "onspot_count": len(onspot_cands), "spot_range": (onspot_cands[0]['reg_no'] if len(onspot_cands) == 1 else f"{onspot_cands[0]['reg_no']} – {onspot_cands[-1]['reg_no']}"), "reg_html": reg_html_str, "onspot_html": onspot_html_str, "preview_html": reg_html_str or onspot_html_str}
@@ -3533,42 +3631,75 @@ elif st.session_state.app_page == "test":
                     components.html(gen_bundle["preview_html"], height=680, scrolling=True)
 
 # ==========================================================
-# MODULE D: TCS iON STYLE ONLINE CBT MOCK TEST
-# (Supports Sections, LaTeX Formulas, Images, Palette, Timer, Negative Marking)
+# MODULE C: 100% SEPARATE ONLINE CBT MOCK TEST (TCS iON STYLE)
 # ==========================================================
 elif st.session_state.app_page == "online_cbt":
-    import time
-    sync_url_params(page="online_cbt")
+    cbt_list = load_cbt_index()
+    cbt_ids = [t["id"] for t in cbt_list]
+    cbt_id_to_name = {t["id"]: t["name"] for t in cbt_list}
+    cbt_id_to_date = {t["id"]: t.get("exam_date", "").strip() for t in cbt_list}
 
-    tests_list = load_tests_index()
-    test_ids = [t["id"] for t in tests_list]
-    id_to_name = {t["id"]: t["name"] for t in tests_list}
-
-    if not test_ids:
-        st.info("முதலில் **Test & OMR Evaluation** பகுதியில் ஒரு Test-ஐ உருவாக்கவும்.")
-        st.stop()
+    cbt_opts = ["__none__"] + cbt_ids
+    if "pending_cbt_id" in st.session_state:
+        st.session_state.cbt_exam_selector = st.session_state.pop("pending_cbt_id")
+    if "cbt_exam_selector" not in st.session_state or st.session_state.cbt_exam_selector not in cbt_opts:
+        st.session_state.cbt_exam_selector = cbt_ids[0] if cbt_ids else "__none__"
 
     with st.sidebar:
-        st.markdown("**CBT Exam Setup**")
+        st.markdown("**Online CBT Exam**")
         cbt_tid = st.selectbox(
-            "Select Exam",
-            options=test_ids,
-            format_func=lambda tid: id_to_name[tid],
-            key="cbt_test_selector",
+            "Select CBT Exam",
+            options=cbt_opts,
+            format_func=lambda cid: "-- Select CBT Exam --" if cid == "__none__" else (f"{cbt_id_to_name[cid]} ({cbt_id_to_date[cid]})" if cbt_id_to_date[cid] else cbt_id_to_name[cid]),
+            label_visibility="collapsed",
+            key="cbt_exam_selector",
         )
         cbt_mode = st.radio(
-            "Mode",
-            ["Student Exam View", "Admin: Upload Questions"],
+            "CBT Mode",
+            [
+                "Student Exam View",
+                "Admin: Upload Questions",
+                "Admin: CBT Results & Attendance",
+            ],
             key="cbt_mode_radio",
         )
+        with st.expander("🗂 CBT Exam Manager", expanded=(cbt_tid == "__none__")):
+            new_cbt_name = st.text_input("புதிய CBT Exam பெயர்", placeholder="எ.கா: SSC CGL Mock Test 1", key="new_cbt_name_in")
+            new_cbt_date = st.date_input("Exam Date", value=datetime.now().date(), format="DD/MM/YYYY", key="new_cbt_date_in")
+            if st.button("+ Create CBT Exam", type="primary", use_container_width=True, key="btn_create_cbt"):
+                if new_cbt_name.strip():
+                    st.session_state.pending_cbt_id = create_new_cbt_exam(new_cbt_name, exam_date=new_cbt_date.strftime("%d-%m-%Y"))
+                    st.rerun()
+                else:
+                    st.warning("CBT Exam பெயரை டைப் செய்யவும்.")
+            if cbt_tid != "__none__":
+                st.divider()
+                if st.button(f"🗑 Delete '{cbt_id_to_name[cbt_tid]}'", use_container_width=True, key="btn_del_cbt"):
+                    st.session_state.pending_cbt_id = delete_cbt_exam(cbt_tid)
+                    st.rerun()
 
-    cbt_test_name = id_to_name[cbt_tid]
-    TEST_DIR, HISTORY_FILE, _, SAVED_CAND_CSV, _ = get_test_paths(cbt_tid)
-    CBT_Q_FILE = os.path.join(TEST_DIR, "cbt_questions.json")
-    CBT_IMG_DIR = os.path.join(TEST_DIR, "cbt_images")
-    os.makedirs(CBT_IMG_DIR, exist_ok=True)
+    sync_url_params(page="online_cbt", cbt_id=cbt_tid)
 
-    # ---- Helper: Load / Save Question Bank ----
+    if cbt_tid == "__none__":
+        st.markdown(
+            f'<div class="sd-sec-hdr" style="margin-bottom:10px;"><span class="sd-sec-ico">{SVG_ICONS["cbt"]}</span>'
+            f'<h3 class="sd-sec-title">Online CBT Mock Test</h3></div>',
+            unsafe_allow_html=True,
+        )
+        st.info("இடது பக்க Sidebar-ல் **CBT Exam Manager** மூலம் புதிய Online CBT Exam-ஐ உருவாக்கவும்.")
+        st.stop()
+
+    cbt_test_name = cbt_id_to_name[cbt_tid]
+    CBT_DIR, CBT_Q_FILE, CBT_RES_FILE, CBT_IMG_DIR = get_cbt_paths(cbt_tid)
+
+    cbt_ar_key = f"cbt_ar_{cbt_tid}"
+    if _drive_backup_on and not st.session_state.get(cbt_ar_key):
+        if not os.path.exists(CBT_Q_FILE) or not load_cbt_results(CBT_RES_FILE):
+            ok_cr, msg_cr = restore_full_cbt_from_gdrive(cbt_tid, CBT_Q_FILE, CBT_RES_FILE, force=False)
+            if ok_cr:
+                st.toast(f"☁️ {msg_cr}")
+        st.session_state[cbt_ar_key] = True
+
     def _load_cbt_questions():
         if os.path.exists(CBT_Q_FILE):
             try:
@@ -3633,28 +3764,27 @@ elif st.session_state.app_page == "online_cbt":
                         "neg_marks": float(row.get("neg_marks", 0.25) or 0.25),
                     })
                 cbt_data = {"duration_min": dur_min, "questions": parsed_qs}
-                with open(CBT_Q_FILE, "w", encoding="utf-8") as f:
-                    json.dump(cbt_data, f, indent=2, ensure_ascii=False)
-                st.success(f"✓ {len(parsed_qs)} கேள்விகள் சேமிக்கப்பட்டன! Duration: {dur_min} mins.")
-                st.rerun()
             else:
                 cbt_data["duration_min"] = dur_min
-                with open(CBT_Q_FILE, "w", encoding="utf-8") as f:
-                    json.dump(cbt_data, f, indent=2, ensure_ascii=False)
-                st.success("Duration & Images புதுப்பிக்கப்பட்டன!")
+
+            raw_q_json = json.dumps(cbt_data, indent=2, ensure_ascii=False)
+            with open(CBT_Q_FILE, "w", encoding="utf-8") as f:
+                f.write(raw_q_json)
+            if _drive_backup_on:
+                try:
+                    sync_file_to_gdrive(f"cbt_backup_{cbt_tid}_questions.json", raw_q_json)
+                except Exception:
+                    pass
+            st.success(f"✓ {len(cbt_data.get('questions', []))} கேள்விகள் சேமிக்கப்பட்டன! Duration: {dur_min} mins.")
+            st.rerun()
 
         if questions:
             st.info(f"தற்போது **{len(questions)}** கேள்விகள் உள்ளன | நேரம்: **{cbt_data.get('duration_min', 60)} min**")
             st.dataframe(
                 pd.DataFrame([
                     {
-                        "Q": q["q_no"],
-                        "Section": q["section"],
-                        "Question": q["question"][:60],
-                        "Image": q["image_file"],
-                        "Ans": q["answer"],
-                        "Marks": q["marks"],
-                        "Neg": q["neg_marks"],
+                        "Q": q["q_no"], "Section": q["section"], "Question": q["question"][:60],
+                        "Image": q["image_file"], "Ans": q["answer"], "Marks": q["marks"], "Neg": q["neg_marks"],
                     }
                     for q in questions
                 ]),
@@ -3663,52 +3793,129 @@ elif st.session_state.app_page == "online_cbt":
             )
 
     # ======================================================
-    # 2. STUDENT: TCS iON CBT EXAM INTERFACE
+    # 2. ADMIN: CBT RESULTS & ATTENDANCE (Dedicated View)
+    # ======================================================
+    elif cbt_mode == "Admin: CBT Results & Attendance":
+        st.markdown(f"### 📊 CBT Results & Attendance — {cbt_test_name}")
+        cbt_results = load_cbt_results(CBT_RES_FILE)
+
+        if not cbt_results:
+            st.info("இந்த CBT தேர்வை இன்னும் எந்த மாணவரும் சமர்ப்பிக்கவில்லை.")
+        else:
+            df_res = pd.DataFrame(cbt_results)
+            df_res = df_res.sort_values(by=["Total Marks", "Correct"], ascending=[False, False]).reset_index(drop=True)
+            df_res.insert(0, "Rank", df_res.index + 1)
+
+            k1, k2, k3 = st.columns(3)
+            k1.metric("Total Attended", len(df_res))
+            k2.metric("Highest Score", df_res["Total Marks"].max())
+            k3.metric("Average Score", round(float(df_res["Total Marks"].mean()), 2))
+
+            show_cols = [c for c in ["Rank", "Reg No", "Candidate Name", "Mobile No", "Total Questions", "Correct", "Wrong", "Unanswered", "Total Marks", "Submitted Time"] if c in df_res.columns]
+            st.dataframe(df_res[show_cols], use_container_width=True, height=380)
+
+            safe_cbt = "".join(c if c.isalnum() or c in ("-", "_") else "_" for c in cbt_test_name)
+            rc1, rc2 = st.columns(2)
+            rc1.download_button(
+                "↓ Download CBT Rank List (CSV)",
+                df_res[show_cols].to_csv(index=False).encode("utf-8"),
+                f"{safe_cbt}_CBT_Results_{datetime.now().strftime('%Y%m%d')}.csv",
+                "text/csv",
+                type="primary",
+                use_container_width=True,
+            )
+            if rc2.button("🗑 Clear All CBT Results", use_container_width=True, key=f"btn_clr_cbt_{cbt_tid}"):
+                save_cbt_results(CBT_RES_FILE, [], cbt_id=cbt_tid)
+                st.toast("அனைத்து CBT முடிவுகளும் நீக்கப்பட்டன.")
+                st.rerun()
+
+    # ======================================================
+    # 3. STUDENT: TCS iON CBT EXAM INTERFACE
     # ======================================================
     else:
         if not questions:
-            st.warning("இந்த Test-க்கு இன்னும் Questions CSV Upload செய்யப்படவில்லை.")
+            st.warning("இந்த CBT Exam-க்கு இன்னும் Questions CSV Upload செய்யப்படவில்லை.")
             st.stop()
+
+        # Auto-sync enrolled student list if not loaded yet (needed for Strict Login)
+        if st.session_state.get("enrolled_df", pd.DataFrame()).empty and _enr_url:
+            df_auto_cbt, _ = fetch_enrollment_records_from_webhook()
+            if df_auto_cbt is not None and not df_auto_cbt.empty:
+                st.session_state.enrolled_df = df_auto_cbt
 
         sess_prefix = f"cbt_{cbt_tid}"
         st.session_state.setdefault(f"{sess_prefix}_started", False)
         st.session_state.setdefault(f"{sess_prefix}_submitted", False)
         st.session_state.setdefault(f"{sess_prefix}_idx", 0)
-        st.session_state.setdefault(f"{sess_prefix}_answers", {})   # {q_no: "A"/"B"/"C"/"D"}
-        st.session_state.setdefault(f"{sess_prefix}_review", set())   # {q_no}
-        st.session_state.setdefault(f"{sess_prefix}_visited", set())  # {q_no}
+        st.session_state.setdefault(f"{sess_prefix}_answers", {})
+        st.session_state.setdefault(f"{sess_prefix}_review", set())
+        st.session_state.setdefault(f"{sess_prefix}_visited", set())
         st.session_state.setdefault(f"{sess_prefix}_end_ts", 0.0)
         st.session_state.setdefault(f"{sess_prefix}_student", {"reg": "", "name": "", "mobile": ""})
 
-        # ---- Step A: Student Login Screen ----
+        # ---- Step A: Strict Student Login (Enrollment ID + Registered Mobile Match) ----
         if not st.session_state[f"{sess_prefix}_started"]:
             st.markdown(f"## {cbt_test_name} — Online CBT Mock Test")
             with st.container(border=True):
                 c1, c2 = st.columns(2)
-                st_reg = c1.text_input("Registration No / Roll No", placeholder="எ.கா: CBD20270001")
-                st_mob = c2.text_input("Mobile Number", placeholder="10 digit mobile number")
-                st_name = st.text_input("Candidate Name", placeholder="உங்கள் முழுப் பெயர்")
+                st_reg = c1.text_input("Enrollment ID / Reg No *", placeholder="e.g. CBD20270001")
+                st_mob = c2.text_input("Registered Mobile Number *", placeholder="10 digit mobile number")
                 st.caption(
                     f"Total Questions: **{len(questions)}** | Duration: **{cbt_data.get('duration_min', 60)} Minutes** | "
-                    "Question Palette: 🟩 Answered · 🟥 Not Answered · 🟪 Marked for Review"
+                    "Registered Enrollment ID & Mobile Number இரண்டும் சரியாகப் பொருந்தினால் மட்டுமே தேர்வு தொடங்கும்."
                 )
+
                 if st.button("Start Exam ▶", type="primary", use_container_width=True):
-                    if not st_reg.strip() or not st_name.strip():
-                        st.error("தயவுசெய்து Reg No மற்றும் பெயரை உள்ளிடவும்.")
+                    reg_clean = st_reg.strip().upper()
+                    mob_clean = re.sub(r"\D", "", st_mob.strip())[-10:]
+
+                    if not reg_clean or len(mob_clean) != 10:
+                        st.error("Enrollment ID மற்றும் 10-இலக்க Registered Mobile Number இரண்டையும் கட்டாயம் உள்ளிடவும்.")
                     else:
-                        st.session_state[f"{sess_prefix}_student"] = {
-                            "reg": st_reg.strip(),
-                            "name": st_name.strip(),
-                            "mobile": st_mob.strip(),
-                        }
-                        st.session_state[f"{sess_prefix}_started"] = True
-                        st.session_state[f"{sess_prefix}_submitted"] = False
-                        st.session_state[f"{sess_prefix}_answers"] = {}
-                        st.session_state[f"{sess_prefix}_review"] = set()
-                        st.session_state[f"{sess_prefix}_visited"] = {questions[0]["q_no"]}
-                        st.session_state[f"{sess_prefix}_idx"] = 0
-                        st.session_state[f"{sess_prefix}_end_ts"] = time.time() + int(cbt_data.get("duration_min", 60)) * 60
-                        st.rerun()
+                        enr_df_chk = st.session_state.get("enrolled_df", pd.DataFrame()).copy()
+                        if not enr_df_chk.empty and "Study_Circle_Reg_No" not in enr_df_chk.columns:
+                            p_pref = st.session_state.get("enr_reg_prefix", "CBD2027")
+                            p_start = int(st.session_state.get("enr_start_num", 1))
+                            enr_df_chk.insert(0, "Study_Circle_Reg_No", [f"{p_pref}{p_start + i:04d}" for i in range(len(enr_df_chk))])
+
+                        if enr_df_chk.empty or "Study_Circle_Reg_No" not in enr_df_chk.columns:
+                            st.error("Enrolled மாணவர் பட்டியல் Load ஆகவில்லை. Admin-ஐ தொடர்பு கொள்ளவும்.")
+                        else:
+                            mob_col = next((c for c in enr_df_chk.columns if "mobile" in c.lower() or "phone" in c.lower()), None)
+                            name_col = next((c for c in enr_df_chk.columns if "name" in c.lower() and not any(x in c.lower() for x in ("father", "mother", "parent", "course"))), None)
+                            if not mob_col:
+                                st.error("Enrolled Sheet-ல் Mobile Number column காணப்படவில்லை.")
+                            else:
+                                enr_df_chk["_reg_norm"] = enr_df_chk["Study_Circle_Reg_No"].astype(str).str.strip().str.upper()
+                                enr_df_chk["_mob_norm"] = (
+                                    enr_df_chk[mob_col]
+                                    .astype(str)
+                                    .str.replace(r"\.0$", "", regex=True)
+                                    .str.replace(r"\D", "", regex=True)
+                                    .str[-10:]
+                                )
+                                matched = enr_df_chk[
+                                    (enr_df_chk["_reg_norm"] == reg_clean) & (enr_df_chk["_mob_norm"] == mob_clean)
+                                ]
+                                if matched.empty:
+                                    st.error("❌ Enrollment ID அல்லது Registered Mobile Number தவறாக உள்ளது. பதிவு செய்த விவரங்களைச் சரியாக உள்ளிடவும்.")
+                                else:
+                                    stu_row = matched.iloc[0]
+                                    reg_name = str(stu_row[name_col]).strip() if name_col else reg_clean
+                                    st.session_state[f"{sess_prefix}_student"] = {
+                                        "reg": reg_clean,
+                                        "name": reg_name,
+                                        "mobile": mob_clean,
+                                    }
+                                    st.session_state[f"{sess_prefix}_started"] = True
+                                    st.session_state[f"{sess_prefix}_submitted"] = False
+                                    st.session_state[f"{sess_prefix}_answers"] = {}
+                                    st.session_state[f"{sess_prefix}_review"] = set()
+                                    st.session_state[f"{sess_prefix}_visited"] = {questions[0]["q_no"]}
+                                    st.session_state[f"{sess_prefix}_idx"] = 0
+                                    st.session_state[f"{sess_prefix}_end_ts"] = time.time() + int(cbt_data.get("duration_min", 60)) * 60
+                                    st.session_state.pop(f"{sess_prefix}_saved_to_cbt", None)
+                                    st.rerun()
 
         # ---- Step B: Result Summary After Submit ----
         elif st.session_state[f"{sess_prefix}_submitted"]:
@@ -3735,63 +3942,68 @@ elif st.session_state.app_page == "online_cbt":
             m3.metric("Unanswered", unans)
             m4.metric("Final Score", total_marks)
 
-            # Save into StudyDesk history once
-            saved_flag = f"{sess_prefix}_saved_to_hist"
+            # Save ONLY into dedicated CBT results file (NEVER touches OMR history.json)
+            saved_flag = f"{sess_prefix}_saved_to_cbt"
             if not st.session_state.get(saved_flag):
-                hist = load_history(HISTORY_FILE)
-                hist.insert(0, {
+                cbt_res = load_cbt_results(CBT_RES_FILE)
+                cbt_res.insert(0, {
                     "id": f"cbt_{int(time.time())}",
                     "Reg No": stu["reg"],
                     "Candidate Name": stu["name"],
                     "Mobile No": stu["mobile"],
-                    "Date of Birth": "",
-                    "Gender": "",
-                    "Community": "",
-                    "PSTM": "",
                     "Total Questions": len(questions),
                     "Correct": correct,
-                    "Invalid / Grace": 0,
                     "Wrong": wrong,
-                    "Double Shaded": 0,
-                    "Total Incorrect": wrong,
-                    "Option E": 0,
                     "Unanswered": unans,
                     "Total Marks": total_marks,
-                    "Scanned Time": datetime.now().strftime("%d-%m-%Y %H:%M:%S"),
-                    "img_file": "",
-                    "strip_file": "",
-                    "audit_file": "",
+                    "Submitted Time": datetime.now().strftime("%d-%m-%Y %I:%M %p"),
                 })
-                save_history(HISTORY_FILE, hist, test_id=cbt_tid, test_name=cbt_test_name, exam_date="")
+                save_cbt_results(CBT_RES_FILE, cbt_res, cbt_id=cbt_tid)
                 st.session_state[saved_flag] = True
 
-            if st.button("Take Another Attempt", use_container_width=True):
+            if st.button("Exit / Next Candidate", use_container_width=True):
                 for k in list(st.session_state.keys()):
                     if k.startswith(sess_prefix):
                         del st.session_state[k]
                 st.rerun()
 
-        # ---- Step C: Live TCS iON Exam Screen ----
+        # ---- Step C: Live TCS iON Exam Screen with 1-Second JS Countdown Timer ----
         else:
             rem_sec = max(0, int(st.session_state[f"{sess_prefix}_end_ts"] - time.time()))
-            mins, secs = divmod(rem_sec, 60)
-            hrs, mins = divmod(mins, 60)
             if rem_sec <= 0:
                 st.session_state[f"{sess_prefix}_submitted"] = True
                 st.rerun()
 
             stu = st.session_state[f"{sess_prefix}_student"]
-            # Top Exam Header Bar
-            st.markdown(
-                f'<div style="display:flex;justify-content:space-between;align-items:center;'
-                f'background:#0f294a;color:#fff;padding:10px 16px;border-radius:10px;margin-bottom:10px;">'
-                f'<div><b>{_esc(cbt_test_name)}</b> &nbsp;|&nbsp; {_esc(stu["name"])} ({_esc(stu["reg"])})</div>'
-                f'<div style="font-size:16px;font-weight:800;color:#fde047;">⏱ Time Left: {hrs:02d}:{mins:02d}:{secs:02d}</div>'
-                f'</div>',
-                unsafe_allow_html=True,
+            components.html(
+                f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+                body{{margin:0;padding:0;font-family:"Plus Jakarta Sans",Arial,sans-serif;}}
+                .bar{{display:flex;justify-content:space-between;align-items:center;background:#0f294a;color:#fff;padding:11px 18px;border-radius:10px;}}
+                .t{{font-size:16px;font-weight:800;color:#fde047;letter-spacing:0.5px;}}
+                </style></head><body>
+                <div class="bar">
+                  <div><b>{_esc(cbt_test_name)}</b> &nbsp;|&nbsp; {_esc(stu["name"])} ({_esc(stu["reg"])})</div>
+                  <div class="t" id="cbtTimer">⏱ Time Left: --:--:--</div>
+                </div>
+                <script>
+                  let s = {rem_sec};
+                  const el = document.getElementById("cbtTimer");
+                  function tick(){{
+                    if(s < 0) s = 0;
+                    const h = String(Math.floor(s/3600)).padStart(2,'0');
+                    const m = String(Math.floor((s%3600)/60)).padStart(2,'0');
+                    const sc = String(s%60).padStart(2,'0');
+                    el.innerText = "⏱ Time Left: " + h + ":" + m + ":" + sc;
+                    if(s <= 60) el.style.color = "#f87171";
+                    if(s > 0) s--;
+                  }}
+                  tick();
+                  setInterval(tick, 1000);
+                </script></body></html>""",
+                height=52,
+                scrolling=False,
             )
 
-            # Section Tabs
             sections = list(dict.fromkeys(q["section"] for q in questions))
             cur_idx = st.session_state[f"{sess_prefix}_idx"]
             cur_q = questions[cur_idx]
@@ -3810,9 +4022,7 @@ elif st.session_state.app_page == "online_cbt":
                     st.session_state[f"{sess_prefix}_idx"] = first_i
                     st.rerun()
 
-            # Main 2-Column Layout: Left = Question Area, Right = Question Palette
             col_q, col_pal = st.columns([2.6, 1.1], gap="large")
-
             with col_q:
                 with st.container(border=True):
                     st.markdown(
@@ -3822,12 +4032,11 @@ elif st.session_state.app_page == "online_cbt":
                         unsafe_allow_html=True,
                     )
                     st.divider()
-                    # Renders plain text + LaTeX math ($...$) seamlessly
                     st.markdown(cur_q["question"])
 
                     if cur_q.get("image_file"):
                         img_p = os.path.join(CBT_IMG_DIR, cur_q["image_file"])
-                        if os.path.exists(img_p):
+                        if os.path.isfile(img_p):
                             st.image(img_p, use_container_width=True)
 
                     opt_keys = ["A", "B", "C", "D"]
@@ -3840,7 +4049,6 @@ elif st.session_state.app_page == "online_cbt":
                         key=f"{sess_prefix}_opt_{cur_q['q_no']}",
                     )
 
-                # Bottom TCS iON Action Buttons
                 b1, b2, b3, b4 = st.columns([1.4, 1.1, 1.4, 1.0])
                 if b1.button("Mark for Review & Next", use_container_width=True):
                     if picked:
@@ -3879,12 +4087,10 @@ elif st.session_state.app_page == "online_cbt":
                         '</div>',
                         unsafe_allow_html=True,
                     )
-
                     ans_map = st.session_state[f"{sess_prefix}_answers"]
                     rev_set = st.session_state[f"{sess_prefix}_review"]
                     vis_set = st.session_state[f"{sess_prefix}_visited"]
 
-                    # Emoji இல்லாமல் ஒவ்வொரு பட்டனுக்கும் நேரடி நிறம் (CSS)
                     pal_css = []
                     for q in questions:
                         qn = q["q_no"]
@@ -3904,13 +4110,13 @@ elif st.session_state.app_page == "online_cbt":
                         )
                     st.markdown("<style>" + "".join(pal_css) + "</style>", unsafe_allow_html=True)
 
-                    # 4 columns-ல் எண்கள் மட்டும் தெளிவாகத் தெரியும்
                     p_cols = st.columns(4)
                     for i, q in enumerate(questions):
                         qn = q["q_no"]
                         if p_cols[i % 4].button(str(qn), key=f"{sess_prefix}_pal_{qn}", use_container_width=True):
                             st.session_state[f"{sess_prefix}_idx"] = i
                             st.rerun()
+
 # ==========================================================
 # MODULE D: APP SETTINGS (Live Status, ON/OFF Toggles & Defaults)
 # ==========================================================
@@ -3969,7 +4175,7 @@ elif st.session_state.app_page == "settings":
             d_badge = '<span class="sd-badge sd-badge-off">○ Auto-Backup OFF</span>'
         st.markdown(
             f'<div class="sd-set-card"><div class="sd-set-head"><div class="sd-set-title">Google Drive Sync</div>{d_badge}</div>'
-            f'<div class="sd-set-desc">Tests, Answer Keys, Candidates மற்றும் OMR Scans அனைத்தையும் தானாக Backup/Restore செய்யும்.</div>'
+            f'<div class="sd-set-desc">OMR Tests, Answer Keys, Scans மற்றும் Online CBT Exams அனைத்தையும் தானாக Backup/Restore செய்யும்.</div>'
             f'<div class="sd-set-meta">Folder ID: {_esc(mask_secret_preview(gd_f))}</div></div>',
             unsafe_allow_html=True,
         )
@@ -3988,6 +4194,7 @@ elif st.session_state.app_page == "settings":
         if dc_b.button("Restore Tests", use_container_width=True, key="set_btn_restore_tests", disabled=(not d_configured)):
             with st.spinner("Google Drive-லிருந்து Test பட்டியல் Restore ஆகிறது..."):
                 ok_r, msg_r = restore_tests_index_from_gdrive()
+                restore_cbt_index_from_gdrive()
             if ok_r: st.success(msg_r)
             else: st.warning(msg_r)
 
