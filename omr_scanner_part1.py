@@ -884,7 +884,7 @@ def build_enrollment_register_html(heading: str, df_rows: pd.DataFrame, embed_im
         rows_html.append(
             f"<tr>"
             f"<td class='col-reg'><b>{_esc(reg_no)}</b></td>"
-            f"<td class='col-name'><b>{_esc(full_name)}</b><div class='addr'>{_esc(addr_str)}</div></td>"
+            f"<td class='col-name'><div class='cname'>{_esc(full_name)}</div><div class='addr'>{_esc(addr_str)}</div></td>"
             f"<td class='col-mob'>{_esc(mobile)}</td>"
             f"<td class='col-comm'>{_esc(community)}</td>"
             f"<td class='col-qual'>{_esc(qual)}</td>"
@@ -893,43 +893,58 @@ def build_enrollment_register_html(heading: str, df_rows: pd.DataFrame, embed_im
             f"</tr>"
         )
 
+    # ஒரு பக்கத்திற்குச் சரியாக 5 மாணவர்கள் (5 rows per page)
+    pages_html = []
+    for i in range(0, len(rows_html), 5):
+        chunk = "".join(rows_html[i:i + 5])
+        pages_html.append(f"""
+  <div class="reg-page">
+    <table>
+      <thead>
+        <tr>
+          <th class="col-reg">Enrollment No</th>
+          <th class="col-name">Full Name &amp; Address</th>
+          <th class="col-mob">Mobile Number</th>
+          <th class="col-comm">Community</th>
+          <th class="col-qual">Qualification</th>
+          <th class="col-course">Course Name</th>
+          <th class="col-photo">Photo</th>
+        </tr>
+      </thead>
+      <tbody>
+        {chunk}
+      </tbody>
+    </table>
+  </div>""")
+
     return f"""<!DOCTYPE html><html lang="ta"><head><meta charset="UTF-8"><title>Student Enrollment Register</title>
 <style>
   @page {{ size: A4 landscape; margin: 10mm; }}
   * {{ box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }}
-  body {{ font-family: "Plus Jakarta Sans", "Nirmala UI", Arial, sans-serif; color: #0f172a; margin: 0; padding: 8px; background: #fff; font-size: 12px; }}
+  body {{ font-family: "Plus Jakarta Sans", "Nirmala UI", Arial, sans-serif; color: #0f172a; margin: 0; padding: 6px; background: #fff; font-size: 14px; }}
+  .reg-page {{ page-break-after: always; break-after: page; margin-bottom: 16px; }}
+  .reg-page:last-child {{ page-break-after: auto; break-after: auto; margin-bottom: 0; }}
   table {{ width: 100%; border-collapse: collapse; table-layout: fixed; }}
-  thead {{ display: table-header-group; }}
-  tr {{ page-break-inside: avoid; break-inside: avoid; }}
-  th, td {{ border: 1px solid #334155; padding: 6px 8px; vertical-align: middle; word-wrap: break-word; }}
-  th {{ background: #0f294a; color: #ffffff; font-weight: 700; text-align: center; font-size: 12px; }}
-  .col-reg {{ width: 12%; text-align: center; }}
-  .col-name {{ width: 28%; text-align: left; }}
-  .col-name .addr {{ font-size: 11px; color: #334155; margin-top: 3px; line-height: 1.35; }}
-  .col-mob {{ width: 12%; text-align: center; }}
-  .col-comm {{ width: 9%; text-align: center; font-weight: 700; }}
-  .col-qual {{ width: 12%; text-align: center; font-weight: 700; }}
-  .col-course {{ width: 16%; text-align: center; }}
+  th, td {{ border: 1.2px solid #334155; padding: 8px 10px; vertical-align: middle; word-wrap: break-word; }}
+  th {{ background: #0f294a; color: #ffffff; font-weight: 700; text-align: center; font-size: 14px; height: 12mm; }}
+  tbody tr {{ height: 34mm; page-break-inside: avoid; break-inside: avoid; }}
+  .col-reg {{ width: 13%; text-align: center; font-size: 14px; }}
+  .col-name {{ width: 29%; text-align: left; }}
+  .col-name .cname {{ font-size: 15px; font-weight: 800; color: #0f172a; }}
+  .col-name .addr {{ font-size: 13px; color: #334155; margin-top: 4px; line-height: 1.4; }}
+  .col-mob {{ width: 13%; text-align: center; font-size: 14px; font-weight: 600; }}
+  .col-comm {{ width: 9%; text-align: center; font-size: 14px; font-weight: 700; }}
+  .col-qual {{ width: 11%; text-align: center; font-size: 14px; font-weight: 700; }}
+  .col-course {{ width: 14%; text-align: center; font-size: 13.5px; }}
   .col-photo {{ width: 11%; text-align: center; padding: 4px; }}
-  .reg-photo {{ width: 58px; height: 70px; object-fit: cover; border: 1px solid #64748b; border-radius: 4px; display: block; margin: auto; }}
-  .reg-photo-empty {{ width: 58px; height: 70px; border: 1px dashed #94a3b8; border-radius: 4px; display: flex; align-items: center; justify-content: center; margin: auto; font-size: 9.5px; color: #64748b; }}
+  .reg-photo {{ width: 76px; height: 92px; object-fit: cover; border: 1px solid #64748b; border-radius: 4px; display: block; margin: auto; }}
+  .reg-photo-empty {{ width: 76px; height: 92px; border: 1px dashed #94a3b8; border-radius: 4px; display: flex; align-items: center; justify-content: center; margin: auto; font-size: 11px; color: #64748b; }}
+  @media print {{
+    body {{ padding: 0; }}
+    .reg-page {{ margin-bottom: 0; }}
+  }}
 </style></head><body>
-  <table>
-    <thead>
-      <tr>
-        <th class="col-reg">Enrollment No</th>
-        <th class="col-name">Full Name &amp; Address</th>
-        <th class="col-mob">Mobile Number</th>
-        <th class="col-comm">Community</th>
-        <th class="col-qual">Qualification</th>
-        <th class="col-course">Course Name</th>
-        <th class="col-photo">Photo</th>
-      </tr>
-    </thead>
-    <tbody>
-      {"".join(rows_html)}
-    </tbody>
-  </table>
+  {"".join(pages_html)}
 </body></html>"""
 # ==========================================================
 # Google Drive Full Auto-Backup & Auto-Restore + Gemini OCR
