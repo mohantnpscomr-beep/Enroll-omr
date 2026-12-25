@@ -2494,13 +2494,14 @@ else:
             f'</div></div>',
             unsafe_allow_html=True,
         )
-        sb_pages = ["home", "enrollment", "test", "online test", "settings"]
-        sb_labels = {
-            "home": "⌂ Home Dashboard",
-            "enrollment": "👤 Student Enrollment",
-            "test": "📋 Test & OMR Evaluation",
-            "settings": "⚙ App Settings",
-        }
+        sb_pages = ["home", "enrollment", "test", "online_cbt", "settings"]
+sb_labels = {
+    "home": "⌂ Home Dashboard",
+    "enrollment": "👤 Student Enrollment",
+    "test": "📋 Test & OMR Evaluation",
+    "online_cbt": "💻 Online CBT Mock Test",
+    "settings": "⚙ App Settings",
+}
         picked_sb_page = st.radio(
             "Main Menu",
             options=sb_pages,
