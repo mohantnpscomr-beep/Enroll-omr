@@ -861,8 +861,6 @@ def build_printable_enrollment_form_html(heading, reg_no, row_dict, embed_images
 </div></body></html>"""
 
 def build_enrollment_register_html(heading: str, df_rows: pd.DataFrame, embed_images: bool = True) -> str:
-    safe_heading = _esc(heading or "DISTRICT EMPLOYMENT AND CAREER GUIDANCE CENTRE, COIMBATORE")
-    logo_html = _get_tn_logo_html()
     rows_html = []
     for _, r in df_rows.iterrows():
         rd = r.to_dict()
@@ -874,6 +872,7 @@ def build_enrollment_register_html(heading: str, df_rows: pd.DataFrame, embed_im
         addr_parts = [p for p in (address, district, pincode) if p]
         addr_str = ", ".join(addr_parts) if addr_parts else "-"
         mobile = _pick_field(rd, ["mobile", "phone", "whatsapp", "contact"], exclude=["parent", "guardian", "father", "mother"]) or "-"
+        community = _pick_field(rd, ["community", "caste", "category"]).upper() or "-"
         qual = _get_final_qualification(rd)
         course = _pick_field(rd, ["course", "exam", "coaching", "batch"]) or "-"
         raw_photo = rd.get("_photo_b64") or _pick_field(rd, ["photo", "passport", "picture", "image"], exclude=["sign"])
@@ -887,6 +886,7 @@ def build_enrollment_register_html(heading: str, df_rows: pd.DataFrame, embed_im
             f"<td class='col-reg'><b>{_esc(reg_no)}</b></td>"
             f"<td class='col-name'><b>{_esc(full_name)}</b><div class='addr'>{_esc(addr_str)}</div></td>"
             f"<td class='col-mob'>{_esc(mobile)}</td>"
+            f"<td class='col-comm'>{_esc(community)}</td>"
             f"<td class='col-qual'>{_esc(qual)}</td>"
             f"<td class='col-course'>{_esc(course)}</td>"
             f"<td class='col-photo'>{photo_cell}</td>"
@@ -898,40 +898,29 @@ def build_enrollment_register_html(heading: str, df_rows: pd.DataFrame, embed_im
   @page {{ size: A4 landscape; margin: 10mm; }}
   * {{ box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }}
   body {{ font-family: "Plus Jakarta Sans", "Nirmala UI", Arial, sans-serif; color: #0f172a; margin: 0; padding: 8px; background: #fff; font-size: 12px; }}
-  .hdr {{ display: flex; align-items: center; justify-content: center; gap: 14px; border-bottom: 2px solid #0f294a; padding-bottom: 8px; margin-bottom: 12px; }}
-  .hdr-txt {{ text-align: center; }}
-  .hdr-txt .t1 {{ font-size: 15px; font-weight: 800; color: #0f294a; }}
-  .hdr-txt .t2 {{ font-size: 13px; font-weight: 700; color: #1e3a5f; margin-top: 2px; }}
-  .hdr-txt .t3 {{ font-size: 11px; color: #475569; margin-top: 2px; }}
   table {{ width: 100%; border-collapse: collapse; table-layout: fixed; }}
   thead {{ display: table-header-group; }}
   tr {{ page-break-inside: avoid; break-inside: avoid; }}
   th, td {{ border: 1px solid #334155; padding: 6px 8px; vertical-align: middle; word-wrap: break-word; }}
   th {{ background: #0f294a; color: #ffffff; font-weight: 700; text-align: center; font-size: 12px; }}
-  .col-reg {{ width: 13%; text-align: center; }}
-  .col-name {{ width: 31%; text-align: left; }}
+  .col-reg {{ width: 12%; text-align: center; }}
+  .col-name {{ width: 28%; text-align: left; }}
   .col-name .addr {{ font-size: 11px; color: #334155; margin-top: 3px; line-height: 1.35; }}
-  .col-mob {{ width: 13%; text-align: center; }}
-  .col-qual {{ width: 13%; text-align: center; font-weight: 700; }}
-  .col-course {{ width: 18%; text-align: center; }}
-  .col-photo {{ width: 12%; text-align: center; padding: 4px; }}
+  .col-mob {{ width: 12%; text-align: center; }}
+  .col-comm {{ width: 9%; text-align: center; font-weight: 700; }}
+  .col-qual {{ width: 12%; text-align: center; font-weight: 700; }}
+  .col-course {{ width: 16%; text-align: center; }}
+  .col-photo {{ width: 11%; text-align: center; padding: 4px; }}
   .reg-photo {{ width: 58px; height: 70px; object-fit: cover; border: 1px solid #64748b; border-radius: 4px; display: block; margin: auto; }}
   .reg-photo-empty {{ width: 58px; height: 70px; border: 1px dashed #94a3b8; border-radius: 4px; display: flex; align-items: center; justify-content: center; margin: auto; font-size: 9.5px; color: #64748b; }}
 </style></head><body>
-  <div class="hdr">
-    {logo_html}
-    <div class="hdr-txt">
-      <div class="t1">{safe_heading}</div>
-      <div class="t2">STUDENT ENROLLMENT REGISTER</div>
-      <div class="t3">Total Students: {len(df_rows)} &nbsp;|&nbsp; Printed: {datetime.now().strftime('%d-%m-%Y %I:%M %p')}</div>
-    </div>
-  </div>
   <table>
     <thead>
       <tr>
         <th class="col-reg">Enrollment No</th>
         <th class="col-name">Full Name &amp; Address</th>
         <th class="col-mob">Mobile Number</th>
+        <th class="col-comm">Community</th>
         <th class="col-qual">Qualification</th>
         <th class="col-course">Course Name</th>
         <th class="col-photo">Photo</th>
