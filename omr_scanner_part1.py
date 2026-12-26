@@ -2629,9 +2629,11 @@ if st.session_state.app_page == "home":
     )
     render_brand_header()
 else:
-    with st.sidebar:
+    wwith st.sidebar:
         if os.path.exists("study_desk_logo.png"):
-            st.image("study_desk_logo.png", width=120)
+            _, c_mid, _ = st.columns([1, 3, 1])
+            with c_mid:
+                st.image("study_desk_logo.png", width=120)
             st.markdown("<hr style='margin:6px 0 12px 0; border-color:#d8e2ee;'>", unsafe_allow_html=True)
         sb_pages = ["home", "enrollment", "test", "online_cbt", "settings"]
         sb_labels = {
