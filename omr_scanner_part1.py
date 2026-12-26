@@ -2630,19 +2630,9 @@ if st.session_state.app_page == "home":
     render_brand_header()
 else:
     with st.sidebar:
-        st.markdown(
-            f'<style>@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@800;900&display=swap");</style>'
-            f'<div style="display:flex;align-items:center;justify-content:center;gap:10px;width:100%;'
-            f'padding:8px 6px 14px 6px;border-bottom:1.5px solid #d8e2ee;margin-bottom:12px;">'
-            f'<div style="width:38px;height:38px;border-radius:11px;background:#0f294a;'
-            f'display:flex;align-items:center;justify-content:center;flex-shrink:0;'
-            f'box-shadow:0 4px 10px rgba(15,41,74,0.20);">{SVG_ICONS["brand"]}</div>'
-            f'<div style="font-family:\'Outfit\',sans-serif;font-size:29px;font-weight:900;'
-            f'letter-spacing:-0.6px;line-height:1;white-space:nowrap;">'
-            f'<span style="color:#0f294a;">Study</span><span style="color:#1d4ed8;">Desk</span>'
-            f'</div></div>',
-            unsafe_allow_html=True,
-        )
+        if os.path.exists("study_desk_logo.png"):
+            st.image("study_desk_logo.png", use_container_width=True)
+            st.markdown("<hr style='margin:6px 0 12px 0; border-color:#d8e2ee;'>", unsafe_allow_html=True)
         sb_pages = ["home", "enrollment", "test", "online_cbt", "settings"]
         sb_labels = {
             "home": "⌂ Home Dashboard",
