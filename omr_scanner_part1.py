@@ -37,7 +37,6 @@ CBT_INDEX_FILE = os.path.join(CBT_ROOT, "cbt_index.json")
 # ==========================================================
 # Clean StudyDesk Theme (Official Navy Blue — Minimal & Calm)
 # ==========================================================
-st.logo("study_desk_logo.png")
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
