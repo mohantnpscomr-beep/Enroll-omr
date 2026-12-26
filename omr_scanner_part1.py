@@ -2631,7 +2631,7 @@ if st.session_state.app_page == "home":
 else:
     with st.sidebar:
         if os.path.exists("study_desk_logo.png"):
-            st.image("study_desk_logo.png", use_container_width=True)
+            st.image("study_desk_logo.png", width=120)
             st.markdown("<hr style='margin:6px 0 12px 0; border-color:#d8e2ee;'>", unsafe_allow_html=True)
         sb_pages = ["home", "enrollment", "test", "online_cbt", "settings"]
         sb_labels = {
