@@ -2629,7 +2629,7 @@ if st.session_state.app_page == "home":
     )
     render_brand_header()
 else:
-    wwith st.sidebar:
+    with st.sidebar:
         if os.path.exists("study_desk_logo.png"):
             _, c_mid, _ = st.columns([1, 3, 1])
             with c_mid:
