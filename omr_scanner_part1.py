@@ -1460,51 +1460,133 @@ def build_omr_base_layout_and_svg(
         total_q = max(1, min(300, int(total_questions)))
         rows_per_col = max(1, math.ceil(total_q / float(num_cols)))
 
-    grid_y = 68.5
-    row_step = 3.28
-    if grid_y + rows_per_col * row_step > 286.0:
-        row_step = max(2.60, (286.0 - grid_y) / rows_per_col)
-    grid_h = rows_per_col * row_step
+    # 4 அல்லது அதற்கு மேற்பட்ட Columns என்றால் Community, Gender, Barcode அனைத்தும் மேல் பகுதியிலேயே (Row 2) அமையும்
+    use_wide_top_meta = (num_cols >= 4)
 
-    # Smart Layout: 4+ Columns மற்றும் கீழே இடம் இருந்தால் Community/Gender கீழே நகர்ந்து Grid முழு அகலத்தைப் பெறும்
-    side_limit_x = min(COMM_BOX_X, GENDER_BOX_X, BARCODE_BOX_X) - 2.0
-    use_wide_bottom_meta = (
-        num_cols >= 4
-        and (grid_y + grid_h + 2.0 < BARCODE_BOX_Y)
-        and (grid_y + grid_h + 26.0 <= 286.0)
-    )
+    bottom_marker_y = MARKERS["BL"][1] if "BL" in MARKERS else 287.0
+    grid_max_bottom = min(284.0, bottom_marker_y - (MARKER_SIZE / 2.0) - 2.0)
 
-    if num_cols <= 3:
+    if use_wide_top_meta:
+        top_y = TOP_Y
+        row1_h = 45.5
+        row2_y = top_y + row1_h + 2.0
+        row2_h = 20.0
+
+        # Row 1 boxes (மொத்த அகலம்: 16.0 முதல் 194.0 = 178.0 mm)
+        name_x, name_w, name_part_h = 16.0, 60.0, 31.5
+        mob_x, mob_w = 78.0, 57.0
+        dob_x, dob_w = 137.0, 57.0
+        mob_col_w, mob_start_x = 5.10, mob_x + 3.0
+        dob_col_w = 5.10
+        dob_total_w = 8 * dob_col_w + 2 * 2.5
+        dob_start_x = dob_x + (dob_w - dob_total_w) / 2.0
+        write_box_y, write_box_h = top_y + 5.2, 4.6
+        grid_start_y, digit_row_step = top_y + 10.8, 3.38
+
+        # Row 2 boxes (Community | Gender | Horizontal Barcode)
+        comm_x, comm_w_box = 16.0, 74.0
+        gen_x, gen_w_box = 92.0, 44.0
+        bc_x, bc_w = 138.0, 56.0
+
+        # Answer Grid Row 2-க்கு நேர் கீழே முழு அகலத்தைப் பெறும்
+        grid_y = row2_y + row2_h + 6.0
+        row_step = min(3.45, (grid_max_bottom - grid_y) / float(rows_per_col))
+        row_step = max(2.40, row_step)
+        grid_h = rows_per_col * row_step
+
+        grid_x = 16.0
+        col_w = 178.0 / float(num_cols)  # 4 cols => 44.5 mm / column
+        qno_pad = 6.2 if col_w >= 42.0 else (5.4 if col_w >= 34.0 else 4.6)
+        opt_count = max(1, len(OPTIONS))
+        opt_area_w = col_w - qno_pad - 1.2
+        opt_step = min(8.4, opt_area_w / float(opt_count))
+        bubble_w = min(CAPSULE_W, max(3.4, opt_step - 1.15))
+        bubble_h = min(CAPSULE_H, max(2.0, row_step - 0.65))
+        first_opt_offset = qno_pad + 0.6 + (opt_step / 2.0)
+
+        # Barcode (மேல் Row 2 வலது பக்கம், கிடைமட்டமாக)
+        sx = bc_w / float(BARCODE_BOX_H)
+        sy = row2_h / float(BARCODE_BOX_W)
+        new_bars_x = bc_x + (BARS_Y - BARCODE_BOX_Y) * sx
+        new_bars_y = row2_y + (BARCODE_BOX_X + BARCODE_BOX_W - (BARS_X + BARS_W)) * sy
+        new_bars_w = BARS_H * sx
+        new_bars_h = BARS_W * sy
+
+        bc_box_mm = {"x": round(bc_x - MARKERS["TL"][0], 3), "y": round(row2_y - MARKERS["TL"][1], 3), "w": round(bc_w, 3), "h": round(row2_h, 3)}
+        bc_bars_mm = {"x": round(new_bars_x - MARKERS["TL"][0], 3), "y": round(new_bars_y - MARKERS["TL"][1], 3), "w": round(new_bars_w, 3), "h": round(new_bars_h, 3)}
+        bc_target_box = {"x": bc_x, "y": row2_y, "w": bc_w, "h": row2_h}
+
+        top_meta_boxes = {
+            "top_y": top_y,
+            "name_x": name_x,
+            "name_w": name_w,
+            "mob_start_x": mob_start_x,
+            "mob_col_w": mob_col_w,
+            "dob_start_x": dob_start_x,
+            "dob_col_w": dob_col_w,
+            "write_box_y": write_box_y,
+            "photo_h": 22.0,
+        }
+        id_strip_mm = {"x": round(name_x - MARKERS["TL"][0], 3), "y": round(top_y - MARKERS["TL"][1], 3), "w": name_w, "h": name_part_h}
+    else:
+        top_y = TOP_Y
+        row1_h = NAME_BOX["h"]
+        name_x, name_w, name_part_h = NAME_BOX["x"], NAME_BOX["w"], NAME_PART_H
+        mob_x, mob_w = MOB_BOX["x"], MOB_BOX["w"]
+        dob_x, dob_w = DOB_BOX["x"], DOB_BOX["w"]
+        mob_col_w, mob_start_x = 5.20, MOB_BOX["x"] + 3.0
+        dob_col_w, dob_start_x = 5.20, DOB_BOX["x"] + 3.7
+        write_box_y, write_box_h = TOP_Y + 5.4, 4.8
+        grid_start_y, digit_row_step = TOP_Y + 11.4, 3.42
+
+        grid_y = 68.5
+        row_step = 3.28
+        if grid_y + rows_per_col * row_step > grid_max_bottom:
+            row_step = max(2.60, (grid_max_bottom - grid_y) / float(rows_per_col))
+        grid_h = rows_per_col * row_step
+
         grid_x = 18.0
         col_w = 50.0
-    elif use_wide_bottom_meta:
-        grid_x = 16.0
-        col_w = (192.0 - grid_x) / float(num_cols)
-    else:
-        grid_x = 16.0
-        col_w = (side_limit_x - grid_x) / float(num_cols)
+        qno_pad = 7.2
+        opt_step = 8.4
+        bubble_w = CAPSULE_W
+        bubble_h = min(CAPSULE_H, max(2.0, row_step - 0.65))
+        first_opt_offset = 12.5
 
-    # Column அகலத்திற்கு ஏற்ப Bubble அளவு & இடைவெளி தானாக சரிசெய்யப்படும்
-    qno_pad = 7.2 if col_w >= 46.0 else (5.8 if col_w >= 36.0 else 4.8)
-    opt_count = max(1, len(OPTIONS))
-    opt_area_w = col_w - qno_pad - 2.6
-    opt_step = min(8.4, opt_area_w / float(opt_count))
-    bubble_w = min(CAPSULE_W, max(3.4, opt_step - 1.25))
-    bubble_h = min(CAPSULE_H, max(2.0, row_step - 0.65))
-    first_opt_offset = qno_pad + 1.8 + (opt_step / 2.0)
+        bc_box_mm = {"x": round(BARCODE_BOX_X - MARKERS["TL"][0], 3), "y": round(BARCODE_BOX_Y - MARKERS["TL"][1], 3), "w": BARCODE_BOX_W, "h": BARCODE_BOX_H}
+        bc_bars_mm = {"x": round(BARS_X - MARKERS["TL"][0], 3), "y": round(BARS_Y - MARKERS["TL"][1], 3), "w": BARS_W, "h": BARS_H}
+        bc_target_box = None
+
+        top_meta_boxes = {
+            "top_y": top_y,
+            "name_x": name_x,
+            "name_w": name_w,
+            "mob_start_x": mob_start_x,
+            "mob_col_w": mob_col_w,
+            "dob_start_x": dob_start_x,
+            "dob_col_w": dob_col_w,
+            "write_box_y": write_box_y,
+            "photo_h": 23.0,
+        }
+        id_strip_mm = {"x": round(NAME_BOX["x"] - MARKERS["TL"][0], 3), "y": round(NAME_BOX["y"] - MARKERS["TL"][1], 3), "w": NAME_BOX["w"], "h": NAME_PART_H}
 
     layout_data = {
         "shape": "capsule", "mode": "compact_barcode_omr", "total_questions": total_q,
         "num_cols": num_cols, "rows_per_col": rows_per_col, "has_barcode": True, "id_strip_rotate": False,
+        "wide_top_meta": use_wide_top_meta, "barcode_rotated": use_wide_top_meta,
+        "barcode_orig_box": {"x": BARCODE_BOX_X, "y": BARCODE_BOX_Y, "w": BARCODE_BOX_W, "h": BARCODE_BOX_H},
+        "barcode_target_box": bc_target_box,
+        "top_meta_boxes": top_meta_boxes,
         "page_mm": [PAGE_W, PAGE_H], "markers_mm": MARKERS, "warp_width_mm": WARP_W_MM, "warp_height_mm": WARP_H_MM,
         "bubble_w_mm": round(bubble_w, 3), "bubble_h_mm": round(bubble_h, 3),
         "digit_w_mm": DIGIT_BUBBLE_W, "digit_h_mm": DIGIT_BUBBLE_H,
         "pstm_w_mm": PSTM_W, "pstm_h_mm": PSTM_H, "gender_w_mm": GENDER_W, "gender_h_mm": GENDER_H, "community_w_mm": COMM_W, "community_h_mm": COMM_H,
-        "barcode_box_mm": {"x": round(BARCODE_BOX_X - MARKERS["TL"][0], 3), "y": round(BARCODE_BOX_Y - MARKERS["TL"][1], 3), "w": BARCODE_BOX_W, "h": BARCODE_BOX_H},
-        "barcode_bars_mm": {"x": round(BARS_X - MARKERS["TL"][0], 3), "y": round(BARS_Y - MARKERS["TL"][1], 3), "w": BARS_W, "h": BARS_H},
-        "id_strip_mm": {"x": round(NAME_BOX["x"] - MARKERS["TL"][0], 3), "y": round(NAME_BOX["y"] - MARKERS["TL"][1], 3), "w": NAME_BOX["w"], "h": NAME_PART_H},
+        "barcode_box_mm": bc_box_mm,
+        "barcode_bars_mm": bc_bars_mm,
+        "id_strip_mm": id_strip_mm,
         "pstm": {}, "mobile_digits": [], "dob_digits": [], "gender": {}, "community": {}, "questions": {}, "candidates_map": {}
     }
+
     base_svg = []
     for _, (mx, my) in MARKERS.items():
         _svg_rect(base_svg, mx - MARKER_SIZE / 2, my - MARKER_SIZE / 2, MARKER_SIZE, MARKER_SIZE, stroke="none", fill=BLACK)
@@ -1523,24 +1605,29 @@ def build_omr_base_layout_and_svg(
     _svg_text(base_svg, 188.0, 10.2, "1", size=2.7, color=accent_color, anchor="middle", bold=True)
     _svg_text(base_svg, 184.25, 12.8, "பக்கம்", size=1.85, color=accent_color, anchor="middle")
 
-    _svg_rect(base_svg, NAME_BOX["x"], NAME_BOX["y"], NAME_BOX["w"], NAME_BOX["h"], stroke=accent_color, sw=0.4)
-    _svg_line(base_svg, NAME_BOX["x"], TOP_Y + 5.2, NAME_BOX["x"] + NAME_BOX["w"], TOP_Y + 5.2, stroke=accent_color, sw=0.35)
-    _svg_text(base_svg, NAME_BOX["x"] + NAME_BOX["w"] / 2, TOP_Y + 3.6, "CANDIDATE NAME", size=2.1, color=accent_color, anchor="middle", bold=True)
-    pstm_top_y = TOP_Y + NAME_PART_H
-    _svg_line(base_svg, NAME_BOX["x"], pstm_top_y, NAME_BOX["x"] + NAME_BOX["w"], pstm_top_y, stroke=accent_color, sw=0.38)
-    _svg_text(base_svg, NAME_BOX["x"] + 2.2, pstm_top_y + 6.4, "PSTM :", size=2.15, color=accent_color, bold=True)
-    _svg_text(base_svg, NAME_BOX["x"] + 2.2, pstm_top_y + 10.2, "(Tamil Medium)", size=1.65, color=accent_color)
-    for p_lbl, p_cx in [("Yes", 49.0), ("No", 64.0)]:
+    # 1. CANDIDATE NAME + PSTM
+    _svg_rect(base_svg, name_x, top_y, name_w, row1_h, stroke=accent_color, sw=0.4)
+    _svg_line(base_svg, name_x, top_y + 5.0, name_x + name_w, top_y + 5.0, stroke=accent_color, sw=0.35)
+    _svg_text(base_svg, name_x + name_w / 2.0, top_y + 3.5, "CANDIDATE NAME", size=2.05, color=accent_color, anchor="middle", bold=True)
+    pstm_top_y = top_y + name_part_h
+    _svg_line(base_svg, name_x, pstm_top_y, name_x + name_w, pstm_top_y, stroke=accent_color, sw=0.38)
+    _svg_text(base_svg, name_x + 2.2, pstm_top_y + 6.2, "PSTM :", size=2.10, color=accent_color, bold=True)
+    _svg_text(base_svg, name_x + 2.2, pstm_top_y + 10.0, "(Tamil Medium)", size=1.60, color=accent_color)
+    pstm_pts = [("Yes", name_x + 31.0), ("No", name_x + 47.0)] if use_wide_top_meta else [("Yes", 49.0), ("No", 64.0)]
+    for p_lbl, p_cx in pstm_pts:
         _svg_capsule(base_svg, p_cx, pstm_top_y + 7.0, p_lbl, w=PSTM_W, h=PSTM_H, stroke=accent_color, font_scale=1.15)
         layout_data["pstm"][p_lbl] = [round(p_cx - MARKERS["TL"][0], 3), round(pstm_top_y + 7.0 - MARKERS["TL"][1], 3)]
 
-    _svg_rect(base_svg, MOB_BOX["x"], MOB_BOX["y"], MOB_BOX["w"], MOB_BOX["h"], stroke=accent_color, sw=0.4)
-    _svg_line(base_svg, MOB_BOX["x"], TOP_Y + 4.8, MOB_BOX["x"] + MOB_BOX["w"], TOP_Y + 4.8, stroke=accent_color, sw=0.35)
-    _svg_text(base_svg, MOB_BOX["x"] + MOB_BOX["w"] / 2, TOP_Y + 3.4, "MOBILE NUMBER", size=2.05, color=accent_color, anchor="middle", bold=True)
-    mob_col_w, mob_start_x, write_box_y, write_box_h, grid_start_y, digit_row_step = 5.20, MOB_BOX["x"] + 3.0, TOP_Y + 5.4, 4.8, TOP_Y + 11.4, 3.42
-    _svg_line(base_svg, MOB_BOX["x"], TOP_Y + 10.8, MOB_BOX["x"] + MOB_BOX["w"], TOP_Y + 10.8, stroke=accent_color, sw=0.32)
+    # 2. MOBILE NUMBER
+    mob_hdr_line_y = top_y + (4.7 if use_wide_top_meta else 4.8)
+    mob_grid_line_y = top_y + (10.3 if use_wide_top_meta else 10.8)
+    _svg_rect(base_svg, mob_x, top_y, mob_w, row1_h, stroke=accent_color, sw=0.4)
+    _svg_line(base_svg, mob_x, mob_hdr_line_y, mob_x + mob_w, mob_hdr_line_y, stroke=accent_color, sw=0.35)
+    _svg_text(base_svg, mob_x + mob_w / 2.0, top_y + 3.4, "MOBILE NUMBER", size=2.05, color=accent_color, anchor="middle", bold=True)
+    _svg_line(base_svg, mob_x, mob_grid_line_y, mob_x + mob_w, mob_grid_line_y, stroke=accent_color, sw=0.32)
     for col_idx in range(10):
-        bx = mob_start_x + col_idx * mob_col_w; cx = bx + mob_col_w / 2.0
+        bx = mob_start_x + col_idx * mob_col_w
+        cx = bx + mob_col_w / 2.0
         _svg_rect(base_svg, bx, write_box_y, mob_col_w, write_box_h, stroke=accent_color, fill="#FFFFFF", sw=0.28)
         col_coords = {}
         for digit in range(10):
@@ -1549,11 +1636,12 @@ def build_omr_base_layout_and_svg(
             col_coords[str(digit)] = [round(cx - MARKERS["TL"][0], 3), round(cy - MARKERS["TL"][1], 3)]
         layout_data["mobile_digits"].append(col_coords)
 
-    _svg_rect(base_svg, DOB_BOX["x"], DOB_BOX["y"], DOB_BOX["w"], DOB_BOX["h"], stroke=accent_color, sw=0.4)
-    _svg_line(base_svg, DOB_BOX["x"], TOP_Y + 4.8, DOB_BOX["x"] + DOB_BOX["w"], TOP_Y + 4.8, stroke=accent_color, sw=0.35)
-    _svg_text(base_svg, DOB_BOX["x"] + DOB_BOX["w"] / 2, TOP_Y + 3.4, "DATE OF BIRTH (DD/MM/YYYY)", size=1.95, color=accent_color, anchor="middle", bold=True)
-    _svg_line(base_svg, DOB_BOX["x"], TOP_Y + 10.8, DOB_BOX["x"] + DOB_BOX["w"], TOP_Y + 10.8, stroke=accent_color, sw=0.32)
-    dob_col_w, dob_cur_x = 5.20, DOB_BOX["x"] + 3.7
+    # 3. DATE OF BIRTH
+    _svg_rect(base_svg, dob_x, top_y, dob_w, row1_h, stroke=accent_color, sw=0.4)
+    _svg_line(base_svg, dob_x, mob_hdr_line_y, dob_x + dob_w, mob_hdr_line_y, stroke=accent_color, sw=0.35)
+    _svg_text(base_svg, dob_x + dob_w / 2.0, top_y + 3.4, "DATE OF BIRTH (DD/MM/YYYY)", size=1.90, color=accent_color, anchor="middle", bold=True)
+    _svg_line(base_svg, dob_x, mob_grid_line_y, dob_x + dob_w, mob_grid_line_y, stroke=accent_color, sw=0.32)
+    dob_cur_x = dob_start_x
     for grp_idx, count in enumerate([2, 2, 4]):
         for _ in range(count):
             cx = dob_cur_x + dob_col_w / 2.0
@@ -1566,79 +1654,51 @@ def build_omr_base_layout_and_svg(
             layout_data["dob_digits"].append(col_coords)
             dob_cur_x += dob_col_w
         if grp_idx < 2:
-            _svg_text(base_svg, dob_cur_x + 1.25, write_box_y + 3.6, "/", size=2.3, color=accent_color, anchor="middle", bold=True)
-            _svg_line(base_svg, dob_cur_x + 1.25, TOP_Y + 11.2, dob_cur_x + 1.25, TOP_Y + TOP_H - 1.0, stroke=accent_color, sw=0.25, dash="0.8,0.8")
+            _svg_text(base_svg, dob_cur_x + 1.25, write_box_y + 3.4, "/", size=2.3, color=accent_color, anchor="middle", bold=True)
+            _svg_line(base_svg, dob_cur_x + 1.25, mob_grid_line_y + 0.4, dob_cur_x + 1.25, top_y + row1_h - 1.0, stroke=accent_color, sw=0.25, dash="0.8,0.8")
             dob_cur_x += 2.5
 
-    col_specs = [
-        (grid_x + ci * col_w, ci * rows_per_col + 1, min((ci + 1) * rows_per_col, total_q))
-        for ci in range(num_cols)
-    ]
-    for c_x, q_start, q_end in col_specs:
-        if q_start <= q_end:
-            for idx, q_num in enumerate(range(q_start, q_end + 1)):
-                if q_num % 2 == 1:
-                    _svg_rect(base_svg, c_x, grid_y + idx * row_step, col_w, row_step, stroke="none", fill=alt_row_color)
-    _svg_rect(base_svg, grid_x, grid_y, col_w * num_cols, grid_h, stroke=accent_color, sw=0.4)
-    for ci in range(1, num_cols):
-        _svg_line(base_svg, grid_x + ci * col_w, grid_y, grid_x + ci * col_w, grid_y + grid_h, stroke=accent_color, sw=0.35)
-
-    _svg_rect(base_svg, 10.5, 65.0, 4.0, 1.2, stroke="none", fill=BLACK)
-    _svg_rect(base_svg, 195.5, 65.0, 4.0, 1.2, stroke="none", fill=BLACK)
-    for r_idx in range(rows_per_col):
-        cy_bar = grid_y + (r_idx + 0.5) * row_step
-        _svg_rect(base_svg, 10.5, cy_bar - 0.6, 4.0, 1.2, stroke="none", fill=BLACK)
-        _svg_rect(base_svg, 195.5, cy_bar - 0.6, 4.0, 1.2, stroke="none", fill=BLACK)
-
-    q_font_sz = 2.10 if col_w >= 46.0 else (1.90 if col_w >= 36.0 else 1.70)
-    hdr_font_sz = 2.10 if col_w >= 42.0 else 1.85
-    for c_x, q_start, q_end in col_specs:
-        _svg_text(base_svg, c_x + qno_pad * 0.58, 67.4, "Q.No.", size=hdr_font_sz, color=accent_color, anchor="middle", bold=True)
-        _svg_text(base_svg, c_x + qno_pad + (col_w - qno_pad) / 2.0, 67.4, "Answer", size=hdr_font_sz, color=accent_color, anchor="middle", bold=True)
-        if q_start <= q_end:
-            for idx, q_num in enumerate(range(q_start, q_end + 1)):
-                cy = grid_y + (idx + 0.5) * row_step
-                _svg_text(base_svg, c_x + qno_pad, cy + 0.72, str(q_num), size=q_font_sz, color=accent_color, anchor="end", bold=True)
-                q_bubbles = {}
-                for opt_idx, opt_lbl in enumerate(OPTIONS):
-                    cx = c_x + first_opt_offset + opt_idx * opt_step
-                    _svg_capsule(base_svg, cx, cy, opt_lbl, w=bubble_w, h=bubble_h, stroke=accent_color, font_scale=option_font_scale)
-                    q_bubbles[opt_lbl] = [round(cx - MARKERS["TL"][0], 3), round(cy - MARKERS["TL"][1], 3)]
-                layout_data["questions"][str(q_num)] = q_bubbles
-
-    if use_wide_bottom_meta:
-        # Wide 4+ Column Mode: Community & Gender கீழே (Barcode-ஐ இடிக்காமல்)
-        meta_y = grid_y + grid_h + 3.5
-        meta_h = 20.0
-        total_meta_w = side_limit_x - grid_x
-        comm_w_box = total_meta_w * 0.65
-        gen_w_box = total_meta_w - comm_w_box - 2.5
-
-        _svg_rect(base_svg, grid_x, meta_y, comm_w_box, meta_h, stroke=accent_color, sw=0.4)
-        _svg_line(base_svg, grid_x, meta_y + 5.2, grid_x + comm_w_box, meta_y + 5.2, stroke=accent_color, sw=0.35)
-        _svg_text(base_svg, grid_x + comm_w_box / 2.0, meta_y + 3.6, "COMMUNITY (Shade One)", size=1.95, color=accent_color, anchor="middle", bold=True)
+    # 4. COMMUNITY & GENDER (Row 2-ல் மேல் பகுதி அல்லது 1–3 cols எனில் வலது பக்கம்)
+    if use_wide_top_meta:
+        # Community (இடது)
+        _svg_rect(base_svg, comm_x, row2_y, comm_w_box, row2_h, stroke=accent_color, sw=0.4)
+        _svg_line(base_svg, comm_x, row2_y + 4.8, comm_x + comm_w_box, row2_y + 4.8, stroke=accent_color, sw=0.35)
+        _svg_text(base_svg, comm_x + comm_w_box / 2.0, row2_y + 3.4, "COMMUNITY (Shade One)", size=1.85, color=accent_color, anchor="middle", bold=True)
         n_comm = max(1, len(COMM_OPTIONS))
-        c_step = comm_w_box / float(n_comm)
-        for idx, comm_lbl in enumerate(COMM_OPTIONS):
-            c_cx = grid_x + (idx + 0.5) * c_step
-            c_cy = meta_y + 12.6
-            _svg_capsule(base_svg, c_cx, c_cy, comm_lbl, w=min(COMM_W, c_step - 1.5), h=COMM_H, stroke=accent_color, font_scale=1.05)
-            layout_data["community"][comm_lbl] = [round(c_cx - MARKERS["TL"][0], 3), round(c_cy - MARKERS["TL"][1], 3)]
+        if n_comm <= 5:
+            c_step = comm_w_box / float(n_comm)
+            for idx, comm_lbl in enumerate(COMM_OPTIONS):
+                c_cx = comm_x + (idx + 0.5) * c_step
+                c_cy = row2_y + 12.4
+                _svg_capsule(base_svg, c_cx, c_cy, comm_lbl, w=min(COMM_W, c_step - 1.5), h=min(COMM_H, 5.5), stroke=accent_color, font_scale=1.05)
+                layout_data["community"][comm_lbl] = [round(c_cx - MARKERS["TL"][0], 3), round(c_cy - MARKERS["TL"][1], 3)]
+        else:
+            row1_n = math.ceil(n_comm / 2.0)
+            c_step = comm_w_box / float(row1_n)
+            for idx, comm_lbl in enumerate(COMM_OPTIONS):
+                r_idx = 0 if idx < row1_n else 1
+                c_idx = idx if r_idx == 0 else (idx - row1_n)
+                rcount = row1_n if r_idx == 0 else (n_comm - row1_n)
+                row_start_x = comm_x + (comm_w_box - rcount * c_step) / 2.0
+                c_cx = row_start_x + (c_idx + 0.5) * c_step
+                c_cy = row2_y + (8.7 if r_idx == 0 else 16.1)
+                _svg_capsule(base_svg, c_cx, c_cy, comm_lbl, w=min(COMM_W, c_step - 1.8), h=min(COMM_H, 5.2), stroke=accent_color, font_scale=1.0)
+                layout_data["community"][comm_lbl] = [round(c_cx - MARKERS["TL"][0], 3), round(c_cy - MARKERS["TL"][1], 3)]
 
-        gx_box = grid_x + comm_w_box + 2.5
-        _svg_rect(base_svg, gx_box, meta_y, gen_w_box, meta_h, stroke=accent_color, sw=0.4)
-        _svg_line(base_svg, gx_box, meta_y + 5.2, gx_box + gen_w_box, meta_y + 5.2, stroke=accent_color, sw=0.35)
-        _svg_text(base_svg, gx_box + gen_w_box / 2.0, meta_y + 3.6, "GENDER", size=1.95, color=accent_color, anchor="middle", bold=True)
+        # Gender (நடுவில்)
+        _svg_rect(base_svg, gen_x, row2_y, gen_w_box, row2_h, stroke=accent_color, sw=0.4)
+        _svg_line(base_svg, gen_x, row2_y + 4.8, gen_x + gen_w_box, row2_y + 4.8, stroke=accent_color, sw=0.35)
+        _svg_text(base_svg, gen_x + gen_w_box / 2.0, row2_y + 3.4, "GENDER", size=1.85, color=accent_color, anchor="middle", bold=True)
         n_gen = max(1, len(GENDER_OPTIONS))
         g_step = gen_w_box / float(n_gen)
         for idx, (g_lbl, g_code) in enumerate(GENDER_OPTIONS):
-            g_cx = gx_box + (idx + 0.5) * g_step
-            g_cy = meta_y + 10.5
-            _svg_capsule(base_svg, g_cx, g_cy, g_code, w=GENDER_W, h=GENDER_H, stroke=accent_color, font_scale=1.25)
-            _svg_text(base_svg, g_cx, meta_y + 16.8, g_lbl, size=1.75, color=accent_color, anchor="middle", bold=True)
+            g_cx = gen_x + (idx + 0.5) * g_step
+            g_cy = row2_y + 9.8
+            _svg_capsule(base_svg, g_cx, g_cy, g_code, w=GENDER_W, h=GENDER_H, stroke=accent_color, font_scale=1.20)
+            _svg_text(base_svg, g_cx, row2_y + 17.0, g_lbl, size=1.55, color=accent_color, anchor="middle", bold=True)
             layout_data["gender"][g_lbl] = [round(g_cx - MARKERS["TL"][0], 3), round(g_cy - MARKERS["TL"][1], 3)]
+        # வலது பக்கம் (x=138..194, y=row2_y..row2_y+20) Barcode-க்காக _render_omr_html_document-ல் நிரப்பப்படும்
     else:
-        # Standard Right-Side Community & Gender
         _svg_rect(base_svg, COMM_BOX_X, COMM_BOX_Y, COMM_BOX_W, COMM_BOX_H, stroke=accent_color, sw=0.4)
         _svg_line(base_svg, COMM_BOX_X, COMM_BOX_Y + 5.8, COMM_BOX_X + COMM_BOX_W, COMM_BOX_Y + 5.8, stroke=accent_color, sw=0.35)
         _svg_text(base_svg, COMM_BOX_X + COMM_BOX_W / 2, COMM_BOX_Y + 4.0, "COMMUNITY", size=2.05, color=accent_color, anchor="middle", bold=True)
@@ -1656,6 +1716,43 @@ def build_omr_base_layout_and_svg(
             _svg_capsule(base_svg, g_bx, g_cy, g_code, w=GENDER_W, h=GENDER_H, stroke=accent_color, font_scale=1.25)
             _svg_text(base_svg, GENDER_BOX_X + 7.2, g_cy + 0.78, g_lbl, size=2.15, color=accent_color, anchor="start", bold=True)
             layout_data["gender"][g_lbl] = [round(g_bx - MARKERS["TL"][0], 3), round(g_cy - MARKERS["TL"][1], 3)]
+
+    # 5. ANSWER BUBBLE GRID
+    col_specs = [
+        (grid_x + ci * col_w, ci * rows_per_col + 1, min((ci + 1) * rows_per_col, total_q))
+        for ci in range(num_cols)
+    ]
+    for c_x, q_start, q_end in col_specs:
+        if q_start <= q_end:
+            for idx, q_num in enumerate(range(q_start, q_end + 1)):
+                if q_num % 2 == 1:
+                    _svg_rect(base_svg, c_x, grid_y + idx * row_step, col_w, row_step, stroke="none", fill=alt_row_color)
+    _svg_rect(base_svg, grid_x, grid_y, col_w * num_cols, grid_h, stroke=accent_color, sw=0.4)
+    for ci in range(1, num_cols):
+        _svg_line(base_svg, grid_x + ci * col_w, grid_y, grid_x + ci * col_w, grid_y + grid_h, stroke=accent_color, sw=0.35)
+
+    _svg_rect(base_svg, 10.5, grid_y - 3.5, 4.0, 1.2, stroke="none", fill=BLACK)
+    _svg_rect(base_svg, 195.5, grid_y - 3.5, 4.0, 1.2, stroke="none", fill=BLACK)
+    for r_idx in range(rows_per_col):
+        cy_bar = grid_y + (r_idx + 0.5) * row_step
+        _svg_rect(base_svg, 10.5, cy_bar - 0.6, 4.0, 1.2, stroke="none", fill=BLACK)
+        _svg_rect(base_svg, 195.5, cy_bar - 0.6, 4.0, 1.2, stroke="none", fill=BLACK)
+
+    q_font_sz = 2.10 if col_w >= 46.0 else (1.95 if col_w >= 38.0 else 1.75)
+    hdr_font_sz = 2.10 if col_w >= 40.0 else 1.85
+    for c_x, q_start, q_end in col_specs:
+        _svg_text(base_svg, c_x + qno_pad * 0.58, grid_y - 1.1, "Q.No.", size=hdr_font_sz, color=accent_color, anchor="middle", bold=True)
+        _svg_text(base_svg, c_x + qno_pad + (col_w - qno_pad) / 2.0, grid_y - 1.1, "Answer", size=hdr_font_sz, color=accent_color, anchor="middle", bold=True)
+        if q_start <= q_end:
+            for idx, q_num in enumerate(range(q_start, q_end + 1)):
+                cy = grid_y + (idx + 0.5) * row_step
+                _svg_text(base_svg, c_x + qno_pad, cy + 0.72, str(q_num), size=q_font_sz, color=accent_color, anchor="end", bold=True)
+                q_bubbles = {}
+                for opt_idx, opt_lbl in enumerate(OPTIONS):
+                    cx = c_x + first_opt_offset + opt_idx * opt_step
+                    _svg_capsule(base_svg, cx, cy, opt_lbl, w=bubble_w, h=bubble_h, stroke=accent_color, font_scale=option_font_scale)
+                    q_bubbles[opt_lbl] = [round(cx - MARKERS["TL"][0], 3), round(cy - MARKERS["TL"][1], 3)]
+                layout_data["questions"][str(q_num)] = q_bubbles
 
     return layout_data, "".join(base_svg)
 
