@@ -1727,8 +1727,8 @@ def build_omr_base_layout_and_svg(
     if use_wide_top_meta:
         opt_pad_x = 1.2 if col_w >= 34.0 else 0.8
         opt_step = min(8.4, (opt_area_w - 2.0 * opt_pad_x) / float(opt_count))
-        bubble_w = min(4.6, max(3.0, opt_step * 0.68))
-        bubble_h = min(2.45, max(1.85, row_step - 1.35))
+        bubble_w = min(4.0, max(2.8, opt_step * 0.58))
+        bubble_h = min(2.15, max(1.75, row_step - 1.65))
     else:
         opt_pad_x = 1.2
         opt_step = min(8.4, (opt_area_w - 2.0 * opt_pad_x) / float(opt_count))
