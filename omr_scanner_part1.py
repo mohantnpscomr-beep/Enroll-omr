@@ -1466,7 +1466,7 @@ def build_omr_base_layout_and_svg(
     bottom_marker_y = MARKERS["BL"][1] if "BL" in MARKERS else 287.0
     grid_max_bottom = min(284.0, bottom_marker_y - (MARKER_SIZE / 2.0) - 2.0)
 
-    top_y = TOP_Y
+        top_y = TOP_Y
         row1_h = 45.5
         row2_y = top_y + row1_h + 1.8
         row2_h = 14.5
