@@ -3631,7 +3631,71 @@ elif st.session_state.app_page == "test":
                         except Exception: pass
                 accent_hex, alt_hex = ("#E00070", "#FCE8F0") if "Pink" in gen_color_choice else ("#000000", "#F1F5F9")
                 new_layout, base_svg_str = build_omr_base_layout_and_svg(gen_total_q, gen_centre_title.strip() or "District Employment and Career Guidance Centre, Coimbatore - 29", gen_exam_subtitle.strip() or default_omr_subtitle, accent_hex, alt_hex)
-                all_reg_cands = parse_candidates_csv_file(SAVED_CAND_CSV, start_reg_no=gen_start_reg)
+                def _enr_photo_to_uri(raw_val):
+                    v = str(raw_val or "").strip()
+                    if not v:
+                        return ""
+                    if v.startswith("data:image/"):
+                        return v
+                    if os.path.exists(v):
+                        try:
+                            with open(v, "rb") as pf:
+                                return "data:image/jpeg;base64," + base64.b64encode(pf.read()).decode("ascii")
+                        except Exception:
+                            return ""
+                    url = v
+                    m_gd = re.search(r"(?:/d/|id=)([a-zA-Z0-9_-]{15,})", v)
+                    if m_gd:
+                        url = f"https://drive.google.com/thumbnail?id={m_gd.group(1)}&sz=w300"
+                    if url.startswith(("http://", "https://")):
+                        try:
+                            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+                            with urllib.request.urlopen(req, timeout=6) as resp:
+                                raw_b = resp.read()
+                                ctype = resp.headers.get("Content-Type", "image/jpeg").split(";")[0]
+                                if ctype.startswith("image/"):
+                                    return f"data:{ctype};base64," + base64.b64encode(raw_b).decode("ascii")
+                        except Exception:
+                            return url
+                    return ""
+
+                enr_df_src = st.session_state.get("enrolled_df")
+                if gen_cand_upload is None and enr_df_src is not None and len(enr_df_src) > 0:
+                    all_reg_cands = []
+                    _epref = st.session_state.get("enr_reg_prefix", "CBD2026")
+                    _estart = int(st.session_state.get("enr_start_num", 1))
+                    for _idx, _row in enr_df_src.reset_index(drop=True).iterrows():
+                        _rd = _row.to_dict()
+                        _reg = str(_rd.get("Study_Circle_Reg_No", "")).strip() or f"{_epref}{_estart + _idx:04d}"
+                        _nm = _pick_field(_rd, ["full name", "candidate name", "student name", "name"], exclude=["father", "mother", "parent", "guardian", "course", "centre"]) or ""
+                        _mb_raw = _pick_field(_rd, ["mobile", "phone", "whatsapp", "contact"], exclude=["parent", "guardian", "father", "mother"]) or ""
+                        _mb = re.sub(r"\D", "", str(_mb_raw))[-10:]
+                        _dob_raw = _pick_field(_rd, ["dob", "date of birth", "birth"]) or ""
+                        _dob_parts = re.findall(r"\d+", str(_dob_raw))
+                        if len(_dob_parts) >= 3:
+                            if len(_dob_parts[0]) == 4:
+                                _dob_digits = f"{int(_dob_parts[2]):02d}{int(_dob_parts[1]):02d}{_dob_parts[0]}"
+                            else:
+                                _dob_digits = f"{int(_dob_parts[0]):02d}{int(_dob_parts[1]):02d}{_dob_parts[2][-4:]}"
+                        else:
+                            _dob_digits = re.sub(r"\D", "", str(_dob_raw))[:8]
+                        _gender = _pick_field(_rd, ["gender", "sex"]) or ""
+                        _comm = _pick_field(_rd, ["community", "category", "caste"]) or ""
+                        _pstm = _pick_field(_rd, ["pstm"]) or ""
+                        _ph_raw = _pick_field(_rd, ["photo", "passport", "image", "picture", "upload"]) or ""
+                        all_reg_cands.append({
+                            "reg_no": _reg,
+                            "name": str(_nm).strip(),
+                            "mobile": _mb,
+                            "dob": str(_dob_raw).strip(),
+                            "dob_digits": _dob_digits,
+                            "gender": str(_gender).strip(),
+                            "community": str(_comm).strip(),
+                            "pstm": str(_pstm).strip(),
+                            "photo_uri": _enr_photo_to_uri(_ph_raw),
+                        })
+                else:
+                    all_reg_cands = parse_candidates_csv_file(SAVED_CAND_CSV, start_reg_no=gen_start_reg)
                 for c_item in all_reg_cands:
                     new_layout["candidates_map"][c_item["reg_no"]] = {k: c_item[k] for k in ("name", "mobile", "dob", "gender", "community", "pstm")}
                 reg_to_print = all_reg_cands[gen_skip_n:]
