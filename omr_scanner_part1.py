@@ -3695,6 +3695,9 @@ elif st.session_state.app_page == "test":
             g_col1, g_col2 = st.columns(2)
             with g_col1:
                 gen_total_q = int(st.number_input("Number of Questions (1 – 200)", min_value=1, max_value=200, value=int(MAX_LAYOUT_Q), step=10, key=f"gen_q_count_{active_test_id}"))
+                col_opt1, col_opt2 = st.columns(2)
+                gen_num_cols = int(col_opt1.number_input("OMR Columns", min_value=1, max_value=6, value=3, step=1, key=f"gen_num_cols_{active_test_id}"))
+                gen_q_per_col = int(col_opt2.number_input("Questions per Column (0 = Auto)", min_value=0, max_value=70, value=0, step=5, key=f"gen_q_per_col_{active_test_id}"))
                 gen_centre_title = st.text_input("Centre / Institution Heading", value=str(APP_CFG.get("default_centre_title", "District Employment and Career Guidance Centre, Coimbatore - 29")), key=f"gen_centre_{active_test_id}")
                 gen_exam_subtitle = st.text_input("Exam Title & Date on OMR Sheet", value=default_omr_subtitle, key=f"gen_subtitle_{active_test_id}_{active_test_date}")
                 gen_color_choice = st.radio("OMR Sheet Print Color", ["Pink OMR (Standard Scanner Friendly)", "Black & White Print"], horizontal=True, key=f"gen_color_{active_test_id}")
