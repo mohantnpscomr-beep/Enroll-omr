@@ -1592,14 +1592,32 @@ def _render_omr_html_document(cand_list, base_svg_str, doc_title, accent_color="
             for ly in (TOP_Y + 21.5, TOP_Y + 30.0):
                 _svg_line(page_svg, NAME_BOX["x"] + 2.5, ly, NAME_BOX["x"] + NAME_BOX["w"] - 2.5, ly, stroke=accent_color, sw=0.28, dash="1.0,0.8")
         else:
+            photo_uri = (cand.get("photo_uri") or "").strip()
+            has_photo = bool(photo_uri)
+            # Photo இருந்தால் NAME_BOX-ன் வலதுபுறம் Passport-size Photo பாக்ஸ்
+            if has_photo:
+                ph_w, ph_h = 18.0, 23.0
+                ph_x = NAME_BOX["x"] + NAME_BOX["w"] - ph_w - 2.0
+                ph_y = TOP_Y + 5.5
+                safe_uri = photo_uri.replace("&", "&amp;").replace('"', "&quot;")
+                page_svg.append(
+                    f'<rect x="{ph_x:.2f}" y="{ph_y:.2f}" width="{ph_w:.2f}" height="{ph_h:.2f}" '
+                    f'fill="#f8fafc" stroke="{accent_color}" stroke-width="0.35" rx="1.0"/>'
+                    f'<image href="{safe_uri}" x="{ph_x + 0.4:.2f}" y="{ph_y + 0.4:.2f}" '
+                    f'width="{ph_w - 0.8:.2f}" height="{ph_h - 0.8:.2f}" preserveAspectRatio="xMidYMid slice"/>'
+                )
+
             _svg_text(page_svg, NAME_BOX["x"] + 2.2, TOP_Y + 8.6, f"Reg No : {cand['reg_no']}", size=2.05, color=BLACK, bold=True)
             if cand.get("name"):
-                _svg_text(page_svg, NAME_BOX["x"] + 2.5, TOP_Y + 16.5, cand["name"][:28].upper(), size=2.35, color=BLACK, bold=True)
-                if len(cand["name"]) > 28:
-                    _svg_text(page_svg, NAME_BOX["x"] + 2.5, TOP_Y + 23.5, cand["name"][28:56].upper(), size=2.20, color=BLACK, bold=True)
+                max_ch = 18 if has_photo else 28
+                nm_up = str(cand["name"]).strip().upper()
+                _svg_text(page_svg, NAME_BOX["x"] + 2.5, TOP_Y + 16.5, nm_up[:max_ch], size=2.25 if has_photo else 2.35, color=BLACK, bold=True)
+                if len(nm_up) > max_ch:
+                    _svg_text(page_svg, NAME_BOX["x"] + 2.5, TOP_Y + 23.5, nm_up[max_ch:max_ch * 2], size=2.05 if has_photo else 2.20, color=BLACK, bold=True)
             else:
+                line_end_x = (NAME_BOX["x"] + NAME_BOX["w"] - 22.0) if has_photo else (NAME_BOX["x"] + NAME_BOX["w"] - 2.5)
                 for ly in (TOP_Y + 21.5, TOP_Y + 30.0):
-                    _svg_line(page_svg, NAME_BOX["x"] + 2.5, ly, NAME_BOX["x"] + NAME_BOX["w"] - 2.5, ly, stroke=accent_color, sw=0.28, dash="1.0,0.8")
+                    _svg_line(page_svg, NAME_BOX["x"] + 2.5, ly, line_end_x, ly, stroke=accent_color, sw=0.28, dash="1.0,0.8")
         for col_idx, ch in enumerate(cand.get("mobile", "")):
             _svg_text(page_svg, mob_start_x + col_idx * mob_col_w + mob_col_w / 2.0, write_box_y + 3.6, ch, size=2.45, color=BLACK, anchor="middle", bold=True)
         dob_x_cursor = DOB_BOX["x"] + 3.7
@@ -1612,7 +1630,6 @@ def _render_omr_html_document(cand_list, base_svg_str, doc_title, accent_color="
     return f"""<!DOCTYPE html><html lang="ta"><head><meta charset="UTF-8"><title>{doc_title}</title>
 <style>@page{{size:A4 portrait;margin:0}}body{{margin:0;padding:0;background:#fff;font-family:"Nirmala UI","Latha",Arial,sans-serif}}.sheet{{width:210mm;height:297mm;page-break-after:always;break-after:page}}.sheet:last-child{{page-break-after:auto;break-after:auto}}svg{{width:210mm;height:297mm;display:block}}</style>
 </head><body>{"".join(pages_html)}</body></html>"""
-
 def get_active_layout(test_dir):
     for p in (os.path.join(test_dir, "layout.json"), GLOBAL_LAYOUT_FILE):
         if os.path.exists(p):
