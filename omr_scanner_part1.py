@@ -1717,44 +1717,67 @@ def build_omr_base_layout_and_svg(
             _svg_text(base_svg, GENDER_BOX_X + 7.2, g_cy + 0.78, g_lbl, size=2.15, color=accent_color, anchor="start", bold=True)
             layout_data["gender"][g_lbl] = [round(g_bx - MARKERS["TL"][0], 3), round(g_cy - MARKERS["TL"][1], 3)]
 
-    # 5. ANSWER BUBBLE GRID
+    # 5. ANSWER BUBBLE GRID (Boxed Header + Vertical Divider + 5-Row Checkerboard Shading)
+    hdr_h = 4.6 if use_wide_top_meta else 3.8
+    qno_box_w = 8.4 if col_w >= 42.0 else (7.2 if col_w >= 34.0 else 6.0)
+    opt_count = max(1, len(OPTIONS))
+    opt_area_w = col_w - qno_box_w
+    opt_pad_x = 1.2
+    opt_step = min(8.4, (opt_area_w - 2.0 * opt_pad_x) / float(opt_count))
+    bubble_w = min(CAPSULE_W, max(3.4, opt_step - 1.25))
+    bubble_h = min(CAPSULE_H, max(2.0, row_step - 0.65))
+    total_opts_span = (opt_count - 1) * opt_step
+    first_opt_offset = qno_box_w + (opt_area_w - total_opts_span) / 2.0
+    layout_data["bubble_w_mm"] = round(bubble_w, 3)
+    layout_data["bubble_h_mm"] = round(bubble_h, 3)
+
     col_specs = [
         (grid_x + ci * col_w, ci * rows_per_col + 1, min((ci + 1) * rows_per_col, total_q))
         for ci in range(num_cols)
     ]
-    for c_x, q_start, q_end in col_specs:
-        if q_start <= q_end:
-            for idx, q_num in enumerate(range(q_start, q_end + 1)):
-                if q_num % 2 == 1:
-                    _svg_rect(base_svg, c_x, grid_y + idx * row_step, col_w, row_step, stroke="none", fill=alt_row_color)
-    _svg_rect(base_svg, grid_x, grid_y, col_w * num_cols, grid_h, stroke=accent_color, sw=0.4)
-    for ci in range(1, num_cols):
-        _svg_line(base_svg, grid_x + ci * col_w, grid_y, grid_x + ci * col_w, grid_y + grid_h, stroke=accent_color, sw=0.35)
 
-    _svg_rect(base_svg, 10.5, grid_y - 3.5, 4.0, 1.2, stroke="none", fill=BLACK)
-    _svg_rect(base_svg, 195.5, grid_y - 3.5, 4.0, 1.2, stroke="none", fill=BLACK)
+    # 5-Row Alternating Checkerboard Shading (Answer பகுதியில் மட்டும்)
+    for ci, (c_x, q_start, q_end) in enumerate(col_specs):
+        if q_start <= q_end:
+            for idx, _ in enumerate(range(q_start, q_end + 1)):
+                if ((idx // 5) + ci) % 2 == 0:
+                    _svg_rect(base_svg, c_x + qno_box_w, grid_y + idx * row_step, col_w - qno_box_w, row_step, stroke="none", fill=alt_row_color)
+
+    # Outer Header + Grid Border & Header Separator
+    _svg_rect(base_svg, grid_x, grid_y - hdr_h, col_w * num_cols, hdr_h + grid_h, stroke=accent_color, sw=0.4)
+    _svg_line(base_svg, grid_x, grid_y, grid_x + col_w * num_cols, grid_y, stroke=accent_color, sw=0.38)
+
+    # Column Dividers & Q. No. | Answer Vertical Divider
+    for ci in range(num_cols):
+        c_x = grid_x + ci * col_w
+        if ci > 0:
+            _svg_line(base_svg, c_x, grid_y - hdr_h, c_x, grid_y + grid_h, stroke=accent_color, sw=0.38)
+        _svg_line(base_svg, c_x + qno_box_w, grid_y - hdr_h, c_x + qno_box_w, grid_y + grid_h, stroke=accent_color, sw=0.30)
+
+    # Left & Right Timing Marks
+    _svg_rect(base_svg, 10.5, grid_y - 3.2, 4.0, 1.2, stroke="none", fill=BLACK)
+    _svg_rect(base_svg, 195.5, grid_y - 3.2, 4.0, 1.2, stroke="none", fill=BLACK)
     for r_idx in range(rows_per_col):
         cy_bar = grid_y + (r_idx + 0.5) * row_step
         _svg_rect(base_svg, 10.5, cy_bar - 0.6, 4.0, 1.2, stroke="none", fill=BLACK)
         _svg_rect(base_svg, 195.5, cy_bar - 0.6, 4.0, 1.2, stroke="none", fill=BLACK)
 
-    q_font_sz = 2.10 if col_w >= 46.0 else (1.95 if col_w >= 38.0 else 1.75)
-    hdr_font_sz = 2.10 if col_w >= 40.0 else 1.85
+    q_font_sz = 2.05 if col_w >= 42.0 else (1.85 if col_w >= 34.0 else 1.65)
+    hdr_font_sz = 1.95 if col_w >= 40.0 else 1.65
+    hdr_text_y = grid_y - (hdr_h / 2.0) + 0.65
     for c_x, q_start, q_end in col_specs:
-        _svg_text(base_svg, c_x + qno_pad * 0.58, grid_y - 1.1, "Q.No.", size=hdr_font_sz, color=accent_color, anchor="middle", bold=True)
-        _svg_text(base_svg, c_x + qno_pad + (col_w - qno_pad) / 2.0, grid_y - 1.1, "Answer", size=hdr_font_sz, color=accent_color, anchor="middle", bold=True)
+        _svg_text(base_svg, c_x + qno_box_w / 2.0, hdr_text_y, "Q. No.", size=hdr_font_sz, color=accent_color, anchor="middle", bold=True)
+        _svg_text(base_svg, c_x + qno_box_w + opt_area_w / 2.0, hdr_text_y, "Answer", size=hdr_font_sz, color=accent_color, anchor="middle", bold=True)
         if q_start <= q_end:
             for idx, q_num in enumerate(range(q_start, q_end + 1)):
                 cy = grid_y + (idx + 0.5) * row_step
-                _svg_text(base_svg, c_x + qno_pad, cy + 0.72, str(q_num), size=q_font_sz, color=accent_color, anchor="end", bold=True)
+                _svg_text(base_svg, c_x + qno_box_w / 2.0, cy + 0.72, str(q_num), size=q_font_sz, color=accent_color, anchor="middle", bold=True)
                 q_bubbles = {}
                 for opt_idx, opt_lbl in enumerate(OPTIONS):
                     cx = c_x + first_opt_offset + opt_idx * opt_step
                     _svg_capsule(base_svg, cx, cy, opt_lbl, w=bubble_w, h=bubble_h, stroke=accent_color, font_scale=option_font_scale)
                     q_bubbles[opt_lbl] = [round(cx - MARKERS["TL"][0], 3), round(cy - MARKERS["TL"][1], 3)]
                 layout_data["questions"][str(q_num)] = q_bubbles
-
-    return layout_data, "".join(base_svg)
 
 def _normalize_dob_to_ddmmyyyy(dob_raw):
     s = str(dob_raw).strip()
