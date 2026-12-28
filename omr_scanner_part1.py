@@ -1725,12 +1725,10 @@ def build_omr_base_layout_and_svg(
     opt_count = max(1, len(OPTIONS))
     opt_area_w = col_w - qno_box_w
     if use_wide_top_meta:
-        outer_pad = 1.1 if col_w >= 40.0 else 0.7
-        gap_x = 1.25 if col_w >= 40.0 else 0.90
-        max_bw = (opt_area_w - 2.0 * outer_pad - (opt_count - 1) * gap_x) / float(opt_count)
-        bubble_w = min(6.0, max(3.4, max_bw))
-        opt_step = min(8.4, bubble_w + gap_x)
-        bubble_h = min(3.15, max(2.1, row_step - 0.85))
+        opt_pad_x = 1.2 if col_w >= 34.0 else 0.8
+        opt_step = min(8.4, (opt_area_w - 2.0 * opt_pad_x) / float(opt_count))
+        bubble_w = min(4.6, max(3.0, opt_step * 0.68))
+        bubble_h = min(2.45, max(1.85, row_step - 1.35))
     else:
         opt_pad_x = 1.2
         opt_step = min(8.4, (opt_area_w - 2.0 * opt_pad_x) / float(opt_count))
