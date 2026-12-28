@@ -1870,8 +1870,8 @@ def _render_omr_html_document(cand_list, base_svg_str, doc_title, accent_color="
             _render_vertical_barcode_svg(bc_svg, cand["reg_no"], accent_color=accent_color, human_label=cand["reg_no"])
             page_svg.append(
                 f'<g transform="translate({tb["x"]:.3f},{tb["y"]:.3f}) '
-                f'scale({sx:.5f},{sy:.5f}) rotate(-90) '
-                f'translate({-(ob["x"] + ob["w"]):.3f},{-ob["y"]:.3f})">'
+                f'scale({sx:.5f},{sy:.5f}) rotate(90) '
+                f'translate({-ob["x"]:.3f},{-(ob["y"] + ob["h"]):.3f})">'
                 f'{"".join(bc_svg)}</g>'
             )
         else:
