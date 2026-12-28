@@ -3722,7 +3722,15 @@ elif st.session_state.app_page == "test":
                             sync_file_to_gdrive(f"backup_{active_test_id}_candidates.csv", gc_bytes.decode("utf-8", errors="replace"), webhook_url=wh_url, folder_id=wh_fid)
                         except Exception: pass
                 accent_hex, alt_hex = ("#E00070", "#FCE8F0") if "Pink" in gen_color_choice else ("#000000", "#F1F5F9")
-                new_layout, base_svg_str = build_omr_base_layout_and_svg(gen_total_q, gen_centre_title.strip() or "District Employment and Career Guidance Centre, Coimbatore - 29", gen_exam_subtitle.strip() or default_omr_subtitle, accent_hex, alt_hex)
+                new_layout, base_svg_str = build_omr_base_layout_and_svg(
+                    gen_total_q,
+                    gen_centre_title.strip() or "District Employment and Career Guidance Centre, Coimbatore - 29",
+                    gen_exam_subtitle.strip() or default_omr_subtitle,
+                    accent_hex,
+                    alt_hex,
+                    num_cols=gen_num_cols,
+                    q_per_col=(gen_q_per_col if gen_q_per_col > 0 else None),
+                )
                 def _enr_photo_to_uri(raw_val):
                     v = str(raw_val or "").strip()
                     if not v:
