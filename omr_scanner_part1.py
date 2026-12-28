@@ -1720,14 +1720,22 @@ def build_omr_base_layout_and_svg(
             layout_data["gender"][g_lbl] = [round(g_bx - MARKERS["TL"][0], 3), round(g_cy - MARKERS["TL"][1], 3)]
 
     # 5. ANSWER BUBBLE GRID (Boxed Header + Vertical Divider + 5-Row Checkerboard Shading)
-    hdr_h = 4.6 if use_wide_top_meta else 3.8
-    qno_box_w = 8.4 if col_w >= 42.0 else (7.2 if col_w >= 34.0 else 6.0)
+    hdr_h = 4.4 if use_wide_top_meta else 3.8
+    qno_box_w = 7.6 if col_w >= 42.0 else (6.8 if col_w >= 34.0 else 5.8)
     opt_count = max(1, len(OPTIONS))
     opt_area_w = col_w - qno_box_w
-    opt_pad_x = 1.2
-    opt_step = min(8.4, (opt_area_w - 2.0 * opt_pad_x) / float(opt_count))
-    bubble_w = min(CAPSULE_W, max(3.4, opt_step - 1.25))
-    bubble_h = min(CAPSULE_H, max(2.0, row_step - 0.65))
+    if use_wide_top_meta:
+        outer_pad = 1.1 if col_w >= 40.0 else 0.7
+        gap_x = 1.25 if col_w >= 40.0 else 0.90
+        max_bw = (opt_area_w - 2.0 * outer_pad - (opt_count - 1) * gap_x) / float(opt_count)
+        bubble_w = min(6.0, max(3.4, max_bw))
+        opt_step = min(8.4, bubble_w + gap_x)
+        bubble_h = min(3.15, max(2.1, row_step - 0.85))
+    else:
+        opt_pad_x = 1.2
+        opt_step = min(8.4, (opt_area_w - 2.0 * opt_pad_x) / float(opt_count))
+        bubble_w = min(CAPSULE_W, max(3.4, opt_step - 1.25))
+        bubble_h = min(CAPSULE_H, max(2.0, row_step - 0.65))
     total_opts_span = (opt_count - 1) * opt_step
     first_opt_offset = qno_box_w + (opt_area_w - total_opts_span) / 2.0
     layout_data["bubble_w_mm"] = round(bubble_w, 3)
