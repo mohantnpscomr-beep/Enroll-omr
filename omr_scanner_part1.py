@@ -1779,6 +1779,8 @@ def build_omr_base_layout_and_svg(
                     q_bubbles[opt_lbl] = [round(cx - MARKERS["TL"][0], 3), round(cy - MARKERS["TL"][1], 3)]
                 layout_data["questions"][str(q_num)] = q_bubbles
 
+    return layout_data, "".join(base_svg)
+
 def _normalize_dob_to_ddmmyyyy(dob_raw):
     s = str(dob_raw).strip()
     if not s: return ""
