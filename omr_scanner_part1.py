@@ -1767,24 +1767,38 @@ def _normalize_dob_to_ddmmyyyy(dob_raw):
             if len(parts[2]) == 4: return f"{parts[0].zfill(2)}{parts[1].zfill(2)}{parts[2]}"
     return "".join(ch for ch in s if ch.isdigit())[:8]
 
-def _render_omr_html_document(cand_list, base_svg_str, doc_title, accent_color="#E00070", is_onspot=False):
-    mob_col_w, mob_start_x, write_box_y, dob_col_w = 5.20, MOB_BOX["x"] + 3.0, TOP_Y + 5.4, 5.20
+def _render_omr_html_document(cand_list, base_svg_str, doc_title, accent_color="#E00070", is_onspot=False, layout_data=None):
+    tm = layout_data.get("top_meta_boxes") if layout_data else None
+    if tm:
+        nb_x, nb_w = tm["name_x"], tm["name_w"]
+        top_ref_y = tm["top_y"]
+        mob_col_w, mob_start_x = tm["mob_col_w"], tm["mob_start_x"]
+        dob_col_w, dob_start_x = tm["dob_col_w"], tm["dob_start_x"]
+        write_box_y = tm["write_box_y"]
+        ph_h_val = tm.get("photo_h", 22.0)
+    else:
+        nb_x, nb_w = NAME_BOX["x"], NAME_BOX["w"]
+        top_ref_y = TOP_Y
+        mob_col_w, mob_start_x = 5.20, MOB_BOX["x"] + 3.0
+        dob_col_w, dob_start_x = 5.20, DOB_BOX["x"] + 3.7
+        write_box_y = TOP_Y + 5.4
+        ph_h_val = 23.0
+
     pages_html = []
     for cand in cand_list:
         page_svg = [base_svg_str]
         if is_onspot:
-            _svg_text(page_svg, NAME_BOX["x"] + 2.2, TOP_Y + 8.6, f"Spot ID : {cand['reg_no']}", size=2.05, color=BLACK, bold=True)
-            _svg_text(page_svg, NAME_BOX["x"] + 2.2, TOP_Y + 13.2, "Name (in CAPITAL letters):", size=1.75, color=accent_color, bold=True)
-            for ly in (TOP_Y + 21.5, TOP_Y + 30.0):
-                _svg_line(page_svg, NAME_BOX["x"] + 2.5, ly, NAME_BOX["x"] + NAME_BOX["w"] - 2.5, ly, stroke=accent_color, sw=0.28, dash="1.0,0.8")
+            _svg_text(page_svg, nb_x + 2.2, top_ref_y + 8.6, f"Spot ID : {cand['reg_no']}", size=2.05, color=BLACK, bold=True)
+            _svg_text(page_svg, nb_x + 2.2, top_ref_y + 13.2, "Name (in CAPITAL letters):", size=1.75, color=accent_color, bold=True)
+            for ly in (top_ref_y + 21.0, top_ref_y + 28.5):
+                _svg_line(page_svg, nb_x + 2.5, ly, nb_x + nb_w - 2.5, ly, stroke=accent_color, sw=0.28, dash="1.0,0.8")
         else:
             photo_uri = (cand.get("photo_uri") or "").strip()
             has_photo = bool(photo_uri)
-            # Photo இருந்தால் NAME_BOX-ன் வலதுபுறம் Passport-size Photo பாக்ஸ்
             if has_photo:
-                ph_w, ph_h = 18.0, 23.0
-                ph_x = NAME_BOX["x"] + NAME_BOX["w"] - ph_w - 2.0
-                ph_y = TOP_Y + 5.5
+                ph_w, ph_h = 18.0, ph_h_val
+                ph_x = nb_x + nb_w - ph_w - 2.0
+                ph_y = top_ref_y + 5.5
                 safe_uri = photo_uri.replace("&", "&amp;").replace('"', "&quot;")
                 page_svg.append(
                     f'<rect x="{ph_x:.2f}" y="{ph_y:.2f}" width="{ph_w:.2f}" height="{ph_h:.2f}" '
@@ -1793,25 +1807,41 @@ def _render_omr_html_document(cand_list, base_svg_str, doc_title, accent_color="
                     f'width="{ph_w - 0.8:.2f}" height="{ph_h - 0.8:.2f}" preserveAspectRatio="xMidYMid slice"/>'
                 )
 
-            _svg_text(page_svg, NAME_BOX["x"] + 2.2, TOP_Y + 8.6, f"Reg No : {cand['reg_no']}", size=2.05, color=BLACK, bold=True)
+            _svg_text(page_svg, nb_x + 2.2, top_ref_y + 8.6, f"Reg No : {cand['reg_no']}", size=2.05, color=BLACK, bold=True)
             if cand.get("name"):
                 max_ch = 18 if has_photo else 28
                 nm_up = str(cand["name"]).strip().upper()
-                _svg_text(page_svg, NAME_BOX["x"] + 2.5, TOP_Y + 16.5, nm_up[:max_ch], size=2.25 if has_photo else 2.35, color=BLACK, bold=True)
+                _svg_text(page_svg, nb_x + 2.5, top_ref_y + 16.5, nm_up[:max_ch], size=2.25 if has_photo else 2.35, color=BLACK, bold=True)
                 if len(nm_up) > max_ch:
-                    _svg_text(page_svg, NAME_BOX["x"] + 2.5, TOP_Y + 23.5, nm_up[max_ch:max_ch * 2], size=2.05 if has_photo else 2.20, color=BLACK, bold=True)
+                    _svg_text(page_svg, nb_x + 2.5, top_ref_y + 23.5, nm_up[max_ch:max_ch * 2], size=2.05 if has_photo else 2.20, color=BLACK, bold=True)
             else:
-                line_end_x = (NAME_BOX["x"] + NAME_BOX["w"] - 22.0) if has_photo else (NAME_BOX["x"] + NAME_BOX["w"] - 2.5)
-                for ly in (TOP_Y + 21.5, TOP_Y + 30.0):
-                    _svg_line(page_svg, NAME_BOX["x"] + 2.5, ly, line_end_x, ly, stroke=accent_color, sw=0.28, dash="1.0,0.8")
+                line_end_x = (nb_x + nb_w - 22.0) if has_photo else (nb_x + nb_w - 2.5)
+                for ly in (top_ref_y + 21.0, top_ref_y + 28.5):
+                    _svg_line(page_svg, nb_x + 2.5, ly, line_end_x, ly, stroke=accent_color, sw=0.28, dash="1.0,0.8")
         for col_idx, ch in enumerate(cand.get("mobile", "")):
-            _svg_text(page_svg, mob_start_x + col_idx * mob_col_w + mob_col_w / 2.0, write_box_y + 3.6, ch, size=2.45, color=BLACK, anchor="middle", bold=True)
-        dob_x_cursor = DOB_BOX["x"] + 3.7
+            _svg_text(page_svg, mob_start_x + col_idx * mob_col_w + mob_col_w / 2.0, write_box_y + 3.4, ch, size=2.45, color=BLACK, anchor="middle", bold=True)
+        dob_x_cursor = dob_start_x
         for idx_d, ch in enumerate(cand.get("dob_digits", "")):
             if idx_d in (2, 4): dob_x_cursor += 2.5
-            _svg_text(page_svg, dob_x_cursor + dob_col_w / 2.0, write_box_y + 3.6, ch, size=2.45, color=BLACK, anchor="middle", bold=True)
+            _svg_text(page_svg, dob_x_cursor + dob_col_w / 2.0, write_box_y + 3.4, ch, size=2.45, color=BLACK, anchor="middle", bold=True)
             dob_x_cursor += dob_col_w
-        _render_vertical_barcode_svg(page_svg, cand["reg_no"], accent_color=accent_color, human_label=cand["reg_no"])
+
+        if layout_data and layout_data.get("barcode_rotated"):
+            ob = layout_data["barcode_orig_box"]
+            tb = layout_data["barcode_target_box"]
+            sx = tb["w"] / float(ob["h"])
+            sy = tb["h"] / float(ob["w"])
+            bc_svg = []
+            _render_vertical_barcode_svg(bc_svg, cand["reg_no"], accent_color=accent_color, human_label=cand["reg_no"])
+            page_svg.append(
+                f'<g transform="translate({tb["x"]:.3f},{tb["y"]:.3f}) '
+                f'scale({sx:.5f},{sy:.5f}) rotate(-90) '
+                f'translate({-(ob["x"] + ob["w"]):.3f},{-ob["y"]:.3f})">'
+                f'{"".join(bc_svg)}</g>'
+            )
+        else:
+            _render_vertical_barcode_svg(page_svg, cand["reg_no"], accent_color=accent_color, human_label=cand["reg_no"])
+
         pages_html.append(f'<div class="sheet"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {PAGE_W} {PAGE_H}"><rect x="0" y="0" width="{PAGE_W}" height="{PAGE_H}" fill="#ffffff"/>{"".join(page_svg)}</svg></div>')
     return f"""<!DOCTYPE html><html lang="ta"><head><meta charset="UTF-8"><title>{doc_title}</title>
 <style>@page{{size:A4 portrait;margin:0}}body{{margin:0;padding:0;background:#fff;font-family:"Nirmala UI","Latha",Arial,sans-serif}}.sheet{{width:210mm;height:297mm;page-break-after:always;break-after:page}}.sheet:last-child{{page-break-after:auto;break-after:auto}}svg{{width:210mm;height:297mm;display:block}}</style>
