@@ -3968,8 +3968,8 @@ elif st.session_state.app_page == "test":
                     try:
                         sync_file_to_gdrive(f"backup_{active_test_id}_layout.json", layout_json_str, webhook_url=wh_url, folder_id=wh_fid)
                     except Exception: pass
-                reg_html_str = _render_omr_html_document(reg_to_print, base_svg_str, f"{active_test_name} ({gen_total_q}Q Registered OMR)", accent_hex, False) if reg_to_print else ""
-                onspot_html_str = _render_omr_html_document(onspot_cands, base_svg_str, f"{active_test_name} ({gen_total_q}Q On-Spot OMR)", accent_hex, True)
+                reg_html_str = _render_omr_html_document(reg_to_print, base_svg_str, f"{active_test_name} ({gen_total_q}Q Registered OMR)", accent_hex, False, layout_data=new_layout) if reg_to_print else ""
+                onspot_html_str = _render_omr_html_document(onspot_cands, base_svg_str, f"{active_test_name} ({gen_total_q}Q On-Spot OMR)", accent_hex, True, layout_data=new_layout)
                 st.session_state[f"gen_bundle_{active_test_id}"] = {"total_q": gen_total_q, "reg_count": len(reg_to_print), "onspot_count": len(onspot_cands), "spot_range": (onspot_cands[0]['reg_no'] if len(onspot_cands) == 1 else f"{onspot_cands[0]['reg_no']} – {onspot_cands[-1]['reg_no']}"), "reg_html": reg_html_str, "onspot_html": onspot_html_str, "preview_html": reg_html_str or onspot_html_str}
                 st.rerun()
 
