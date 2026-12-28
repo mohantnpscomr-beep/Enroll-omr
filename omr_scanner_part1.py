@@ -1783,7 +1783,14 @@ def build_omr_base_layout_and_svg(
                 q_bubbles = {}
                 for opt_idx, opt_lbl in enumerate(OPTIONS):
                     cx = c_x + first_opt_offset + opt_idx * opt_step
-                    _svg_capsule(base_svg, cx, cy, opt_lbl, w=bubble_w, h=bubble_h, stroke=accent_color, font_scale=option_font_scale)
+                    _svg_capsule(base_svg, cx, cy, "", w=bubble_w, h=bubble_h, stroke=accent_color)
+                    opt_font_sz = round(bubble_h * 0.95, 2)
+                    base_svg.append(
+                        f'<text x="{cx:.3f}" y="{cy + opt_font_sz * 0.33:.3f}" '
+                        f'font-family="Times New Roman, Times, serif" '
+                        f'font-size="{opt_font_sz:.2f}" font-weight="bold" '
+                        f'fill="{accent_color}" text-anchor="middle">{opt_lbl}</text>'
+                    )
                     q_bubbles[opt_lbl] = [round(cx - MARKERS["TL"][0], 3), round(cy - MARKERS["TL"][1], 3)]
                 layout_data["questions"][str(q_num)] = q_bubbles
 
