@@ -1466,13 +1466,12 @@ def build_omr_base_layout_and_svg(
     bottom_marker_y = MARKERS["BL"][1] if "BL" in MARKERS else 287.0
     grid_max_bottom = min(284.0, bottom_marker_y - (MARKER_SIZE / 2.0) - 2.0)
 
-    if use_wide_top_meta:
-        top_y = TOP_Y
+    top_y = TOP_Y
         row1_h = 45.5
-        row2_y = top_y + row1_h + 2.0
-        row2_h = 20.0
+        row2_y = top_y + row1_h + 1.8
+        row2_h = 14.5
 
-        # Row 1 boxes (மொத்த அகலம்: 16.0 முதல் 194.0 = 178.0 mm)
+        # Row 1 boxes (Total width: 16.0 to 194.0 = 178.0 mm)
         name_x, name_w, name_part_h = 16.0, 60.0, 31.5
         mob_x, mob_w = 78.0, 57.0
         dob_x, dob_w = 137.0, 57.0
@@ -1483,14 +1482,14 @@ def build_omr_base_layout_and_svg(
         write_box_y, write_box_h = top_y + 5.2, 4.6
         grid_start_y, digit_row_step = top_y + 10.8, 3.38
 
-        # Row 2 boxes (Community | Gender | Horizontal Barcode)
-        comm_x, comm_w_box = 16.0, 74.0
-        gen_x, gen_w_box = 92.0, 44.0
-        bc_x, bc_w = 138.0, 56.0
+        # Row 2 boxes (Compact height 14.5 mm: Community 84 | Gender 36 | Barcode 54)
+        comm_x, comm_w_box = 16.0, 84.0
+        gen_x, gen_w_box = 102.0, 36.0
+        bc_x, bc_w = 140.0, 54.0
 
-        # Answer Grid Row 2-க்கு நேர் கீழே முழு அகலத்தைப் பெறும்
-        grid_y = row2_y + row2_h + 6.0
-        row_step = min(3.45, (grid_max_bottom - grid_y) / float(rows_per_col))
+        # Answer Grid expands all the way down to fill bottom empty space
+        grid_y = row2_y + row2_h + 5.9
+        row_step = min(4.20, (grid_max_bottom - grid_y) / float(rows_per_col))
         row_step = max(2.40, row_step)
         grid_h = rows_per_col * row_step
 
@@ -1500,18 +1499,17 @@ def build_omr_base_layout_and_svg(
         opt_count = max(1, len(OPTIONS))
         opt_area_w = col_w - qno_pad - 1.2
         opt_step = min(8.4, opt_area_w / float(opt_count))
-        bubble_w = min(CAPSULE_W, max(3.4, opt_step - 1.15))
-        bubble_h = min(CAPSULE_H, max(2.0, row_step - 0.65))
+        bubble_w = min(6.0, max(3.4, opt_step - 1.25))
+        bubble_h = min(3.15, max(2.1, row_step - 0.85))
         first_opt_offset = qno_pad + 0.6 + (opt_step / 2.0)
 
-        # Barcode (மேல் Row 2 வலது பக்கம், கிடைமட்டமாக)
+        # Barcode (Row 2 right side, aligned with rotate(90))
         sx = bc_w / float(BARCODE_BOX_H)
         sy = row2_h / float(BARCODE_BOX_W)
-        new_bars_x = bc_x + (BARS_Y - BARCODE_BOX_Y) * sx
-        new_bars_y = row2_y + (BARCODE_BOX_X + BARCODE_BOX_W - (BARS_X + BARS_W)) * sy
+        new_bars_x = bc_x + (BARCODE_BOX_Y + BARCODE_BOX_H - (BARS_Y + BARS_H)) * sx
+        new_bars_y = row2_y + (BARS_X - BARCODE_BOX_X) * sy
         new_bars_w = BARS_H * sx
         new_bars_h = BARS_W * sy
-
         bc_box_mm = {"x": round(bc_x - MARKERS["TL"][0], 3), "y": round(row2_y - MARKERS["TL"][1], 3), "w": round(bc_w, 3), "h": round(row2_h, 3)}
         bc_bars_mm = {"x": round(new_bars_x - MARKERS["TL"][0], 3), "y": round(new_bars_y - MARKERS["TL"][1], 3), "w": round(new_bars_w, 3), "h": round(new_bars_h, 3)}
         bc_target_box = {"x": bc_x, "y": row2_y, "w": bc_w, "h": row2_h}
