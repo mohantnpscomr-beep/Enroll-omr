@@ -1689,15 +1689,15 @@ def build_omr_base_layout_and_svg(
 
         # Gender (நடுவில்)
         _svg_rect(base_svg, gen_x, row2_y, gen_w_box, row2_h, stroke=accent_color, sw=0.4)
-        _svg_line(base_svg, gen_x, row2_y + 4.8, gen_x + gen_w_box, row2_y + 4.8, stroke=accent_color, sw=0.35)
-        _svg_text(base_svg, gen_x + gen_w_box / 2.0, row2_y + 3.4, "GENDER", size=1.85, color=accent_color, anchor="middle", bold=True)
+        _svg_line(base_svg, gen_x, row2_y + 4.4, gen_x + gen_w_box, row2_y + 4.4, stroke=accent_color, sw=0.35)
+        _svg_text(base_svg, gen_x + gen_w_box / 2.0, row2_y + 3.1, "GENDER", size=1.80, color=accent_color, anchor="middle", bold=True)
         n_gen = max(1, len(GENDER_OPTIONS))
         g_step = gen_w_box / float(n_gen)
         for idx, (g_lbl, g_code) in enumerate(GENDER_OPTIONS):
             g_cx = gen_x + (idx + 0.5) * g_step
-            g_cy = row2_y + 9.8
+            g_cy = row2_y + 7.7
             _svg_capsule(base_svg, g_cx, g_cy, g_code, w=GENDER_W, h=GENDER_H, stroke=accent_color, font_scale=1.20)
-            _svg_text(base_svg, g_cx, row2_y + 17.0, g_lbl, size=1.55, color=accent_color, anchor="middle", bold=True)
+            _svg_text(base_svg, g_cx, row2_y + 12.9, g_lbl, size=1.55, color=accent_color, anchor="middle", bold=True)
             layout_data["gender"][g_lbl] = [round(g_cx - MARKERS["TL"][0], 3), round(g_cy - MARKERS["TL"][1], 3)]
         # வலது பக்கம் (x=138..194, y=row2_y..row2_y+20) Barcode-க்காக _render_omr_html_document-ல் நிரப்பப்படும்
     else:
