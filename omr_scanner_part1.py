@@ -702,20 +702,21 @@ def build_trendy_id_card_html(
     qr_payload = quote(f"STUDYDESK|{reg_no}|{name}|{mobile}|{course}")
     qr_raw_url = f"https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=4&data={qr_payload}"
     qr_src = _fetch_image_as_data_uri(qr_raw_url) if embed_images else qr_raw_url
+    issued_date = datetime.now().strftime('%d-%m-%Y')
 
     card_html = f"""
       <div class="card">
         <div class="top">
           <div class="logo-wrap">{logo_html}</div>
-          <div>
+          <div class="top-text">
             <div class="org">{_esc(heading)}</div>
             <div class="sub-org">Study Circle Student ID Card</div>
           </div>
+          <div class="top-spacer"></div>
         </div>
         <div class="body">
           <div class="avatar">{photo_el}</div>
           <div class="info">
-            <div class="reg">ID: {_esc(reg_no)}</div>
             <div class="name">{_esc(name)}</div>
             <div class="meta">
               <b>Course:</b> {_esc(course)}<br>
@@ -724,12 +725,13 @@ def build_trendy_id_card_html(
             </div>
           </div>
           <div class="qr-right">
+            <div class="reg">ID: {_esc(reg_no)}</div>
             <img class="qr-img" src="{qr_src}" alt="QR Code"/>
-            <div class="qr-lbl">{_esc(reg_no)}</div>
+            <div class="qr-valid">Valid for Study Circle<br><b>Issued:</b> {issued_date}</div>
           </div>
         </div>
         <div class="foot">
-          <div class="valid-box">Valid for Study Circle<br><b>Issued:</b> {datetime.now().strftime('%d-%m-%Y')}</div>
+          <div class="sign-box">Signature of the Student</div>
           <div class="sign-box">Signature of D.E.O / A.D / D.D</div>
         </div>
       </div>"""
@@ -792,23 +794,24 @@ def build_trendy_id_card_html(
         page-break-inside: avoid;
         break-inside: avoid;
       }}
-      .top {{ background: linear-gradient(135deg, {dark} 0%, {primary} 55%, {accent} 100%); color: #fff; padding: 20px 24px; display: flex; align-items: center; gap: 16px; }}
-      .logo-wrap {{ background: rgba(255,255,255,.96); border-radius: 14px; padding: 5px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }}
+      .top {{ background: linear-gradient(135deg, {dark} 0%, {primary} 55%, {accent} 100%); color: #fff; padding: 16px 24px; display: flex; align-items: center; gap: 16px; }}
+      .logo-wrap {{ width: 72px; height: 72px; background: rgba(255,255,255,.96); border-radius: 14px; padding: 5px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }}
       .logo-wrap img {{ width: 62px !important; height: 62px !important; }}
+      .top-text {{ flex: 1; text-align: center; min-width: 0; }}
+      .top-spacer {{ width: 72px; flex-shrink: 0; }}
       .org {{ font-size: 17.5px; font-weight: 800; line-height: 1.3; }}
       .sub-org {{ font-size: 13px; font-weight: 700; letter-spacing: 0.6px; opacity: 0.92; margin-top: 4px; text-transform: uppercase; }}
-      .body {{ padding: 24px 24px; display: flex; gap: 18px; align-items: center; }}
+      .body {{ padding: 18px 24px; display: flex; gap: 18px; align-items: center; }}
       .avatar {{ width: 128px; height: 158px; border-radius: 14px; overflow: hidden; border: 2.5px solid {primary}; background: {soft}; flex-shrink: 0; }}
-      .info {{ flex: 1; min-width: 0; }}
-      .reg {{ display: inline-block; background: {soft}; color: {dark}; font-weight: 800; font-size: 14px; padding: 4px 12px; border-radius: 999px; margin-bottom: 7px; }}
-      .name {{ font-size: 22px; font-weight: 800; color: #0f172a; margin: 0 0 6px 0; }}
+      .info {{ flex: 1; min-width: 0; align-self: flex-start; padding-top: 4px; }}
+      .name {{ font-size: 22px; font-weight: 800; color: #0f172a; margin: 0 0 8px 0; }}
       .meta {{ font-size: 15px; color: #475569; line-height: 1.55; word-wrap: break-word; }}
-      .qr-right {{ text-align: center; flex-shrink: 0; padding-left: 14px; border-left: 1.5px dashed #cbd5e1; display: flex; flex-direction: column; align-items: center; justify-content: center; }}
-      .qr-img {{ width: 118px; height: 118px; border-radius: 12px; border: 1.5px solid #cbd5e1; padding: 4px; background: #fff; display: block; }}
-      .qr-lbl {{ font-size: 12px; font-weight: 800; color: #0f172a; letter-spacing: 0.5px; margin-top: 6px; }}
-      .foot {{ background: #f8fafc; border-top: 1.5px dashed #cbd5e1; padding: 16px 24px; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }}
-      .valid-box {{ font-size: 14px; color: #475569; line-height: 1.5; }}
-      .sign-box {{ text-align: center; font-size: 13.5px; font-weight: 700; color: #0f172a; padding-top: 40px; min-width: 210px; }}
+      .qr-right {{ text-align: center; flex-shrink: 0; min-width: 150px; padding-left: 14px; border-left: 1.5px dashed #cbd5e1; display: flex; flex-direction: column; align-items: center; justify-content: center; }}
+      .reg {{ display: inline-block; background: {soft}; color: {dark}; font-weight: 800; font-size: 12.5px; padding: 3px 11px; border-radius: 999px; margin-bottom: 7px; white-space: nowrap; }}
+      .qr-img {{ width: 112px; height: 112px; border-radius: 12px; border: 1.5px solid #cbd5e1; padding: 4px; background: #fff; display: block; }}
+      .qr-valid {{ font-size: 10.5px; color: #475569; line-height: 1.4; margin-top: 7px; text-align: center; white-space: nowrap; }}
+      .foot {{ background: #f8fafc; border-top: 1.5px dashed #cbd5e1; padding: 12px 24px; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }}
+      .sign-box {{ text-align: center; font-size: 13.5px; font-weight: 700; color: #0f172a; padding-top: 40px; min-width: 205px; }}
       @media print {{
         html, body {{ background: #fff !important; }}
         .a4-sheet {{ margin: 0 !important; box-shadow: none !important; }}
