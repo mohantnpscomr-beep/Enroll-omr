@@ -783,7 +783,7 @@ def build_trendy_id_card_html(
       .cut-line {{
         width: 100%;
         height: 0;
-        border-top: 1.5px dashed #94a3b8;
+        border-top: 1.5px dashed #64748b;
         margin: 0;
       }}
       .card {{
@@ -794,20 +794,20 @@ def build_trendy_id_card_html(
         overflow: hidden;
         background: #fff;
         box-shadow: 0 12px 28px rgba(15,41,74,.12);
-        border: 1.5px solid #cbd5e1;
+        border: 1.6px solid #64748b;
         page-break-inside: avoid;
         break-inside: avoid;
       }}
       .top {{ background: linear-gradient(135deg, {dark} 0%, {primary} 55%, {accent} 100%); color: #fff; padding: 16px 20px; display: flex; align-items: center; gap: 12px; }}
       .top-left {{ width: 108px; flex-shrink: 0; display: flex; align-items: center; justify-content: flex-start; }}
-      .logo-wrap {{ width: 72px; height: 72px; background: rgba(255,255,255,.96); border-radius: 14px; padding: 5px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }}
+      .logo-wrap {{ width: 72px; height: 72px; background: #fff; border-radius: 14px; padding: 5px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }}
       .logo-wrap img {{ width: 62px !important; height: 62px !important; }}
       .top-text {{ flex: 1; text-align: center; min-width: 0; }}
       .top-right {{ width: 108px; flex-shrink: 0; display: flex; align-items: center; justify-content: flex-end; }}
       .copy-badge {{
         display: inline-block;
-        background: rgba(255,255,255,0.18);
-        border: 1.5px solid rgba(255,255,255,0.72);
+        background: rgba(255,255,255,0.22);
+        border: 1.5px solid #fff;
         color: #fff;
         font-size: 9.5px;
         font-weight: 800;
@@ -818,19 +818,21 @@ def build_trendy_id_card_html(
         text-align: center;
         text-transform: uppercase;
       }}
-      .org {{ font-size: 17px; font-weight: 800; line-height: 1.3; }}
-      .sub-org {{ font-size: 12.5px; font-weight: 700; letter-spacing: 0.6px; opacity: 0.92; margin-top: 4px; text-transform: uppercase; }}
+      .org {{ font-size: 17px; font-weight: 800; line-height: 1.3; color: #fff; }}
+      .sub-org {{ font-size: 12.5px; font-weight: 700; letter-spacing: 0.6px; opacity: 1; color: #fff; margin-top: 4px; text-transform: uppercase; }}
       .body {{ padding: 18px 24px; display: flex; gap: 18px; align-items: center; }}
       .avatar {{ width: 128px; height: 158px; border-radius: 14px; overflow: hidden; border: 2.5px solid {primary}; background: {soft}; flex-shrink: 0; }}
       .info {{ flex: 1; min-width: 0; align-self: flex-start; padding-top: 4px; }}
-      .name {{ font-size: 22px; font-weight: 800; color: #0f172a; margin: 0 0 8px 0; }}
-      .meta {{ font-size: 15px; color: #475569; line-height: 1.55; word-wrap: break-word; }}
-      .qr-right {{ text-align: center; flex-shrink: 0; min-width: 150px; padding-left: 14px; border-left: 1.5px dashed #cbd5e1; display: flex; flex-direction: column; align-items: center; justify-content: center; }}
-      .reg {{ display: inline-block; background: {soft}; color: {dark}; font-weight: 800; font-size: 12.5px; padding: 3px 11px; border-radius: 999px; margin-bottom: 7px; white-space: nowrap; }}
-      .qr-img {{ width: 112px; height: 112px; border-radius: 12px; border: 1.5px solid #cbd5e1; padding: 4px; background: #fff; display: block; }}
-      .qr-valid {{ font-size: 10.5px; color: #475569; line-height: 1.4; margin-top: 7px; text-align: center; white-space: nowrap; }}
-      .foot {{ background: #f8fafc; border-top: 1.5px dashed #cbd5e1; padding: 12px 24px; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }}
-      .sign-box {{ text-align: center; font-size: 13.5px; font-weight: 700; color: #0f172a; padding-top: 40px; min-width: 205px; }}
+      .name {{ font-size: 22px; font-weight: 900; color: #000000; margin: 0 0 8px 0; }}
+      .meta {{ font-size: 15px; font-weight: 600; color: #000000; line-height: 1.55; word-wrap: break-word; }}
+      .meta b {{ font-weight: 800; color: #000000; }}
+      .qr-right {{ text-align: center; flex-shrink: 0; min-width: 150px; padding-left: 14px; border-left: 1.5px dashed #64748b; display: flex; flex-direction: column; align-items: center; justify-content: center; }}
+      .reg {{ display: inline-block; background: {soft}; color: #000000; border: 1.2px solid {dark}; font-weight: 900; font-size: 12.5px; padding: 3px 11px; border-radius: 999px; margin-bottom: 7px; white-space: nowrap; }}
+      .qr-img {{ width: 112px; height: 112px; border-radius: 12px; border: 1.5px solid #64748b; padding: 4px; background: #fff; display: block; }}
+      .qr-valid {{ font-size: 10.5px; font-weight: 600; color: #000000; line-height: 1.4; margin-top: 7px; text-align: center; white-space: nowrap; }}
+      .qr-valid b {{ font-weight: 800; color: #000000; }}
+      .foot {{ background: #f8fafc; border-top: 1.5px dashed #64748b; padding: 12px 24px; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }}
+      .sign-box {{ text-align: center; font-size: 13.5px; font-weight: 800; color: #000000; padding-top: 40px; min-width: 205px; }}
       @media print {{
         html, body {{ background: #fff !important; }}
         .a4-sheet {{ margin: 0 !important; box-shadow: none !important; }}
