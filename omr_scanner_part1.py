@@ -862,6 +862,27 @@ def build_printable_enrollment_form_html(heading, reg_no, row_dict, embed_images
     medium = _pick_field(row_dict, ["medium of study", "exam medium", "medium"], exclude=["sslc", "hsc", "ug", "pg", "grad", "prof"])
     training_mode = _pick_field(row_dict, ["mode of training", "training mode", "mode"])
 
+    # Google Sheet-ல் படிவம் சமர்ப்பிக்கப்பட்ட தேதி மட்டும் (DD/MM/YYYY)
+    raw_ts = _pick_field(
+        row_dict,
+        ["timestamp", "submitted", "created", "enrolled", "date"],
+        exclude=["birth", "dob", "passing"]
+    )
+    form_date = "-"
+    if raw_ts:
+        ts_val = pd.to_datetime(raw_ts, errors="coerce", dayfirst=True)
+        if pd.notna(ts_val):
+            try:
+                if getattr(ts_val, "tzinfo", None) is not None:
+                    ts_val = ts_val.tz_convert("Asia/Kolkata")
+            except Exception:
+                pass
+            form_date = ts_val.strftime("%d/%m/%Y")
+        else:
+            form_date = str(raw_ts).strip().split()[0]
+
+    enroll_no = str(reg_no or row_dict.get("Study_Circle_Reg_No") or "").strip() or "-"
+
     raw_photo = row_dict.get("_photo_b64") or _pick_field(row_dict, ["photo", "passport", "picture", "image"], exclude=["sign"])
     raw_sign = row_dict.get("_sign_b64") or _pick_field(row_dict, ["signature", "sign"])
     photo_src = _fetch_image_as_data_uri(raw_photo) if embed_images else _resolve_photo_src(raw_photo)
@@ -894,18 +915,25 @@ def build_printable_enrollment_form_html(heading, reg_no, row_dict, embed_images
     safe_heading = _esc(heading or "DISTRICT EMPLOYMENT AND CAREER GUIDANCE CENTRE, COIMBATORE")
     logo_html = _get_tn_logo_html()
 
-    return f"""<!DOCTYPE html><html lang="ta"><head><meta charset="UTF-8"><title>Student Registration Form - {_esc(reg_no)}</title>
+    return f"""<!DOCTYPE html><html lang="ta"><head><meta charset="UTF-8"><title>Student Registration Form - {_esc(enroll_no)}</title>
 <style>
   @page {{ size: A4 portrait; margin: 10mm; }}
   * {{ box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }}
   body {{ font-family: "Nirmala UI", Arial, sans-serif; color: #000; margin: 0; padding: 8px; background: #fff; font-size: 13.5px; line-height: 1.55; }}
   .page {{ width: 100%; max-width: 190mm; min-height: 274mm; margin: auto; border: 1.8px solid #000; padding: 20px 24px 22px 24px; background: #fff; display: flex; flex-direction: column; justify-content: space-between; }}
   .content-body {{ flex: 1; display: flex; flex-direction: column; justify-content: space-between; }}
-  .hdr {{ display: flex; align-items: center; justify-content: center; gap: 16px; border-bottom: 1.8px solid #000; padding-bottom: 10px; margin-bottom: 12px; }}
+  .hdr {{ display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1.8px solid #000; padding-bottom: 10px; margin-bottom: 12px; }}
+  .hdr-left {{ width: 72px; flex-shrink: 0; display: flex; align-items: center; justify-content: flex-start; }}
   .emblem {{ width: 62px; height: 62px; border: 1.5px solid #000; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 7.5px; font-weight: 700; text-align: center; flex-shrink: 0; }}
-  .hdr-txt {{ text-align: center; }}
-  .hdr-txt .t1 {{ font-size: 15.5px; font-weight: 800; letter-spacing: .3px; }}
-  .hdr-txt .t2 {{ font-size: 14px; font-weight: 800; margin-top: 3px; }}
+  .hdr-txt {{ flex: 1; text-align: center; min-width: 0; }}
+  .hdr-txt .t1 {{ font-size: 13.5px; font-weight: 800; letter-spacing: .2px; line-height: 1.3; }}
+  .hdr-txt .t2 {{ font-size: 12px; font-weight: 800; margin-top: 3px; line-height: 1.3; }}
+  .hdr-right {{ width: 130px; flex-shrink: 0; display: flex; justify-content: flex-end; }}
+  .meta-box {{ width: 128px; border: 1.5px solid #000; border-radius: 4px; overflow: hidden; text-align: center; background: #fff; }}
+  .meta-row {{ padding: 3px 5px; line-height: 1.25; }}
+  .meta-row + .meta-row {{ border-top: 1.2px solid #000; }}
+  .meta-lbl {{ font-size: 8.5px; font-weight: 800; letter-spacing: .3px; color: #000; }}
+  .meta-val {{ font-size: 11.5px; font-weight: 800; color: #000; white-space: nowrap; }}
   .top-grid {{ display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }}
   .top-left {{ flex: 1; }}
   .photo-box {{ width: 122px; height: 150px; border: 1.5px solid #000; display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; background: #fafafa; }}
@@ -922,7 +950,25 @@ def build_printable_enrollment_form_html(heading, reg_no, row_dict, embed_images
 </style>
 </head><body><div class="page">
 <div>
-  <div class="hdr">{logo_html}<div class="hdr-txt"><div class="t1">DEPARTMENT OF EMPLOYMENT AND TRAINING</div><div class="t2">{safe_heading}</div></div></div>
+  <div class="hdr">
+    <div class="hdr-left">{logo_html}</div>
+    <div class="hdr-txt">
+      <div class="t1">DEPARTMENT OF EMPLOYMENT AND TRAINING</div>
+      <div class="t2">{safe_heading}</div>
+    </div>
+    <div class="hdr-right">
+      <div class="meta-box">
+        <div class="meta-row">
+          <div class="meta-lbl">ENROLLMENT NO.</div>
+          <div class="meta-val">{_esc(enroll_no)}</div>
+        </div>
+        <div class="meta-row">
+          <div class="meta-lbl">FORM DATE</div>
+          <div class="meta-val">{_esc(form_date)}</div>
+        </div>
+      </div>
+    </div>
+  </div>
   <div class="row" style="text-align:center;margin-bottom:14px;"><span class="lbl">Course Name:</span> <span class="val" style="min-width:280px;">{_esc(course_name)}</span></div>
 </div>
 <div class="content-body">
@@ -952,7 +998,7 @@ def build_printable_enrollment_form_html(heading, reg_no, row_dict, embed_images
 </div>
 <div class="office-box">
   <div class="row"><span class="lbl">OFFICE USE:</span></div>
-  <div class="row"><span class="lbl">Study Circle Registration Number:</span> <strong style="font-size:16px;letter-spacing:.5px;">{_esc(reg_no)}</strong></div>
+  <div class="row"><span class="lbl">Study Circle Registration Number:</span> <strong style="font-size:16px;letter-spacing:.5px;">{_esc(enroll_no)}</strong></div>
   <div class="sign-row"><div class="sign-col"><div style="height:44px;"></div><strong>Signature of D.E.O / A.D / D.D</strong></div>
   <div class="sign-col">{sign_html}<strong>Signature of the Candidate</strong></div></div>
 </div>
