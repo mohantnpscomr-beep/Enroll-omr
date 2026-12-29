@@ -2486,33 +2486,84 @@ def find_corner_markers(image):
     blur = cv2.GaussianBlur(cv2.cvtColor(work, cv2.COLOR_BGR2GRAY), (5, 5), 0)
     thresh = cv2.morphologyEx(cv2.adaptiveThreshold(blur, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, max(31, int(min(h, w) * 0.06) | 1), 18), cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_RECT, (3, 3)))
     contours, _ = cv2.findContours(thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-    img_area, candidates = w * h, []
+    img_area = w * h
+    q_cands = {"TL": [], "TR": [], "BL": [], "BR": []}
+
     for cnt in contours:
         area = cv2.contourArea(cnt)
-        if 0.00018 * img_area < area < 0.025 * img_area:
-            x, y, bw, bh = cv2.boundingRect(cnt)
-            if 0.68 <= bw / float(bh) <= 1.45 and area / float(bw * bh) > 0.70:
-                M = cv2.moments(cnt)
-                if M["m00"] != 0: candidates.append((M["m10"] / M["m00"], M["m01"] / M["m00"], area))
-    if len(candidates) < 4: return None
-    candidates = sorted(candidates, key=lambda c: c[2], reverse=True)[:12]
-    best_quad, best_score = None, -1
-    for comb in combinations(candidates, 4):
-        quad = order_quad([(c[0], c[1]) for c in comb])
-        tl, tr, bl, br = quad
-        top_w, bot_w, left_h, right_h = np.linalg.norm(tr - tl), np.linalg.norm(br - bl), np.linalg.norm(bl - tl), np.linalg.norm(br - tr)
-        if min(top_w, bot_w, left_h, right_h) < 0.25 * min(w, h): continue
-        if abs(top_w - bot_w) / max(top_w, bot_w) > 0.18 or abs(left_h - right_h) / max(left_h, right_h) > 0.18: continue
-        avg_w, avg_h = (top_w + bot_w) / 2.0, (left_h + right_h) / 2.0
-        ratio = avg_w / avg_h
-        if 0.48 <= ratio <= 0.88:
-            areas = [c[2] for c in comb]
-            consistency = min(areas) / max(areas)
-            if consistency < 0.42: continue
-            score = (avg_w * avg_h) * (1.0 - abs(ratio - EXPECTED_ASPECT)) * consistency
-            if score > best_score: best_score, best_quad = score, quad
-    return None if best_quad is None else best_quad / scale
+        if not (0.00010 * img_area < area < 0.035 * img_area):
+            continue
+        x, y, bw, bh = cv2.boundingRect(cnt)
+        if bw < 5 or bh < 5:
+            continue
+        ratio_wh = bw / float(bh)
+        fill = area / float(bw * bh)
+        cand = None
 
+        # 1. சுத்தமான தனி சதுர மூலை (TL, TR மற்றும் ஒட்டாத BL, BR)
+        if 0.76 <= ratio_wh <= 1.45 and fill > 0.70 and area < 0.025 * img_area:
+            M = cv2.moments(cnt)
+            if M["m00"] != 0:
+                cand = (M["m10"] / M["m00"], M["m01"] / M["m00"], area)
+
+        # 2. Timing Mark ஒட்டிய நீளமான மூலை சதுரத்திலிருந்து சதுரத்தை மட்டும் துல்லியமாகப் பிரித்தெடுத்தல்
+        elif 0.20 <= ratio_wh < 0.85:
+            is_bottom = (y + bh * 0.5) > (h * 0.5)
+            sq_y1 = max(0, y + bh - bw) if is_bottom else y
+            sq_y2 = y + bh if is_bottom else min(h, y + bw)
+            sub = thresh[sq_y1:sq_y2, x:x + bw]
+            sq_area = float(bw * bw)
+            if sub.size > 0 and (0.00010 * img_area < sq_area < 0.025 * img_area):
+                if (cv2.countNonZero(sub) / float(sub.size)) >= 0.68:
+                    cx = x + bw / 2.0
+                    cy = ((y + bh) - bw / 2.0) if is_bottom else (y + bw / 2.0)
+                    cand = (cx, cy, sq_area)
+
+        if cand is None:
+            continue
+
+        cx, cy, _ = cand
+        if cx < w * 0.45 and cy < h * 0.45:
+            q_cands["TL"].append(cand)
+        elif cx > w * 0.55 and cy < h * 0.45:
+            q_cands["TR"].append(cand)
+        elif cx < w * 0.45 and cy > h * 0.55:
+            q_cands["BL"].append(cand)
+        elif cx > w * 0.55 and cy > h * 0.55:
+            q_cands["BR"].append(cand)
+
+    if any(len(v) == 0 for v in q_cands.values()):
+        return None
+
+    for k in q_cands:
+        q_cands[k] = sorted(q_cands[k], key=lambda c: c[2], reverse=True)[:6]
+
+    best_quad, best_score = None, -1
+    for c_tl in q_cands["TL"]:
+        for c_tr in q_cands["TR"]:
+            for c_bl in q_cands["BL"]:
+                for c_br in q_cands["BR"]:
+                    comb = (c_tl, c_tr, c_bl, c_br)
+                    quad = order_quad([(c[0], c[1]) for c in comb])
+                    tl, tr, bl, br = quad
+                    top_w, bot_w = np.linalg.norm(tr - tl), np.linalg.norm(br - bl)
+                    left_h, right_h = np.linalg.norm(bl - tl), np.linalg.norm(br - tr)
+                    if min(top_w, bot_w, left_h, right_h) < 0.25 * min(w, h):
+                        continue
+                    if abs(top_w - bot_w) / max(top_w, bot_w) > 0.18 or abs(left_h - right_h) / max(left_h, right_h) > 0.18:
+                        continue
+                    avg_w, avg_h = (top_w + bot_w) / 2.0, (left_h + right_h) / 2.0
+                    ratio = avg_w / avg_h
+                    if 0.48 <= ratio <= 0.88:
+                        areas = [c[2] for c in comb]
+                        consistency = min(areas) / max(areas)
+                        if consistency < 0.42:
+                            continue
+                        score = (avg_w * avg_h) * (1.0 - abs(ratio - EXPECTED_ASPECT)) * consistency
+                        if score > best_score:
+                            best_score, best_quad = score, quad
+
+    return None if best_quad is None else best_quad / scale
 def check_capsule_fill(thresh, cx, cy, hw_px, hh_px):
     y1, y2, x1, x2 = max(0, cy - hh_px), min(thresh.shape[0], cy + hh_px + 1), max(0, cx - hw_px), min(thresh.shape[1], cx + hw_px + 1)
     roi = thresh[y1:y2, x1:x2]
