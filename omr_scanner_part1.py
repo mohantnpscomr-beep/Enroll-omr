@@ -3314,7 +3314,7 @@ elif st.session_state.app_page == "enrollment":
                 sel_reg_id = reg_list_id[cur_id_idx]
                 sel_row_id = view_id[view_id["Study_Circle_Reg_No"] == sel_reg_id].iloc[0].to_dict()
                 id_card_html = build_trendy_id_card_html(form_heading, sel_reg_id, sel_row_id, theme="navy_classic", embed_images=True)
-                components.html(_inject_inapp_print_bar(id_card_html, f"🖨️ Print / Save as PDF ({sel_reg_id})"), height=400, scrolling=False)
+                components.html(_inject_inapp_print_bar(id_card_html, f"🖨️ Print / Save as PDF ({sel_reg_id})"), height=650, scrolling=True)
                 with st.expander(f"🖨️ Batch Print / Save as PDF ({min(20, total_id)} ID Cards)", expanded=False):
                     batch_cards = []
                     for _, r in view_id.head(20).iterrows():
