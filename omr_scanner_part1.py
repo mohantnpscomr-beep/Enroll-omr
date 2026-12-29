@@ -826,8 +826,8 @@ def build_trendy_id_card_html(
       .name {{ font-size: 22px; font-weight: 900; color: #000000; margin: 0 0 8px 0; }}
       .meta {{ font-size: 15px; font-weight: 600; color: #000000; line-height: 1.55; word-wrap: break-word; }}
       .meta b {{ font-weight: 800; color: #000000; }}
-      .qr-right {{ text-align: center; flex-shrink: 0; min-width: 150px; padding-left: 14px; border-left: 1.5px dashed #64748b; display: flex; flex-direction: column; align-items: center; justify-content: center; }}
-      .reg {{ display: inline-block; background: {soft}; color: #000000; border: 1.2px solid {dark}; font-weight: 900; font-size: 12.5px; padding: 3px 11px; border-radius: 999px; margin-bottom: 7px; white-space: nowrap; }}
+      .qr-right {{ text-align: center; flex-shrink: 0; min-width: 170px; padding-left: 14px; border-left: 1.5px dashed #64748b; display: flex; flex-direction: column; align-items: center; justify-content: center; }}
+      .reg {{ display: inline-block; background: {soft}; color: #000000; border: 1.5px solid {dark}; font-weight: 900; font-size: 16px; letter-spacing: 0.4px; padding: 4px 13px; border-radius: 999px; margin-bottom: 8px; white-space: nowrap; }}
       .qr-img {{ width: 112px; height: 112px; border-radius: 12px; border: 1.5px solid #64748b; padding: 4px; background: #fff; display: block; }}
       .qr-valid {{ font-size: 10.5px; font-weight: 600; color: #000000; line-height: 1.4; margin-top: 7px; text-align: center; white-space: nowrap; }}
       .qr-valid b {{ font-weight: 800; color: #000000; }}
