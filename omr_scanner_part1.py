@@ -704,15 +704,19 @@ def build_trendy_id_card_html(
     qr_src = _fetch_image_as_data_uri(qr_raw_url) if embed_images else qr_raw_url
     issued_date = datetime.now().strftime('%d-%m-%Y')
 
-    card_html = f"""
+    def _build_single_card(copy_label: str = "") -> str:
+        badge_html = f'<div class="copy-badge">{_esc(copy_label)}</div>' if copy_label else ""
+        return f"""
       <div class="card">
         <div class="top">
-          <div class="logo-wrap">{logo_html}</div>
+          <div class="top-left">
+            <div class="logo-wrap">{logo_html}</div>
+          </div>
           <div class="top-text">
             <div class="org">{_esc(heading)}</div>
             <div class="sub-org">Study Circle Student ID Card</div>
           </div>
-          <div class="top-spacer"></div>
+          <div class="top-right">{badge_html}</div>
         </div>
         <div class="body">
           <div class="avatar">{photo_el}</div>
@@ -739,14 +743,14 @@ def build_trendy_id_card_html(
     if int(copies_per_page) >= 2:
         body_content = f"""
       <div class="a4-sheet">
-        <div class="half-slot">{card_html}</div>
+        <div class="half-slot">{_build_single_card("STUDENT COPY")}</div>
         <div class="cut-line"></div>
-        <div class="half-slot">{card_html}</div>
+        <div class="half-slot">{_build_single_card("OFFICE COPY")}</div>
       </div>"""
     else:
         body_content = f"""
       <div class="a4-sheet">
-        <div class="half-slot">{card_html}</div>
+        <div class="half-slot">{_build_single_card("STUDENT COPY")}</div>
       </div>"""
 
     return f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>
@@ -794,13 +798,28 @@ def build_trendy_id_card_html(
         page-break-inside: avoid;
         break-inside: avoid;
       }}
-      .top {{ background: linear-gradient(135deg, {dark} 0%, {primary} 55%, {accent} 100%); color: #fff; padding: 16px 24px; display: flex; align-items: center; gap: 16px; }}
+      .top {{ background: linear-gradient(135deg, {dark} 0%, {primary} 55%, {accent} 100%); color: #fff; padding: 16px 20px; display: flex; align-items: center; gap: 12px; }}
+      .top-left {{ width: 108px; flex-shrink: 0; display: flex; align-items: center; justify-content: flex-start; }}
       .logo-wrap {{ width: 72px; height: 72px; background: rgba(255,255,255,.96); border-radius: 14px; padding: 5px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }}
       .logo-wrap img {{ width: 62px !important; height: 62px !important; }}
       .top-text {{ flex: 1; text-align: center; min-width: 0; }}
-      .top-spacer {{ width: 72px; flex-shrink: 0; }}
-      .org {{ font-size: 17.5px; font-weight: 800; line-height: 1.3; }}
-      .sub-org {{ font-size: 13px; font-weight: 700; letter-spacing: 0.6px; opacity: 0.92; margin-top: 4px; text-transform: uppercase; }}
+      .top-right {{ width: 108px; flex-shrink: 0; display: flex; align-items: center; justify-content: flex-end; }}
+      .copy-badge {{
+        display: inline-block;
+        background: rgba(255,255,255,0.18);
+        border: 1.5px solid rgba(255,255,255,0.72);
+        color: #fff;
+        font-size: 9.5px;
+        font-weight: 800;
+        letter-spacing: 0.4px;
+        padding: 5px 8px;
+        border-radius: 999px;
+        white-space: nowrap;
+        text-align: center;
+        text-transform: uppercase;
+      }}
+      .org {{ font-size: 17px; font-weight: 800; line-height: 1.3; }}
+      .sub-org {{ font-size: 12.5px; font-weight: 700; letter-spacing: 0.6px; opacity: 0.92; margin-top: 4px; text-transform: uppercase; }}
       .body {{ padding: 18px 24px; display: flex; gap: 18px; align-items: center; }}
       .avatar {{ width: 128px; height: 158px; border-radius: 14px; overflow: hidden; border: 2.5px solid {primary}; background: {soft}; flex-shrink: 0; }}
       .info {{ flex: 1; min-width: 0; align-self: flex-start; padding-top: 4px; }}
