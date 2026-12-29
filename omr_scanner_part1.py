@@ -659,7 +659,14 @@ def _get_tn_logo_html():
                 pass
     return '<div class="emblem">தமிழ்நாடு<br>அரசு<br><span style="font-size:6.5px;">வாய்மையே வெல்லும்</span></div>'
 
-def build_trendy_id_card_html(heading: str, reg_no: str, row_dict: dict, theme: str = "navy_classic", embed_images: bool = True) -> str:
+def build_trendy_id_card_html(
+    heading: str,
+    reg_no: str,
+    row_dict: dict,
+    theme: str = "navy_classic",
+    embed_images: bool = True,
+    copies_per_page: int = 2,
+) -> str:
     name = _pick_field(
         row_dict,
         ["full name", "candidate name", "student name", "name"],
@@ -690,35 +697,13 @@ def build_trendy_id_card_html(heading: str, reg_no: str, row_dict: dict, theme: 
     photo_el = (
         f'<img src="{photo_src}" alt="Photo" style="width:100%;height:100%;object-fit:cover;display:block;"/>'
         if photo_src else
-        '<div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:11px;color:#475569;font-weight:700;">PHOTO</div>'
+        '<div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:14px;color:#475569;font-weight:700;">PHOTO</div>'
     )
     qr_payload = quote(f"STUDYDESK|{reg_no}|{name}|{mobile}|{course}")
-    qr_raw_url = f"https://api.qrserver.com/v1/create-qr-code/?size=140x140&margin=4&data={qr_payload}"
+    qr_raw_url = f"https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=4&data={qr_payload}"
     qr_src = _fetch_image_as_data_uri(qr_raw_url) if embed_images else qr_raw_url
 
-    return f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>
-      @page {{ size: A4 portrait; margin: 12mm; }}
-      * {{ -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; box-sizing: border-box; }}
-      body {{ font-family: "Plus Jakarta Sans", "Nirmala UI", Arial, sans-serif; background: #f4f7fb; margin: 0; padding: 10px; }}
-      .card {{ width: 100%; max-width: 500px; margin: 0 auto 14px auto; border-radius: 18px; overflow: hidden; background: #fff; box-shadow: 0 14px 32px rgba(15,41,74,.14); border: 1px solid #d8e2ee; page-break-inside: avoid; break-inside: avoid; }}
-      .top {{ background: linear-gradient(135deg, {dark} 0%, {primary} 55%, {accent} 100%); color: #fff; padding: 13px 16px; display: flex; align-items: center; gap: 12px; }}
-      .logo-wrap {{ background: rgba(255,255,255,.96); border-radius: 12px; padding: 4px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }}
-      .logo-wrap img {{ width: 42px !important; height: 42px !important; }}
-      .org {{ font-size: 13px; font-weight: 800; line-height: 1.3; }}
-      .sub-org {{ font-size: 10.5px; font-weight: 700; letter-spacing: 0.5px; opacity: 0.92; margin-top: 3px; text-transform: uppercase; }}
-      .body {{ padding: 14px 16px; display: flex; gap: 12px; align-items: center; }}
-      .avatar {{ width: 88px; height: 108px; border-radius: 12px; overflow: hidden; border: 2px solid {primary}; background: {soft}; flex-shrink: 0; }}
-      .info {{ flex: 1; min-width: 0; }}
-      .reg {{ display: inline-block; background: {soft}; color: {dark}; font-weight: 800; font-size: 11.5px; padding: 3px 9px; border-radius: 999px; margin-bottom: 5px; }}
-      .name {{ font-size: 16.5px; font-weight: 800; color: #0f172a; margin: 0 0 4px 0; }}
-      .meta {{ font-size: 11.5px; color: #475569; line-height: 1.48; word-wrap: break-word; }}
-      .qr-right {{ text-align: center; flex-shrink: 0; padding-left: 8px; border-left: 1px dashed #cbd5e1; display: flex; flex-direction: column; align-items: center; justify-content: center; }}
-      .qr-img {{ width: 78px; height: 78px; border-radius: 10px; border: 1px solid #cbd5e1; padding: 3px; background: #fff; display: block; }}
-      .qr-lbl {{ font-size: 9.5px; font-weight: 800; color: #0f172a; letter-spacing: 0.5px; margin-top: 4px; }}
-      .foot {{ background: #f8fafc; border-top: 1px dashed #cbd5e1; padding: 10px 16px; display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; }}
-      .valid-box {{ font-size: 11px; color: #475569; line-height: 1.45; }}
-      .sign-box {{ text-align: center; font-size: 10.5px; font-weight: 700; color: #0f172a; padding-top: 24px; min-width: 155px; }}
-    </style></head><body>
+    card_html = f"""
       <div class="card">
         <div class="top">
           <div class="logo-wrap">{logo_html}</div>
@@ -747,7 +732,90 @@ def build_trendy_id_card_html(heading: str, reg_no: str, row_dict: dict, theme: 
           <div class="valid-box">Valid for Study Circle<br><b>Issued:</b> {datetime.now().strftime('%d-%m-%Y')}</div>
           <div class="sign-box">Signature of D.E.O / A.D / D.D</div>
         </div>
-      </div>
+      </div>"""
+
+    if int(copies_per_page) >= 2:
+        body_content = f"""
+      <div class="a4-sheet">
+        <div class="half-slot">{card_html}</div>
+        <div class="cut-line"></div>
+        <div class="half-slot">{card_html}</div>
+      </div>"""
+    else:
+        body_content = f"""
+      <div class="a4-sheet">
+        <div class="half-slot">{card_html}</div>
+      </div>"""
+
+    return f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+      @page {{ size: A4 portrait; margin: 8mm; }}
+      * {{ -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; box-sizing: border-box; }}
+      html, body {{ font-family: "Plus Jakarta Sans", "Nirmala UI", Arial, sans-serif; background: #eef2f6; margin: 0; padding: 0; }}
+      .a4-sheet {{
+        width: 194mm;
+        height: 278mm;
+        margin: 10px auto;
+        background: #fff;
+        box-shadow: 0 4px 16px rgba(15,41,74,.10);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        page-break-after: always;
+        break-after: page;
+        overflow: hidden;
+      }}
+      .a4-sheet:last-child {{ page-break-after: auto; break-after: auto; }}
+      .half-slot {{
+        width: 100%;
+        height: 136mm;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 3mm 4mm;
+        overflow: hidden;
+      }}
+      .cut-line {{
+        width: 100%;
+        height: 0;
+        border-top: 1.5px dashed #94a3b8;
+        margin: 0;
+      }}
+      .card {{
+        width: 100%;
+        max-width: 178mm;
+        margin: 0 auto;
+        border-radius: 20px;
+        overflow: hidden;
+        background: #fff;
+        box-shadow: 0 12px 28px rgba(15,41,74,.12);
+        border: 1.5px solid #cbd5e1;
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }}
+      .top {{ background: linear-gradient(135deg, {dark} 0%, {primary} 55%, {accent} 100%); color: #fff; padding: 20px 24px; display: flex; align-items: center; gap: 16px; }}
+      .logo-wrap {{ background: rgba(255,255,255,.96); border-radius: 14px; padding: 5px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }}
+      .logo-wrap img {{ width: 62px !important; height: 62px !important; }}
+      .org {{ font-size: 17.5px; font-weight: 800; line-height: 1.3; }}
+      .sub-org {{ font-size: 13px; font-weight: 700; letter-spacing: 0.6px; opacity: 0.92; margin-top: 4px; text-transform: uppercase; }}
+      .body {{ padding: 24px 24px; display: flex; gap: 18px; align-items: center; }}
+      .avatar {{ width: 128px; height: 158px; border-radius: 14px; overflow: hidden; border: 2.5px solid {primary}; background: {soft}; flex-shrink: 0; }}
+      .info {{ flex: 1; min-width: 0; }}
+      .reg {{ display: inline-block; background: {soft}; color: {dark}; font-weight: 800; font-size: 14px; padding: 4px 12px; border-radius: 999px; margin-bottom: 7px; }}
+      .name {{ font-size: 22px; font-weight: 800; color: #0f172a; margin: 0 0 6px 0; }}
+      .meta {{ font-size: 15px; color: #475569; line-height: 1.55; word-wrap: break-word; }}
+      .qr-right {{ text-align: center; flex-shrink: 0; padding-left: 14px; border-left: 1.5px dashed #cbd5e1; display: flex; flex-direction: column; align-items: center; justify-content: center; }}
+      .qr-img {{ width: 118px; height: 118px; border-radius: 12px; border: 1.5px solid #cbd5e1; padding: 4px; background: #fff; display: block; }}
+      .qr-lbl {{ font-size: 12px; font-weight: 800; color: #0f172a; letter-spacing: 0.5px; margin-top: 6px; }}
+      .foot {{ background: #f8fafc; border-top: 1.5px dashed #cbd5e1; padding: 16px 24px; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }}
+      .valid-box {{ font-size: 14px; color: #475569; line-height: 1.5; }}
+      .sign-box {{ text-align: center; font-size: 13.5px; font-weight: 700; color: #0f172a; padding-top: 40px; min-width: 210px; }}
+      @media print {{
+        html, body {{ background: #fff !important; }}
+        .a4-sheet {{ margin: 0 !important; box-shadow: none !important; }}
+        .card {{ box-shadow: none !important; }}
+      }}
+    </style></head><body>
+      {body_content}
     </body></html>"""
 
 def build_printable_enrollment_form_html(heading, reg_no, row_dict, embed_images=True):
