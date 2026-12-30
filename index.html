@@ -384,7 +384,7 @@
           <div class="upload-box">
             <input type="file" id="photoInput" accept="image/*" onchange="handlePhotoCompress(event)">
             <div style="font-size:11.5px;color:#475569;margin-top:6px;">
-              எந்த அளவு போட்டோவாக இருந்தாலும் தானாகவே ~50 KB-ஆகச் சுருக்கப்படும்
+              போட்டோ தானாகவே Google Sheet-க்குப் பொருந்தும் அளவில் (~15 KB) சுருக்கப்படும்
             </div>
             <div class="photo-preview-wrap" id="photoPreviewWrap">
               <img id="photoPreview" class="photo-preview" alt="Preview">
@@ -479,7 +479,39 @@
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  // Client-side Auto Photo Compression (10–12 MB -> ~30–70 KB)
+  // Google Sheets 50,000-character cell limit-க்குள் பாதுகாப்பாகப் பொருந்த auto-compress
+  function compressSourceToJpeg(source, srcW, srcH, maxSideStart, qualityStart, maxChars) {
+    let maxSide = maxSideStart;
+    let quality = qualityStart;
+    let dataUri = "";
+    for (let attempt = 0; attempt < 12; attempt++) {
+      let w = srcW || 300;
+      let h = srcH || 300;
+      if (w > h && w > maxSide) {
+        h = Math.max(1, Math.round(h * maxSide / w));
+        w = maxSide;
+      } else if (h >= w && h > maxSide) {
+        w = Math.max(1, Math.round(w * maxSide / h));
+        h = maxSide;
+      }
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(source, 0, 0, w, h);
+      dataUri = canvas.toDataURL("image/jpeg", quality);
+      if (dataUri.length <= maxChars) return dataUri;
+      if (quality > 0.35) {
+        quality = Math.max(0.30, quality - 0.10);
+      } else {
+        maxSide = Math.max(140, Math.round(maxSide * 0.80));
+      }
+    }
+    return dataUri;
+  }
+
   function handlePhotoCompress(e) {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
@@ -492,20 +524,10 @@
     reader.onload = function(ev) {
       const img = new Image();
       img.onload = function() {
-        const maxSide = 480;
-        let w = img.width, h = img.height;
-        if (w > h && w > maxSide) { h = Math.round(h * maxSide / w); w = maxSide; }
-        else if (h >= w && h > maxSide) { w = Math.round(w * maxSide / h); h = maxSide; }
-        const canvas = document.createElement("canvas");
-        canvas.width = w; canvas.height = h;
-        const ctx = canvas.getContext("2d");
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(0, 0, w, h);
-        ctx.drawImage(img, 0, 0, w, h);
-        compressedPhotoB64 = canvas.toDataURL("image/jpeg", 0.70);
+        compressedPhotoB64 = compressSourceToJpeg(img, img.width, img.height, 300, 0.72, 26000);
         const kb = Math.round((compressedPhotoB64.length * 3) / 4 / 1024);
         document.getElementById("photoPreview").src = compressedPhotoB64;
-        document.getElementById("photoSizeBadge").innerText = "✓ Auto-Compressed: " + kb + " KB";
+        document.getElementById("photoSizeBadge").innerText = "✓ Ready: " + kb + " KB";
         document.getElementById("photoPreviewWrap").style.display = "flex";
         document.getElementById("errBox").style.display = "none";
       };
@@ -586,6 +608,10 @@
       return showError("index.html கோப்பில் APPS_SCRIPT_URL அமைக்கப்படவில்லை.");
     }
 
+    const signCompressed = hasSigned
+      ? compressSourceToJpeg(sigCanvas, sigCanvas.width, sigCanvas.height, 380, 0.72, 16000)
+      : "";
+
     const payload = {
       course: document.getElementById("course").value,
       fullName: document.getElementById("fullName").value.trim(),
@@ -621,7 +647,7 @@
       medium: document.getElementById("medium").value,
       trainingMode: document.getElementById("trainingMode").value,
       photoBase64: compressedPhotoB64,
-      signBase64: hasSigned ? sigCanvas.toDataURL("image/png") : ""
+      signBase64: signCompressed
     };
 
     if (!payload.course) return showError("Course Name-ஐத் தேர்ந்தெடுக்கவும்.");
