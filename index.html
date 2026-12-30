@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Study Circle Student Registration — Coimbatore</title>
+  <style>
+    :root {
+      --navy-dark: #0b1f3a;
+      --navy: #0f294a;
+      --navy-light: #1b3b6f;
+      --soft-bg: #eef3f9;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --green-bg: #dcfce7;
+      --green-txt: #166534;
+    }
+    * { box-sizing: border-box; font-family: "Segoe UI", "Nirmala UI", Arial, sans-serif; }
+    body { margin: 0; padding: 0; background: var(--soft-bg); color: var(--text); }
+    .header {
+      background: linear-gradient(135deg, var(--navy-dark) 0%, var(--navy) 60%, var(--navy-light) 100%);
+      color: #fff;
+      padding: 20px 16px 26px 16px;
+      text-align: center;
+    }
+    .header .dept { font-size: 11px; font-weight: 700; letter-spacing: 0.8px; opacity: 0.92; text-transform: uppercase; }
+    .header h1 { font-size: 17px; font-weight: 800; margin: 4px 0 6px 0; line-height: 1.3; }
+    .header .sub { font-size: 13px; font-weight: 600; opacity: 0.95; }
+    .badge-free {
+      display: inline-block;
+      margin-top: 10px;
+      background: #16a34a;
+      color: #fff;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+    .wrap { max-width: 680px; margin: -14px auto 34px auto; padding: 0 12px; }
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(15, 41, 74, 0.08);
+      border: 1px solid #d8e2ee;
+      padding: 18px 16px;
+      margin-bottom: 14px;
+    }
+    .sec-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--navy);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      border-bottom: 1.5px solid #e2e8f0;
+      padding-bottom: 6px;
+      margin: 0 0 14px 0;
+    }
+    .field { margin-bottom: 13px; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 520px) { .row-2 { grid-template-columns: 1fr; } }
+    label { display: block; font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 5px; }
+    .req { color: #dc2626; }
+    input[type="text"], input[type="tel"], input[type="email"], input[type="date"], select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+      color: #000;
+      background: #fff;
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--navy); box-shadow: 0 0 0 3px rgba(15, 41, 74, 0.10); }
+    textarea { resize: vertical; min-height: 68px; }
+    .pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pill {
+      padding: 8px 15px;
+      border: 1.5px solid var(--border);
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      background: #fff;
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .pill.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+    .edu-item {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 9px;
+    }
+    .edu-head { font-size: 12.5px; font-weight: 800; color: var(--navy); margin-bottom: 7px; }
+    .edu-grid { display: grid; grid-template-columns: 1.3fr 0.8fr 0.9fr; gap: 7px; }
+    @media (max-width: 520px) { .edu-grid { grid-template-columns: 1fr; } }
+    .upload-box {
+      border: 1.8px dashed #94a3b8;
+      border-radius: 12px;
+      padding: 14px;
+      background: #f8fafc;
+      text-align: center;
+    }
+    .photo-preview-wrap {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+    .photo-preview {
+      width: 84px;
+      height: 104px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 2px solid var(--navy);
+      background: #fff;
+    }
+    .size-badge {
+      display: inline-block;
+      background: var(--green-bg);
+      color: var(--green-txt);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .sig-wrap { position: relative; border: 1.5px solid var(--border); border-radius: 12px; background: #fff; overflow: hidden; }
+    canvas#sigCanvas { width: 100%; height: 150px; display: block; touch-action: none; cursor: crosshair; }
+    .sig-tools { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; background: #f8fafc; border-top: 1px solid #e2e8f0; font-size: 12px; color: var(--muted); }
+    .btn-mini {
+      background: #fff; border: 1px solid var(--border); border-radius: 7px;
+      padding: 5px 12px; font-size: 12px; font-weight: 700; color: var(--navy); cursor: pointer;
+    }
+    .submit-btn {
+      width: 100%;
+      padding: 14px;
+      background: var(--navy);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(15, 41, 74, 0.22);
+    }
+    .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .alert-err {
+      display: none;
+      background: #fef2f2;
+      color: #991b1b;
+      border: 1px solid #fecaca;
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 13.5px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      line-height: 1.45;
+    }
+    .success-box {
+      display: none;
+      text-align: center;
+      background: #fff;
+      border: 2px solid #16a34a;
+      border-radius: 16px;
+      padding: 26px 18px;
+      box-shadow: 0 8px 24px rgba(22, 163, 74, 0.12);
+    }
+    .success-icon { font-size: 44px; margin-bottom: 8px; }
+    .success-box h2 { color: #166534; margin: 0 0 8px 0; font-size: 20px; }
+    .success-meta { background: #f0fdf4; border-radius: 10px; padding: 12px; margin: 14px 0; font-size: 14px; line-height: 1.7; text-align: left; }
+    .footer-note { text-align: center; font-size: 11.5px; color: #64748b; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="dept">Department of Employment and Training</div>
+    <h1>DISTRICT EMPLOYMENT AND CAREER GUIDANCE CENTRE, COIMBATORE</h1>
+    <div class="sub">Study Circle Student Registration Form</div>
+    <div class="badge-free">✓ No Login Required</div>
+  </div>
+
+  <div class="wrap">
+    <div id="errBox" class="alert-err"></div>
+
+    <form id="regForm" novalidate>
+      <div class="card">
+        <div class="sec-title">1. Candidate Information</div>
+
+        <div class="field">
+          <label>Course Name <span class="req">*</span></label>
+          <select id="course" required>
+            <option value="">-- Select Course --</option>
+            <option>TNPSC Group I</option>
+            <option>TNPSC Group II / IIA</option>
+            <option>TNPSC Group IV</option>
+            <option>IBPS / Banking</option>
+            <option>SSC</option>
+            <option>RRB / Railway</option>
+            <option>TNUSRB / Police</option>
+            <option>UPSC</option>
+            <option>TET / TRB</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Full Name (in CAPITAL letters) <span class="req">*</span></label>
+          <input type="text" id="fullName" placeholder="Enter your full name" oninput="this.value=this.value.toUpperCase()" required>
+        </div>
+
+        <div class="field">
+          <label>Gender <span class="req">*</span></label>
+          <div class="pills" id="genderPills">
+            <div class="pill" data-val="Male">Male</div>
+            <div class="pill" data-val="Female">Female</div>
+            <div class="pill" data-val="Transgender">Transgender</div>
+          </div>
+          <input type="hidden" id="gender">
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label>Date of Birth (DD/MM/YYYY) <span class="req">*</span></label>
+            <input type="date" id="dobPicker" onchange="calcAge()" required>
+          </div>
+          <div class="field">
+            <label>Age</label>
+            <input type="text" id="age" readonly placeholder="Auto-calculated">
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label>Mobile Number (10 Digits) <span class="req">*</span></label>
+            <input type="tel" id="mobile" maxlength="10" inputmode="numeric" placeholder="Enter 10-digit mobile number" oninput="this.value=this.value.replace(/\D/g,'').slice(0,10)" required>
+          </div>
+          <div class="field">
+            <label>Email Id</label>
+            <input type="email" id="email" placeholder="Enter email address">
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Community <span class="req">*</span></label>
+          <div class="pills" id="commPills">
+            <div class="pill" data-val="OC">OC</div>
+            <div class="pill" data-val="BC">BC</div>
+            <div class="pill" data-val="BCM">BCM</div>
+            <div class="pill" data-val="MBC">MBC</div>
+            <div class="pill" data-val="SC">SC</div>
+            <div class="pill" data-val="SCA">SCA</div>
+            <div class="pill" data-val="ST">ST</div>
+          </div>
+          <input type="hidden" id="community">
+        </div>
+
+        <div class="field">
+          <label>Residential Address <span class="req">*</span></label>
+          <textarea id="address" placeholder="Door No, Street, Village / Area" required></textarea>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label>District <span class="req">*</span></label>
+            <input type="text" id="district" value="Coimbatore" required>
+          </div>
+          <div class="field">
+            <label>Pin Code <span class="req">*</span></label>
+            <input type="tel" id="pincode" maxlength="6" inputmode="numeric" placeholder="6-digit pin code" oninput="this.value=this.value.replace(/\D/g,'').slice(0,6)" required>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Aadhar Number</label>
+          <input type="tel" id="aadhar" maxlength="12" inputmode="numeric" placeholder="Enter 12-digit number" oninput="this.value=this.value.replace(/\D/g,'').slice(0,12)">
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label>Are you Differently Abled?</label>
+            <select id="diffAbled" onchange="toggleDiff()">
+              <option value="No">No</option>
+              <option value="Yes">Yes</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>If Yes (Ortho / VH / HI)</label>
+            <select id="diffType" disabled>
+              <option value="Not Applicable">Not Applicable</option>
+              <option value="Ortho">Ortho</option>
+              <option value="VH">VH</option>
+              <option value="HI">HI</option>
+              <option value="Others">Others</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Parent / Guardian Name &amp; Mobile Number</label>
+          <input type="text" id="parentInfo" placeholder="Name &amp; Mobile Number">
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="sec-title">2. Educational Details</div>
+
+        <div class="edu-item">
+          <div class="edu-head">1) SSLC / ITI</div>
+          <div class="edu-grid">
+            <select id="sslcSel"><option value="">-- Select --</option><option>SSLC</option><option>ITI</option></select>
+            <input type="tel" id="sslcYr" maxlength="4" inputmode="numeric" placeholder="Year" oninput="this.value=this.value.replace(/\D/g,'').slice(0,4)">
+            <select id="sslcMed"><option value="">Medium</option><option>Tamil</option><option>English</option></select>
+          </div>
+        </div>
+
+        <div class="edu-item">
+          <div class="edu-head">2) HSC / Diploma</div>
+          <div class="edu-grid">
+            <select id="hscSel"><option value="">-- Select --</option><option>HSC</option><option>Diploma</option></select>
+            <input type="tel" id="hscYr" maxlength="4" inputmode="numeric" placeholder="Year" oninput="this.value=this.value.replace(/\D/g,'').slice(0,4)">
+            <select id="hscMed"><option value="">Medium</option><option>Tamil</option><option>English</option></select>
+          </div>
+        </div>
+
+        <div class="edu-item">
+          <div class="edu-head">3) Graduate (UG)</div>
+          <div class="edu-grid">
+            <input type="text" id="ugSel" placeholder="e.g. B.Sc / B.A / B.Com">
+            <input type="tel" id="ugYr" maxlength="4" inputmode="numeric" placeholder="Year" oninput="this.value=this.value.replace(/\D/g,'').slice(0,4)">
+            <select id="ugMed"><option value="">Medium</option><option>Tamil</option><option>English</option></select>
+          </div>
+        </div>
+
+        <div class="edu-item">
+          <div class="edu-head">4) Post Graduate (PG)</div>
+          <div class="edu-grid">
+            <input type="text" id="pgSel" placeholder="e.g. M.Sc / M.A / MBA">
+            <input type="tel" id="pgYr" maxlength="4" inputmode="numeric" placeholder="Year" oninput="this.value=this.value.replace(/\D/g,'').slice(0,4)">
+            <select id="pgMed"><option value="">Medium</option><option>Tamil</option><option>English</option></select>
+          </div>
+        </div>
+
+        <div class="edu-item">
+          <div class="edu-head">5) Professional Degree</div>
+          <div class="edu-grid">
+            <input type="text" id="profSel" placeholder="e.g. B.E / B.Tech / B.Ed">
+            <input type="tel" id="profYr" maxlength="4" inputmode="numeric" placeholder="Year" oninput="this.value=this.value.replace(/\D/g,'').slice(0,4)">
+            <select id="profMed"><option value="">Medium</option><option>Tamil</option><option>English</option></select>
+          </div>
+        </div>
+
+        <div class="field" style="margin-top:12px;">
+          <label>Prelims / Tier 1 / Tier 2 / Mains Registration Number (If any)</label>
+          <input type="text" id="prelimsReg" placeholder="Optional">
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label>Medium of Study <span class="req">*</span></label>
+            <select id="medium" required>
+              <option value="Tamil">Tamil</option>
+              <option value="English">English</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Mode of Training <span class="req">*</span></label>
+            <select id="trainingMode" required>
+              <option value="Offline">Offline</option>
+              <option value="Online">Online</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="sec-title">3. Photo &amp; Candidate Signature</div>
+
+        <div class="field">
+          <label>Passport Size Photo <span class="req">*</span></label>
+          <div class="upload-box">
+            <input type="file" id="photoInput" accept="image/*" onchange="handlePhotoCompress(event)">
+            <div style="font-size:11.5px;color:#475569;margin-top:6px;">
+              எந்த அளவு போட்டோவாக இருந்தாலும் தானாகவே ~50 KB-ஆகச் சுருக்கப்படும்
+            </div>
+            <div class="photo-preview-wrap" id="photoPreviewWrap">
+              <img id="photoPreview" class="photo-preview" alt="Preview">
+              <div id="photoSizeBadge" class="size-badge">✓ Auto-Compressed</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Candidate Signature (விரலால் திரையில் கையொப்பமிடவும்)</label>
+          <div class="sig-wrap">
+            <canvas id="sigCanvas"></canvas>
+            <div class="sig-tools">
+              <span>Sign inside the box above</span>
+              <button type="button" class="btn-mini" onclick="clearSignature()">Clear</button>
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" id="submitBtn" class="submit-btn">Submit Registration →</button>
+      </div>
+    </form>
+
+    <div id="successBox" class="success-box">
+      <div class="success-icon">✅</div>
+      <h2>Registration Successful!</h2>
+      <div style="color:#475569;font-size:13.5px;">உங்கள் விவரங்கள் வெற்றிகரமாகப் பதிவு செய்யப்பட்டுள்ளன.</div>
+      <div class="success-meta" id="successMeta"></div>
+      <div style="font-size:12px;color:#475569;margin-bottom:14px;">உங்கள் உறுதிப்படுத்தலுக்காக இந்தத் திரையை Screenshot எடுத்துக்கொள்ளலாம்.</div>
+      <button type="button" class="submit-btn" onclick="resetForNew()">Register Another Candidate</button>
+    </div>
+
+    <div class="footer-note">District Employment and Career Guidance Centre, Coimbatore</div>
+  </div>
+
+<script>
+  // ===== உங்கள் Google Apps Script Web App (/exec) URL-ஐ மட்டும் கீழே Paste செய்யுங்கள் =====
+  const APPS_SCRIPT_URL = "PASTE_YOUR_APPS_SCRIPT_EXEC_URL_HERE";
+
+  let compressedPhotoB64 = "";
+  let hasSigned = false;
+  let lastCanvasWidth = 0;
+
+  function bindPills(containerId, hiddenInputId) {
+    const box = document.getElementById(containerId);
+    box.querySelectorAll(".pill").forEach(p => {
+      p.addEventListener("click", () => {
+        box.querySelectorAll(".pill").forEach(x => x.classList.remove("active"));
+        p.classList.add("active");
+        document.getElementById(hiddenInputId).value = p.dataset.val;
+      });
+    });
+  }
+  bindPills("genderPills", "gender");
+  bindPills("commPills", "community");
+
+  function toggleDiff() {
+    const isYes = document.getElementById("diffAbled").value === "Yes";
+    const sel = document.getElementById("diffType");
+    sel.disabled = !isYes;
+    if (!isYes) sel.value = "Not Applicable";
+  }
+
+  function calcAge() {
+    const raw = document.getElementById("dobPicker").value;
+    if (!raw) { document.getElementById("age").value = ""; return; }
+    const [y, m, d] = raw.split("-").map(Number);
+    const today = new Date();
+    let age = today.getFullYear() - y;
+    if (today.getMonth() + 1 < m || (today.getMonth() + 1 === m && today.getDate() < d)) age--;
+    document.getElementById("age").value = (age >= 10 && age <= 90) ? age : "";
+  }
+
+  function formatDobDDMMYYYY(isoVal) {
+    if (!isoVal || !isoVal.includes("-")) return "";
+    const [y, m, d] = isoVal.split("-");
+    return d + "/" + m + "/" + y;
+  }
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function showError(msg) {
+    const box = document.getElementById("errBox");
+    box.innerText = "⚠ " + msg;
+    box.style.display = "block";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  // Client-side Auto Photo Compression (10–12 MB -> ~30–70 KB)
+  function handlePhotoCompress(e) {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    if (!file.type || !file.type.startsWith("image/")) {
+      compressedPhotoB64 = "";
+      document.getElementById("photoPreviewWrap").style.display = "none";
+      return showError("JPG அல்லது PNG போட்டோ கோப்பை மட்டும் Upload செய்யவும்.");
+    }
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      const img = new Image();
+      img.onload = function() {
+        const maxSide = 480;
+        let w = img.width, h = img.height;
+        if (w > h && w > maxSide) { h = Math.round(h * maxSide / w); w = maxSide; }
+        else if (h >= w && h > maxSide) { w = Math.round(w * maxSide / h); h = maxSide; }
+        const canvas = document.createElement("canvas");
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        compressedPhotoB64 = canvas.toDataURL("image/jpeg", 0.70);
+        const kb = Math.round((compressedPhotoB64.length * 3) / 4 / 1024);
+        document.getElementById("photoPreview").src = compressedPhotoB64;
+        document.getElementById("photoSizeBadge").innerText = "✓ Auto-Compressed: " + kb + " KB";
+        document.getElementById("photoPreviewWrap").style.display = "flex";
+        document.getElementById("errBox").style.display = "none";
+      };
+      img.onerror = function() {
+        showError("இந்தப் படத்தை வாசிக்க முடியவில்லை. வேறு JPG/PNG போட்டோவைத் தேர்ந்தெடுக்கவும்.");
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  // Touch & Mouse Signature Pad
+  const sigCanvas = document.getElementById("sigCanvas");
+  const sigCtx = sigCanvas.getContext("2d");
+  let drawing = false;
+
+  function initSigCanvas(force) {
+    const rect = sigCanvas.getBoundingClientRect();
+    if (rect.width < 10) return;
+    if (!force && Math.abs(rect.width - lastCanvasWidth) < 8) return;
+    lastCanvasWidth = rect.width;
+    const dpr = Math.max(window.devicePixelRatio || 1, 1);
+    sigCanvas.width = Math.round(rect.width * dpr);
+    sigCanvas.height = Math.round(rect.height * dpr);
+    sigCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    sigCtx.fillStyle = "#ffffff";
+    sigCtx.fillRect(0, 0, rect.width, rect.height);
+    sigCtx.strokeStyle = "#000000";
+    sigCtx.lineWidth = 2.2;
+    sigCtx.lineCap = "round";
+    sigCtx.lineJoin = "round";
+    hasSigned = false;
+  }
+  window.addEventListener("load", () => initSigCanvas(true));
+  window.addEventListener("orientationchange", () => setTimeout(() => initSigCanvas(true), 250));
+
+  function getSigPos(ev) {
+    const rect = sigCanvas.getBoundingClientRect();
+    const pt = ev.touches && ev.touches[0] ? ev.touches[0] : ev;
+    return { x: pt.clientX - rect.left, y: pt.clientY - rect.top };
+  }
+  function startDraw(ev) {
+    ev.preventDefault();
+    drawing = true;
+    hasSigned = true;
+    const p = getSigPos(ev);
+    sigCtx.beginPath();
+    sigCtx.moveTo(p.x, p.y);
+  }
+  function moveDraw(ev) {
+    if (!drawing) return;
+    ev.preventDefault();
+    const p = getSigPos(ev);
+    sigCtx.lineTo(p.x, p.y);
+    sigCtx.stroke();
+  }
+  function endDraw() { drawing = false; }
+
+  sigCanvas.addEventListener("mousedown", startDraw);
+  sigCanvas.addEventListener("mousemove", moveDraw);
+  window.addEventListener("mouseup", endDraw);
+  sigCanvas.addEventListener("touchstart", startDraw, { passive: false });
+  sigCanvas.addEventListener("touchmove", moveDraw, { passive: false });
+  sigCanvas.addEventListener("touchend", endDraw);
+
+  function clearSignature() {
+    const rect = sigCanvas.getBoundingClientRect();
+    sigCtx.fillStyle = "#ffffff";
+    sigCtx.fillRect(0, 0, rect.width, rect.height);
+    hasSigned = false;
+  }
+
+  document.getElementById("regForm").addEventListener("submit", async function(e) {
+    e.preventDefault();
+    document.getElementById("errBox").style.display = "none";
+
+    if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.includes("PASTE_YOUR_APPS_SCRIPT")) {
+      return showError("index.html கோப்பில் APPS_SCRIPT_URL அமைக்கப்படவில்லை.");
+    }
+
+    const payload = {
+      course: document.getElementById("course").value,
+      fullName: document.getElementById("fullName").value.trim(),
+      gender: document.getElementById("gender").value,
+      dob: formatDobDDMMYYYY(document.getElementById("dobPicker").value),
+      age: document.getElementById("age").value,
+      mobile: document.getElementById("mobile").value.trim(),
+      email: document.getElementById("email").value.trim(),
+      community: document.getElementById("community").value,
+      address: document.getElementById("address").value.trim(),
+      district: document.getElementById("district").value.trim(),
+      pincode: document.getElementById("pincode").value.trim(),
+      aadhar: document.getElementById("aadhar").value.trim(),
+      diffAbled: document.getElementById("diffAbled").value,
+      diffType: document.getElementById("diffType").value,
+      parentInfo: document.getElementById("parentInfo").value.trim(),
+      sslcSel: document.getElementById("sslcSel").value,
+      sslcYr: document.getElementById("sslcYr").value.trim(),
+      sslcMed: document.getElementById("sslcMed").value,
+      hscSel: document.getElementById("hscSel").value,
+      hscYr: document.getElementById("hscYr").value.trim(),
+      hscMed: document.getElementById("hscMed").value,
+      ugSel: document.getElementById("ugSel").value.trim(),
+      ugYr: document.getElementById("ugYr").value.trim(),
+      ugMed: document.getElementById("ugMed").value,
+      pgSel: document.getElementById("pgSel").value.trim(),
+      pgYr: document.getElementById("pgYr").value.trim(),
+      pgMed: document.getElementById("pgMed").value,
+      profSel: document.getElementById("profSel").value.trim(),
+      profYr: document.getElementById("profYr").value.trim(),
+      profMed: document.getElementById("profMed").value,
+      prelimsReg: document.getElementById("prelimsReg").value.trim(),
+      medium: document.getElementById("medium").value,
+      trainingMode: document.getElementById("trainingMode").value,
+      photoBase64: compressedPhotoB64,
+      signBase64: hasSigned ? sigCanvas.toDataURL("image/png") : ""
+    };
+
+    if (!payload.course) return showError("Course Name-ஐத் தேர்ந்தெடுக்கவும்.");
+    if (!payload.fullName) return showError("Full Name-ஐ உள்ளிடவும்.");
+    if (!payload.gender) return showError("Gender-ஐத் தேர்ந்தெடுக்கவும்.");
+    if (!payload.dob) return showError("Date of Birth-ஐத் தேர்ந்தெடுக்கவும்.");
+    if (payload.mobile.length !== 10) return showError("சரியான 10 இலக்க Mobile Number-ஐ உள்ளிடவும்.");
+    if (!payload.community) return showError("Community-ஐத் தேர்ந்தெடுக்கவும்.");
+    if (!payload.address) return showError("Residential Address-ஐ உள்ளிடவும்.");
+    if (!payload.district) return showError("District-ஐ உள்ளிடவும்.");
+    if (payload.pincode.length !== 6) return showError("சரியான 6 இலக்க Pin Code-ஐ உள்ளிடவும்.");
+    if (!payload.photoBase64) return showError("Passport Size Photo-வை Upload செய்யவும்.");
+
+    const btn = document.getElementById("submitBtn");
+    btn.disabled = true;
+    btn.innerText = "Submitting... Please wait";
+
+    try {
+      const resp = await fetch(APPS_SCRIPT_URL, {
+        method: "POST",
+        mode: "cors",
+        credentials: "omit",
+        redirect: "follow",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      const rawText = await resp.text();
+      let res = null;
+      try { res = JSON.parse(rawText); } catch (_) { res = null; }
+
+      if (res && res.ok) {
+        document.getElementById("regForm").style.display = "none";
+        document.getElementById("successMeta").innerHTML =
+          "<b>Name:</b> " + escapeHtml(res.fullName) + "<br>" +
+          "<b>Course:</b> " + escapeHtml(res.course) + "<br>" +
+          "<b>Mobile:</b> " + escapeHtml(res.mobile) + "<br>" +
+          "<b>Date &amp; Time:</b> " + escapeHtml(res.submittedAt);
+        document.getElementById("successBox").style.display = "block";
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else {
+        showError((res && res.error) || "பதிவு சேமிக்கப்படவில்லை. Apps Script Deployment-ல் 'Who has access: Anyone' என்பதைச் சரிபார்க்கவும்.");
+      }
+    } catch (err) {
+      showError("இணைய இணைப்புப் பிழை: " + (err && err.message ? err.message : err));
+    } finally {
+      btn.disabled = false;
+      btn.innerText = "Submit Registration →";
+    }
+  });
+
+  function resetForNew() {
+    document.getElementById("regForm").reset();
+    document.querySelectorAll(".pill").forEach(p => p.classList.remove("active"));
+    document.getElementById("gender").value = "";
+    document.getElementById("community").value = "";
+    document.getElementById("diffType").disabled = true;
+    document.getElementById("photoInput").value = "";
+    compressedPhotoB64 = "";
+    document.getElementById("photoPreviewWrap").style.display = "none";
+    clearSignature();
+    document.getElementById("successBox").style.display = "none";
+    document.getElementById("regForm").style.display = "block";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+</script>
+</body>
+</html>
